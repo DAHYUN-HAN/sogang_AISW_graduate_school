@@ -4,7 +4,7 @@
     "slug": "sogang-community",
     "owner": "kimjinsan11",
     "scheme": "sogang-community",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "icon": "./assets/app-icon.png",
     "splash": {
       "image": "./assets/splash-logo.png",
@@ -51,6 +51,25 @@
       "package": "kr.ac.sogang.aisw.campus",
       "versionCode": 1,
       "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "category": ["BROWSABLE", "DEFAULT"],
+          "data": [
+            { "scheme": "https", "host": "www.aisw-campus.com" },
+            { "pathPrefix": "/share/post/1" },
+            { "pathPrefix": "/share/post/2" },
+            { "pathPrefix": "/share/post/3" },
+            { "pathPrefix": "/share/post/4" },
+            { "pathPrefix": "/share/post/5" },
+            { "pathPrefix": "/share/post/6" },
+            { "pathPrefix": "/share/post/7" },
+            { "pathPrefix": "/share/post/8" },
+            { "pathPrefix": "/share/post/9" }
+          ]
+        }
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#EEF2FE",
@@ -66,6 +85,7 @@
     "ios": {
       "bundleIdentifier": "kr.ac.sogang.aisw.campus",
       "buildNumber": "1",
+      "associatedDomains": ["applinks:www.aisw-campus.com"],
       "privacyManifests": {
         "NSPrivacyTracking": false,
         "NSPrivacyTrackingDomains": [],

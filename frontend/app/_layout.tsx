@@ -1,9 +1,9 @@
 import { useFonts } from "expo-font";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack, useNavigationContainerRef, usePathname } from "expo-router";
+import { router, Stack, useNavigationContainerRef, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Image, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import NotificationBootstrap from "../components/NotificationBootstrap";
@@ -13,9 +13,11 @@ import AppNetworkError from "../components/AppNetworkError";
 import StatusBarScrim from "../components/StatusBarScrim";
 import KeyboardViewport from "../components/KeyboardViewport";
 import { useUserStore } from "../stores/userStore";
+import { HOME_TAB_ROUTE } from "../utils/appRoutes";
 import { APP_FONTS } from "../utils/fontAssets";
 import { appFontStyle, applyWebFontSmoothing } from "../utils/fonts";
 import { isAdminUser } from "../utils/permissions";
+import { postIdFromWebEntry, PostLinkContinuationContext, takeLoginContinuation, type LoginContinuation } from "../utils/postLinkContinuation";
 import { MINIMUM_SPLASH_DURATION_MS, shouldShowSplash } from "../utils/splash";
 import { registerTabNavigationContainer } from "../utils/tabNavigation";
 
@@ -43,6 +45,11 @@ export default function RootLayout() {
   const queryClient = useMemo(() => new QueryClient(), [sessionKey]);
   const isAdmin = isAdminUser(user);
   const isWeb = Platform.OS === "web";
+  const pendingLogin = useRef<LoginContinuation | null>(null);
+  const [initialSharedPostId, setInitialSharedPostId] = useState(() => {
+    if (!isWeb || isAuthenticated || typeof window === "undefined") return null;
+    return postIdFromWebEntry(window.location.pathname, window.location.search);
+  });
   const pathname = usePathname();
   const useWebFrame = useMemberWebFrame(Platform.OS, width, pathname, isAdmin);
   const navigationContainerRef = useNavigationContainerRef();
@@ -50,6 +57,28 @@ export default function RootLayout() {
   useEffect(() => {
     registerTabNavigationContainer(navigationContainerRef);
   }, [navigationContainerRef]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    setInitialSharedPostId(null);
+    if (!pendingLogin.current) return;
+
+    const finishLoginNavigation = () => {
+      const session = useUserStore.getState();
+      if (!session.isAuthenticated || !pendingLogin.current || !navigationContainerRef.isReady()) return;
+      const navigationState = navigationContainerRef.getRootState();
+      const rootStack = navigationState?.routes[navigationState.index]?.state;
+      const continuation = takeLoginContinuation(pendingLogin, session.sessionGeneration, rootStack?.routeNames?.includes("(tabs)") === true);
+      if (!continuation) return;
+      const { postId } = continuation;
+      router.replace(postId ? { pathname: "/board/post/[postId]", params: { postId } } : HOME_TAB_ROUTE);
+    };
+
+    // The new session key remounts Stack. Wait for its protected tabs to be available.
+    const unsubscribe = navigationContainerRef.addListener("state", finishLoginNavigation);
+    finishLoginNavigation();
+    return unsubscribe;
+  }, [isAuthenticated, navigationContainerRef]);
 
   useEffect(() => () => queryClient.clear(), [queryClient]);
 
@@ -92,31 +121,38 @@ export default function RootLayout() {
           <StatusBar style="dark" />
           <NotificationBootstrap />
           <UsageTracking />
-          <Stack
-            screenOptions={{
-              headerStyle: { backgroundColor: "#ffffff" },
-              headerTitleStyle: { color: "#111827", ...appFontStyle("900") },
-              contentStyle: { backgroundColor: "#FFFFFF" },
-              statusBarStyle: "dark",
-            }}
-          >
-            {/* Protected routes fall back to the first available screen, so keep login first for guests. */}
-            <Stack.Protected guard={!isAuthenticated}>
-              <Stack.Screen name="auth/login" options={{ headerShown: false }} />
-              <Stack.Screen name="auth/register" options={{ headerShown: false }} />
-              <Stack.Screen name="auth/password-reset" options={{ headerShown: false }} />
-            </Stack.Protected>
-            <Stack.Protected guard={isAuthenticated}>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            </Stack.Protected>
-            <Stack.Protected guard={isAdmin}>
-              <Stack.Screen name="admin" options={{ title: "관리자", headerShown: !isWeb }} />
-            </Stack.Protected>
-            <Stack.Screen name="legal/terms" options={{ headerShown: false }} />
-            <Stack.Screen name="legal/privacy" options={{ headerShown: false }} />
-            <Stack.Screen name="legal/account-deletion" options={{ headerShown: false }} />
-            <Stack.Screen name="legal/support" options={{ headerShown: false }} />
-          </Stack>
+          <PostLinkContinuationContext.Provider value={pendingLogin}>
+            <Stack
+              screenOptions={{
+                headerStyle: { backgroundColor: "#ffffff" },
+                headerTitleStyle: { color: "#111827", ...appFontStyle("900") },
+                contentStyle: { backgroundColor: "#FFFFFF" },
+                statusBarStyle: "dark",
+              }}
+            >
+              {/* Protected routes fall back to the first available screen, so keep login first for guests. */}
+              <Stack.Protected guard={!isAuthenticated}>
+                <Stack.Screen
+                  name="auth/login"
+                  options={{ headerShown: false }}
+                  initialParams={initialSharedPostId ? { sharedPostId: initialSharedPostId } : undefined}
+                />
+                <Stack.Screen name="auth/register" options={{ headerShown: false }} />
+                <Stack.Screen name="auth/password-reset" options={{ headerShown: false }} />
+              </Stack.Protected>
+              <Stack.Protected guard={isAuthenticated}>
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              </Stack.Protected>
+              <Stack.Protected guard={isAdmin}>
+                <Stack.Screen name="admin" options={{ title: "관리자", headerShown: !isWeb }} />
+              </Stack.Protected>
+              <Stack.Screen name="share/post/[postId]" options={{ headerShown: false }} />
+              <Stack.Screen name="legal/terms" options={{ headerShown: false }} />
+              <Stack.Screen name="legal/privacy" options={{ headerShown: false }} />
+              <Stack.Screen name="legal/account-deletion" options={{ headerShown: false }} />
+              <Stack.Screen name="legal/support" options={{ headerShown: false }} />
+            </Stack>
+          </PostLinkContinuationContext.Provider>
           <AppNetworkError />
           <StatusBarScrim />
         </KeyboardViewport>

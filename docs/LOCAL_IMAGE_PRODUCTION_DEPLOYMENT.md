@@ -47,6 +47,18 @@ deployment profile, not by copying `.env.production`:
 | `PUBLIC_OPERATOR_NAME` | `EXPO_PUBLIC_OPERATOR_NAME` |
 | `PRIVACY_POLICY_EFFECTIVE_DATE` | `EXPO_PUBLIC_PRIVACY_EFFECTIVE_DATE` |
 | `PRIVACY_POLICY_VERSION` | `EXPO_PUBLIC_PRIVACY_POLICY_VERSION` |
+| `ANDROID_APP_LINK_SHA256_FINGERPRINTS` | Same key, optional |
+
+For Android App Links, supply the SHA-256 fingerprints for the Play App Signing
+certificates used to distribute `kr.ac.sogang.aisw.campus`. Each fingerprint
+must contain 32 colon-separated hexadecimal bytes. Separate multiple fingerprints
+with commas when more than one signing certificate is in use. Use the app
+signing certificates shown in Play Console. The upload certificate serves a
+different purpose.
+
+The web build includes `/.well-known/assetlinks.json` when fingerprints are
+provided. When the field is omitted, that URL returns HTTP 404 and shared links
+remain available on the web.
 
 Do not include database, authentication, SMTP, alert-webhook or push credentials.
 Tests run locally against disposable data; never point them at production.

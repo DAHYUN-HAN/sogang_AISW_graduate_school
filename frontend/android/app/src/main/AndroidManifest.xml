@@ -30,6 +30,21 @@
         <category android:name="android.intent.category.BROWSABLE"/>
         <data android:scheme="sogang-community"/>
       </intent-filter>
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="https" android:host="www.aisw-campus.com"/>
+        <data android:pathPrefix="/share/post/1"/>
+        <data android:pathPrefix="/share/post/2"/>
+        <data android:pathPrefix="/share/post/3"/>
+        <data android:pathPrefix="/share/post/4"/>
+        <data android:pathPrefix="/share/post/5"/>
+        <data android:pathPrefix="/share/post/6"/>
+        <data android:pathPrefix="/share/post/7"/>
+        <data android:pathPrefix="/share/post/8"/>
+        <data android:pathPrefix="/share/post/9"/>
+      </intent-filter>
     </activity>
   </application>
 </manifest>

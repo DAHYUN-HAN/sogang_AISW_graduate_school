@@ -684,6 +684,18 @@ Definition of done:
 
 ## Work Package 9: Phase 4 Full Frontend-Backend Integration
 
+- 2026-12-01 WP5/WP9: added the `/share/post/<id>` link copied from the
+  member post menu, the mobile app/store entry, and one-time continuation after
+  sign-in. Mobile builds associate the production HTTPS share path. GCP web
+  deployment and new store builds follow local verification. Play App Signing
+  SHA-256 and iOS/Android KakaoTalk verification with distributed builds remain
+  release requirements. Local Chrome verified mobile landing links and desktop
+  sign-in continuation with fixture responses. A Pixel 7 probe verified Android
+  manifest intent delivery. `Phase 5 QA`: the signed application flow requires
+  the Play certificate and device builds. This emulator probe used a separate
+  debug APK because the local offline Gradle distribution and dependency cache
+  were unavailable.
+
 - 2026-10-07 WP5/WP9 P0 app-wide network error presentation: API/public-session connection failures now show one white root overlay across all routes while preserving mounted forms. Retry probes health, refreshes active query reads and focused legacy loaders, and guards repeated taps/recovery races without replaying writes or uploads. Refresh-token connectivity failures preserve the session. Full frontend 818 tests, typecheck and scoped lint pass; native stacking and device offline/recovery verification remain `Phase 5 QA`.
 
 - 2026-10-07 WP9 P0 Home network error consolidation: connection failures/timeouts from active Home queries now replace the section body with one white, centered network-error state. Header actions remain accessible, Retry refreshes all enabled Home queries, and HTTP response errors retain existing section behavior. Five focused render/network tests, frontend typecheck and scoped lint pass; device verification remains `Phase 5 QA`.

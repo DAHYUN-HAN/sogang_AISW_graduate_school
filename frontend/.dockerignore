@@ -3,6 +3,7 @@ node_modules/
 dist/
 dist-release/
 web-build/
+public/.well-known/assetlinks.json
 android/
 ios/
 .env

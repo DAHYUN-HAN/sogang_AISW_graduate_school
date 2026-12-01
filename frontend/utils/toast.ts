@@ -31,6 +31,7 @@ export const TOAST_ERROR_MESSAGES = {
   report: TOAST_ERROR_FAILED,
   like: TOAST_ERROR_FAILED,
   bookmark: TOAST_ERROR_FAILED,
+  postLinkCopy: TOAST_ERROR_FAILED,
   postDelete: TOAST_ERROR_FAILED,
   commentCreate: TOAST_ERROR_FAILED,
   commentEdit: TOAST_ERROR_FAILED,
@@ -45,6 +46,7 @@ export const TOAST_ERROR_MESSAGES = {
 
 /** 성공 · Toast-Success 재사용 */
 export const TOAST_SUCCESS_MESSAGES = {
+  postLinkCopied: "링크가 복사됐어요.",
   reportSubmitted: "신고가 접수됐어요.",
   profileSaved: "프로필을 저장했어요.",
 } as const;

@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
 import { LinearGradient } from "expo-linear-gradient";
 import { router as expoRouter, usePathname, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -73,6 +74,7 @@ import { postDetailFocusDecision } from "../../../../../utils/postDetailCache";
 import { participationGuideImageSections } from "../../../../../utils/postAttachments";
 import { participationApplicationUrl } from "../../../../../utils/participationGuide";
 import { shouldShowPostAuthorBlock } from "../../../../../utils/postMenu";
+import { postShareLink } from "../../../../../utils/postShareLink";
 import { REPORT_REASONS, getReportEntryState, getReportSubmission, type ReportReason } from "../../../../../utils/reportForm";
 import { createReplyTarget, getReplyComposerState, type ReplyTarget } from "../../../../../utils/replyComposer";
 import { resourceCategoryLabel, resourceDetailMeta } from "../../../../../utils/resourceBoards";
@@ -485,6 +487,10 @@ export default function PostDetailScreen() {
 
   const isMine = post.author_id === userId;
   const isAdmin = isAdminUser(currentUser);
+  const isCouncilActivity = board?.board_type === "activity_history";
+  const isPhotoAlbum = board?.board_type === "album";
+  const showExistingPostActions = !isPhotoAlbum && !isCouncilActivity;
+  const postLink = postShareLink(post, board);
   const hasLockedSuggestion = Boolean(post.suggestion?.admin_reply);
   const metadata = post.metadata ?? {};
   const isCouncilActivityEntry = metadata.show_in_council_activity === true;
@@ -522,11 +528,13 @@ export default function PostDetailScreen() {
   const contentUrl = firstUrlFromText(post.content);
   const canManagePost = (isMine || isAdmin) && !hasLockedSuggestion;
   const canEditOwn =
+    showExistingPostActions &&
     isMine &&
     !hasLockedSuggestion &&
     !isNotice &&
     (!isMutualAidRequest || canEditMutualAidRequest(post.mutual_aid?.status));
   const canDeleteOwn =
+    showExistingPostActions &&
     isMine &&
     !hasLockedSuggestion &&
     !isNotice &&
@@ -538,8 +546,8 @@ export default function PostDetailScreen() {
     isReported: Boolean(reportedTargets[`post:${post.id}`]),
     isAllowedTarget: !isAdminOnlyBoard,
   });
-  const showReportItem = postReportEntry.visible;
-  const showBlockItem = shouldShowPostAuthorBlock({
+  const showReportItem = showExistingPostActions && postReportEntry.visible;
+  const showBlockItem = showExistingPostActions && shouldShowPostAuthorBlock({
     authorId: post.author_id,
     isMine,
     canManagePost,
@@ -548,10 +556,10 @@ export default function PostDetailScreen() {
     boardSlug: board?.slug,
   });
   // 더보기 시트의 마지막 항목에는 구분선을 그리지 않는다 (Figma Report/MoreMenu)
-  const lastMenuItem = [canEditOwn && "edit", canDeleteOwn && "delete", showReportItem && "report"]
+  const lastMenuItem = [canEditOwn && "edit", canDeleteOwn && "delete", showReportItem && "report", postLink && "copy"]
     .filter(Boolean)
     .pop();
-  const hasPostMenu = canEditOwn || canDeleteOwn || showReportItem || showBlockItem;
+  const hasPostMenu = Boolean(postLink) || canEditOwn || canDeleteOwn || showReportItem || showBlockItem;
   const currentSuggestionLabel =
     SUGGESTION_STATUSES.find((status) => status.value === (post.suggestion?.status ?? suggestionStatus))?.label ??
     post.suggestion?.status ??
@@ -601,13 +609,11 @@ export default function PostDetailScreen() {
   const activityDetailHeading = isActivityCertification
     ? activityCertificationDetailHeading(board?.slug, post.title, label)
     : null;
-  const isCouncilActivity = board?.board_type === "activity_history";
   const heroAttachment =
     board?.board_type === "album" || isActivityCertification || hasCouncilGallery
       ? imageAttachments[normalizedGalleryIndex]
       : imageAttachments[0];
   const galleryTotal = Math.max(imageAttachments.length, 1);
-  const isPhotoAlbum = board?.board_type === "album";
   const hasVisualHero = board?.board_type === "album" || isActivityCertification || hasCouncilGallery;
   // 사진첩·활동인증은 PhotoPager가 네이티브 스크롤로 처리하므로 여기서는 끈다.
   // 원우회 활동만 사진 원래 비율로 보여 주는 디자인이라 아직 PanResponder를 쓴다.
@@ -709,6 +715,23 @@ export default function PostDetailScreen() {
     } catch {
       showToast(TOAST_ERROR_MESSAGES.bookmark);
     }
+  };
+
+  const handleCopyPostLink = async (link: string) => {
+    setShowPostMenu(false);
+    try {
+      // Expo SDK 54's legacy web copy can report success when execCommand returns false.
+      const copied = await (Platform.OS === "web"
+        ? globalThis.navigator?.clipboard?.writeText?.(link).then(() => true)
+        : Clipboard.setStringAsync(link));
+      if (copied) {
+        showToast(TOAST_SUCCESS_MESSAGES.postLinkCopied, "success");
+        return;
+      }
+    } catch {
+      // Web clipboard access can also reject when the browser denies permission.
+    }
+    showToast(TOAST_ERROR_MESSAGES.postLinkCopy);
   };
 
   const handleParticipationApply = () => {
@@ -990,22 +1013,18 @@ export default function PostDetailScreen() {
               {appBarTitle}
             </Text>
           </View>
-          {isPhotoAlbum ? (
-            <View style={styles.iconButton} />
-          ) : (
-            <View style={styles.appBarActions}>
-              {!isAdminParticipationGuide && !isActivityCertification && !isStudyRecruit && !isCouncilActivity && !isMutualAidRequest ? (
-                <Pressable accessibilityLabel="북마크" onPress={handleBookmark} style={[styles.iconButton, styles.appBarActionButton]}>
-                  <BookmarkIcon filled={isBookmarked} color={isBookmarked ? COLORS.primary : COLORS.text} size={20} />
-                </Pressable>
-              ) : null}
-              {hasPostMenu && !isCouncilActivity ? (
-                <Pressable accessibilityLabel="더보기" onPress={() => setShowPostMenu(true)} style={[styles.iconButton, styles.appBarActionButton]}>
-                  <MoreIcon color={COLORS.text} />
-                </Pressable>
-              ) : null}
-            </View>
-          )}
+          <View style={styles.appBarActions}>
+            {!isPhotoAlbum && !isAdminParticipationGuide && !isActivityCertification && !isStudyRecruit && !isCouncilActivity && !isMutualAidRequest ? (
+              <Pressable accessibilityLabel="북마크" onPress={handleBookmark} style={[styles.iconButton, styles.appBarActionButton]}>
+                <BookmarkIcon filled={isBookmarked} color={isBookmarked ? COLORS.primary : COLORS.text} size={20} />
+              </Pressable>
+            ) : null}
+            {hasPostMenu ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="더보기" onPress={() => setShowPostMenu(true)} style={[styles.iconButton, styles.appBarActionButton]}>
+                <MoreIcon color={COLORS.text} />
+              </Pressable>
+            ) : null}
+          </View>
         </View>
       </View>
 
@@ -1537,6 +1556,16 @@ export default function PostDetailScreen() {
               >
                 <FlagIcon size={20} color={COLORS.text} />
                 <Text style={styles.sheetMenuText}>{postReportEntry.label}</Text>
+              </Pressable>
+            ) : null}
+            {postLink ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void handleCopyPostLink(postLink)}
+                style={[styles.sheetMenuItem, styles.sheetMenuItemLast]}
+              >
+                <AttachLinkIcon size={20} color={COLORS.text} />
+                <Text style={styles.sheetMenuText}>링크 복사</Text>
               </Pressable>
             ) : null}
           </Pressable>

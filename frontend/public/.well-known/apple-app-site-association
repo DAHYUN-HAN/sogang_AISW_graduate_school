@@ -1,0 +1,20 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["5L3DSG848V.kr.ac.sogang.aisw.campus"],
+        "components": [
+          { "/": "/share/post/1*" },
+          { "/": "/share/post/2*" },
+          { "/": "/share/post/3*" },
+          { "/": "/share/post/4*" },
+          { "/": "/share/post/5*" },
+          { "/": "/share/post/6*" },
+          { "/": "/share/post/7*" },
+          { "/": "/share/post/8*" },
+          { "/": "/share/post/9*" }
+        ]
+      }
+    ]
+  }
+}

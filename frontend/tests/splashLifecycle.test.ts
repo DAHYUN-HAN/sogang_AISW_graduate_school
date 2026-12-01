@@ -6,6 +6,8 @@ import ts from "typescript";
 
 import { MINIMUM_SPLASH_DURATION_MS, shouldShowSplash } from "../utils/splash";
 import { useMemberWebFrame } from "../utils/adminMain";
+import { HOME_TAB_ROUTE } from "../utils/appRoutes";
+import * as postLinkContinuation from "../utils/postLinkContinuation";
 
 type Element = { type: unknown; props: Record<string, unknown> };
 
@@ -43,6 +45,11 @@ function layoutHarness(platform: "android" | "ios" | "web") {
         if (!mounted) values[index] = typeof initial === "function" ? initial() : initial;
         return [values[index], (value: unknown) => { values[index] = value; }];
       },
+      useRef(initial: unknown) {
+        const index = stateIndex++;
+        if (!mounted) values[index] = { current: initial };
+        return values[index];
+      },
       useEffect(effect: () => void | (() => void)) {
         if (!mounted) effects.push(effect);
       },
@@ -72,6 +79,8 @@ function layoutHarness(platform: "android" | "ios" | "web") {
     "../utils/fontAssets": { APP_FONTS: {} },
     "../utils/fonts": { applyWebFontSmoothing: () => {}, appFontStyle: () => ({ fontFamily: "Pretendard_900Black", fontWeight: "normal" }) },
     "../utils/permissions": { isAdminUser: () => false },
+    "../utils/appRoutes": { HOME_TAB_ROUTE },
+    "../utils/postLinkContinuation": postLinkContinuation,
     "../utils/splash": { MINIMUM_SPLASH_DURATION_MS, shouldShowSplash },
     "../assets/splash-logo.png": "splash-artwork",
   };

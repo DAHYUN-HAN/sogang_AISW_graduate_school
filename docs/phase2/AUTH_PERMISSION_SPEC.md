@@ -49,6 +49,12 @@ copy ballot identities or reopen the source. Verification:
 
 2026-07-05 override: `정책_정의서_260705.pdf` changes the launch access model to a member-only app. `guest` users may use login, signup/email verification, password reset, public account-deletion request/verify, token refresh, registration options, legal/support screens, and health/docs only. Board, post, comment, search, event, FAQ, media, banner, notification, settings, and admin APIs require an authenticated user unless a later policy document explicitly re-opens a public route. A signed media file URL is a short-lived capability issued only after an authenticated authorization check.
 
+2026-12-01 WP5/WP9. The public `/share/post/<id>` entry offers app installation
+on mobile and routes guests to sign-in on desktop. Only a single positive safe
+integer `sharedPostId` crosses sign-in. The app consumes it once after the new
+authenticated navigator is ready. The post-detail API continues enforcing the
+existing board and post access for the authenticated member.
+
 Status: implemented baseline, checked 2026-07-27
 
 ## 1. Roles

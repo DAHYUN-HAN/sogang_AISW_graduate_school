@@ -13,6 +13,7 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[2]
+APP_LINK_FINGERPRINTS_KEY = "ANDROID_APP_LINK_SHA256_FINGERPRINTS"
 
 
 def build_module():
@@ -113,6 +114,19 @@ def test_public_config_rejects_nonpublic_or_malformed_values(tmp_path, override)
         module.read_public_config(path)
 
 
+@pytest.mark.parametrize("invalid", [":".join(["AB"] * 31), "AB" * 32, "bad-cert-input", ""])
+def test_app_link_config_rejects_invalid_fingerprints_without_echoing_values(tmp_path, invalid):
+    module = build_module()
+    path = tmp_path / "public.json"
+    path.write_text(json.dumps(public_config() | {APP_LINK_FINGERPRINTS_KEY: invalid}), encoding="utf-8")
+
+    with pytest.raises(ValueError, match=APP_LINK_FINGERPRINTS_KEY) as error:
+        module.read_public_config(path)
+
+    if invalid:
+        assert invalid not in str(error.value)
+
+
 class DockerFixture:
     """Replace only the external Docker daemon; Git and filesystem remain real."""
 
@@ -204,6 +218,25 @@ def test_all_build_maps_only_whitelisted_config_to_literal_frontend_arguments(so
     }
     save = [c for c in docker.commands if c[1:3] == ["image", "save"]][0]
     assert save[-2:] == [f"aisw-campus-backend:{revision}", f"aisw-campus-frontend-web:{revision}"]
+
+
+def test_all_build_passes_optional_app_link_certificates_only_to_frontend(source_repo, tmp_path, monkeypatch, capsys):
+    module = build_module()
+    revision = git(source_repo, "rev-parse", "HEAD")
+    docker = DockerFixture(module, revision)
+    monkeypatch.setattr(module, "run_command", docker)
+    first = ":".join(["ab"] * 32)
+    second = ":".join(["CD"] * 32)
+    config = public_config() | {APP_LINK_FINGERPRINTS_KEY: f"{first}, {second}"}
+    config_path = tmp_path / "public.json"
+    config_path.write_text(json.dumps(config), encoding="utf-8")
+
+    module.build_images(source_repo, tmp_path / "artifacts", services="all", public_config=config_path)
+
+    backend, frontend = [call for call in docker.commands if call[1:3] == ["buildx", "build"]]
+    assert not any(arg.startswith(f"{APP_LINK_FINGERPRINTS_KEY}=") for arg in backend)
+    assert f"{APP_LINK_FINGERPRINTS_KEY}={first.upper()},{second}" in frontend
+    assert second not in capsys.readouterr().out
 
 
 def test_all_build_requires_public_config_before_creating_output(source_repo, tmp_path):

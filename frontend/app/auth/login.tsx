@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { useContext, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../components/AppTypography";
 import { FIELD_ERROR_COLOR, FieldInput } from "../../components/FieldBorder";
@@ -13,6 +13,7 @@ import SchoolEmailInput from "../../components/SchoolEmailInput";
 import { composeSchoolEmail, emailIdError } from "../../utils/authValidation";
 import { dismissMigrationNoticeForNow, hideMigrationNoticeForever, isMigrationNoticeHidden } from "../../utils/migrationNotice";
 import { BUTTON_TEXT } from "../../utils/buttonText";
+import { PostLinkContinuationContext, readSharedPostId } from "../../utils/postLinkContinuation";
 
 const COLORS = {
   primary: "#2761FF", // primary/500
@@ -36,6 +37,8 @@ export default function LoginScreen() {
   const [errors, setErrors] = useState<LoginErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const setSession = useUserStore((state) => state.setSession);
+  const { sharedPostId } = useLocalSearchParams<{ sharedPostId?: string | string[] }>();
+  const pendingLogin = useContext(PostLinkContinuationContext);
   // 구버전 앱 사용자는 로그인이 안 된다. 게스트가 닿는 화면이 여기뿐이라 여기서 알린다.
   const [migrationNoticeVisible, setMigrationNoticeVisible] = useState(false);
 
@@ -62,8 +65,13 @@ export default function LoginScreen() {
       setIsSubmitting(true);
       setErrors({});
       const response = await authApi.login({ email: composeSchoolEmail(emailId), password });
+      if (pendingLogin) {
+        pendingLogin.current = {
+          postId: readSharedPostId(sharedPostId),
+          sessionGeneration: useUserStore.getState().sessionGeneration + 1,
+        };
+      }
       setSession(response.data);
-      router.replace("/(tabs)/home");
     } catch {
       setErrors({ form: "이메일 또는 비밀번호가 일치하지 않아요." });
     } finally {

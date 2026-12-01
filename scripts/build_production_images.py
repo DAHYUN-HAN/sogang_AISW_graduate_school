@@ -22,6 +22,8 @@ from urllib.parse import urlsplit
 
 
 ARCHITECTURE = "linux/amd64"
+APP_LINK_FINGERPRINTS_KEY = "ANDROID_APP_LINK_SHA256_FINGERPRINTS"
+SHA256_FINGERPRINT = re.compile(r"(?:[0-9a-fA-F]{2}:){31}[0-9a-fA-F]{2}")
 PUBLIC_ARGUMENTS = {
     "PUBLIC_API_URL": "EXPO_PUBLIC_API_URL",
     "EXPO_PUBLIC_AUTH_EMAIL_TIMEOUT_MS": "EXPO_PUBLIC_AUTH_EMAIL_TIMEOUT_MS",
@@ -55,7 +57,7 @@ def read_public_config(path: Path) -> dict[str, str]:
         values = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     except (OSError, ValueError) as error:
         raise ValueError("Cannot read public configuration JSON") from error
-    if not isinstance(values, dict) or set(values) - set(PUBLIC_ARGUMENTS):
+    if not isinstance(values, dict) or set(values) - (set(PUBLIC_ARGUMENTS) | {APP_LINK_FINGERPRINTS_KEY}):
         raise ValueError("Public configuration must contain only the documented public keys")
     values.setdefault("EXPO_PUBLIC_AUTH_EMAIL_TIMEOUT_MS", "120000")
     if set(PUBLIC_ARGUMENTS) - set(values):
@@ -66,6 +68,11 @@ def read_public_config(path: Path) -> dict[str, str]:
             or len(value) > 2048 or any(ord(character) < 32 or ord(character) == 127 for character in value)
         ):
             raise ValueError(f"Invalid public field: {name}")
+    if APP_LINK_FINGERPRINTS_KEY in values:
+        fingerprints = [value.strip() for value in values[APP_LINK_FINGERPRINTS_KEY].split(",")]
+        if not all(SHA256_FINGERPRINT.fullmatch(fingerprint) for fingerprint in fingerprints):
+            raise ValueError(f"Invalid public field: {APP_LINK_FINGERPRINTS_KEY}")
+        values[APP_LINK_FINGERPRINTS_KEY] = ",".join(fingerprint.upper() for fingerprint in fingerprints)
     for name in ["PUBLIC_API_URL", "SUPPORT_URL", "PRIVACY_POLICY_URL", "ACCOUNT_DELETION_URL"]:
         try:
             url = urlsplit(values[name])
@@ -185,6 +192,8 @@ def build_images(
             if service == "frontend-web":
                 for name, argument in PUBLIC_ARGUMENTS.items():
                     arguments.extend(["--build-arg", f"{argument}={public_values[name]}"])
+                if APP_LINK_FINGERPRINTS_KEY in public_values:
+                    arguments.extend(["--build-arg", f"{APP_LINK_FINGERPRINTS_KEY}={public_values[APP_LINK_FINGERPRINTS_KEY]}"])
             arguments.append(str(context))
             print(f"Building {service} from {revision} for {ARCHITECTURE}", flush=True)
             run_command(arguments, capture=False)
