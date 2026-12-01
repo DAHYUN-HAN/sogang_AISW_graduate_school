@@ -15,11 +15,27 @@ test("administrator post navigation retains query parameters and stays in the wo
 });
 
 test("each existing administrator tab has a distinct canonical page", () => {
-  const keys = ["main", "dashboard", "banners", "boardManagement", "accounts", "studentRoster", "duesPayments", "reports", "registration", "audit", "migration"] as const;
+  const keys = ["main", "dashboard", "banners", "boardManagement", "schedule", "accounts", "studentRoster", "duesPayments", "reports", "registration", "audit", "migration"] as const;
   const paths = keys.map((key) => navigation.adminSectionPath(key));
-  assert.equal(new Set(paths).size, 11);
+  assert.equal(new Set(paths).size, keys.length);
   keys.forEach((key, index) => assert.equal(navigation.adminSectionFromPath(paths[index]), key));
   assert.equal(navigation.adminSectionFromPath("/admin/boards/post/1/edit"), "boardManagement");
+});
+
+test("the standalone schedule route owns event edits and returns to its schedule list", () => {
+  assert.equal(navigation.resolveAdminSection("/admin/events", "events", "web"), "schedule");
+  assert.deepEqual(navigation.adminEventDestination("schedule", "web", 42), {
+    pathname: "/admin/events", params: { editEventId: "42" },
+  });
+  assert.deepEqual(navigation.adminEventDestination("schedule", "web"), {
+    pathname: "/admin/events", params: {},
+  });
+  assert.deepEqual(navigation.adminEventDestination("boardManagement", "web", 42), {
+    pathname: "/admin/boards", params: { section: "boardManagement", editEventId: "42" },
+  });
+  assert.deepEqual(navigation.adminEventDestination("boardManagement", "ios"), {
+    pathname: "/admin", params: { section: "boardManagement" },
+  });
 });
 
 test("old section aliases retain their current administration destinations", () => {

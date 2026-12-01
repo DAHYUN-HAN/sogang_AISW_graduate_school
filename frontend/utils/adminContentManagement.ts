@@ -300,6 +300,7 @@ export function adminCalendarQueryEnabled(
   kind: AdminBoardContentKind,
 ): boolean {
   return section === "dashboard"
+    || section === "schedule"
     || hasEditEventId
     || (isManagedContentActive && kind === "calendar");
 }

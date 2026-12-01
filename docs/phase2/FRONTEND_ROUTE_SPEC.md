@@ -395,6 +395,13 @@ My Page drawer return and avatar:
 
 2026-10-07 dashboard simplification (WP8/WP9): the user requested removal of the lower dashboard area beginning with operating shortcuts. `/admin/dashboard` now ends after the daily post/comment tables; the duplicate cumulative statistics, recent operations and recent-post cards are no longer rendered there. Daily metrics, date controls, seven-day traffic and table pagination remain. Management is reachable through the existing dedicated tabs, and the native administrator screen retains its existing operations.
 
+2026-12-01 WP7/WP8: the web administrator sidebar again includes `일정` at
+`/admin/events`. It opens the existing event registration form and list. Edit,
+save, and delete flows opened there stay on that page. The calendar board in
+`게시판 관리` and existing `section=events` and event-edit links retain their
+previous behavior. Schedule mutations refresh the administrator list and Home
+calendar queries through the existing event API.
+
 2026-10-07 WP8/WP9 member management: `/admin/accounts` is labeled `회원 관리`
 and uses the main console's white table, compact buttons and underline filters.
 Name/email/cohort search and active/inactive filtering use server pagination (20

@@ -19,7 +19,7 @@ import { adminBoardSettingsDraft, adminBoardSettingsPayload, externalLinkMetadat
 import { adminBoardCapability, adminBoardContentControl, adminBoardDestinationForLegacySection, adminBoardDestinationForSlug, adminBoardNavigationTransition, adminCalendarQueryEnabled, adminDeferredEventGateInitialState, adminDeferredEventGateTransition, adminFaqQueryEnabled, adminPostListQueryParams, adminPostPageForContext, runAdminPostDelete, type AdminBoardContentKind, type AdminBoardDestination, type AdminBoardManagementTab, type AdminContentScope } from "../../utils/adminContentManagement";
 import { adminEventFormRouteTransition } from "../../utils/adminEventForm";
 import { runAdminMutation } from "../../utils/adminMutationCoordinator";
-import { adminSectionPath, resolveAdminSection } from "../../utils/adminNavigation";
+import { adminEventDestination, adminSectionFromPath, adminSectionPath, resolveAdminSection } from "../../utils/adminNavigation";
 import { adminSaveFeedback, type AdminSaveFeedbackPresentation } from "../../utils/adminSaveFeedback";
 import { canSaveCohortLeaderCards, canSaveCurrentCouncilCards, canSavePastCouncilCards, cohortLeaderFormsFromMetadata, councilGalleryFields, currentCouncilFormsFromMetadata, moveCouncilIntroductionItem, pastCouncilFormsFromMetadata, withCohortLeaderMetadata, withCurrentCouncilMetadata, withPastCouncilMetadata, type CurrentCouncilFormData } from "../../utils/councilIntroductions";
 import { koreaDateTimeInputToUtcISOString, utcApiDateTimeToKoreaInput } from "../../utils/dateFormat";
@@ -46,14 +46,15 @@ export function useAdminController() {
   const params = useGlobalSearchParams<{ editEventId?: string; section?: string; scope?: string }>();
   const pathname = usePathname();
   const router = useMemo(() => adminPostRouter(expoRouter, Platform.OS === "web"), []);
+  const eventPage = adminSectionFromPath(pathname) === "schedule" ? "schedule" : "boardManagement";
 
   const editEventIdParam = firstParam(params.editEventId);
 
   const editEventId = editEventIdParam ? Number(editEventIdParam) : null;
 
-  const rawAdminSection = firstParam(params.section);
+  const rawAdminSection = eventPage === "schedule" ? undefined : firstParam(params.section);
 
-  const rawAdminLinkKey = [rawAdminSection ?? "", firstParam(params.scope) ?? "", editEventIdParam ?? ""].join(":");
+  const rawAdminLinkKey = [pathname, rawAdminSection ?? "", firstParam(params.scope) ?? "", editEventIdParam ?? ""].join(":");
 
   const user = useUserStore((state) => state.user);
 
@@ -619,15 +620,17 @@ export function useAdminController() {
     });
     deferredEventNavigationRef.current = gate.state;
     if (!gate.shouldApply) return;
-    const destination = adminBoardDestinationForSlug("academic-calendar", boards);
-    boardManagementBoardIdRef.current = destination.boardId;
-    setSectionState("boardManagement");
-    setBoardManagementScope(destination.scope);
-    setBoardManagementBoardId(destination.boardId);
-    setBoardManagementTab(destination.tab);
+    if (eventPage === "boardManagement") {
+      const destination = adminBoardDestinationForSlug("academic-calendar", boards);
+      boardManagementBoardIdRef.current = destination.boardId;
+      setSectionState("boardManagement");
+      setBoardManagementScope(destination.scope);
+      setBoardManagementBoardId(destination.boardId);
+      setBoardManagementTab(destination.tab);
+    }
     reset(emptyEvent);
-    router.replace({ pathname: Platform.OS === "web" ? "/admin/boards" : "/admin", params: { section: "boardManagement" } } as never);
-  }, [boards, editEventMissing, rawAdminLinkKey, reset, router]);
+    router.replace(adminEventDestination(eventPage, Platform.OS) as never);
+  }, [boards, editEventMissing, eventPage, rawAdminLinkKey, reset, router]);
 
   useEffect(() => {
     const event = editEventQuery.data?.data;
@@ -640,12 +643,14 @@ export function useAdminController() {
     });
     deferredEventNavigationRef.current = gate.state;
     if (!gate.shouldApply) return;
-    const destination = adminBoardDestinationForSlug("academic-calendar", boards);
-    boardManagementBoardIdRef.current = destination.boardId;
-    setSectionState("boardManagement");
-    setBoardManagementScope(destination.scope);
-    setBoardManagementBoardId(destination.boardId);
-    setBoardManagementTab(destination.tab);
+    if (eventPage === "boardManagement") {
+      const destination = adminBoardDestinationForSlug("academic-calendar", boards);
+      boardManagementBoardIdRef.current = destination.boardId;
+      setSectionState("boardManagement");
+      setBoardManagementScope(destination.scope);
+      setBoardManagementBoardId(destination.boardId);
+      setBoardManagementTab(destination.tab);
+    }
     reset({
       title: event.title,
       category: eventDisplayCategory(event.category),
@@ -654,7 +659,7 @@ export function useAdminController() {
       location: event.location ?? "",
       description: event.description ?? "",
     });
-  }, [boards, editEventQuery.data?.data, rawAdminLinkKey, reset]);
+  }, [boards, editEventQuery.data?.data, eventPage, rawAdminLinkKey, reset]);
 
   useEffect(() => {
     const currentBanners = bannersQuery.data?.data ?? [];
@@ -790,8 +795,16 @@ export function useAdminController() {
   const openAdminSection = (nextSection: AdminSection) => {
     if (boardSettingsSavingRef.current || externalLinkSavingRef.current || noticeOperationRef.current) return;
     beginExplicitAdminNavigation();
-    if (Platform.OS === "web") setSection(nextSection);
-    else { setSectionState(nextSection); router.setParams({ section: nextSection, editEventId: undefined, scope: undefined }); }
+    if (Platform.OS === "web") {
+      if (nextSection === "schedule" && eventPage === "schedule" && editEventIdParam) {
+        router.replace(adminEventDestination("schedule", Platform.OS) as never);
+      } else {
+        setSection(nextSection);
+      }
+    } else {
+      setSectionState(nextSection);
+      router.setParams({ section: nextSection, editEventId: undefined, scope: undefined });
+    }
   };
 
   const openMemberScreen = () => {
@@ -2122,9 +2135,9 @@ export function useAdminController() {
     const eventUpdateId = editEventQuery.data?.data?.id ?? null;
     if (editEventId && !eventUpdateId) {
       Alert.alert("일정 확인", "이미 삭제되었거나 없는 일정입니다. 목록에서 다시 선택해주세요.");
-      openManagedBoard("academic-calendar");
+      if (eventPage === "boardManagement") openManagedBoard("academic-calendar");
       reset(emptyEvent);
-      router.replace({ pathname: Platform.OS === "web" ? "/admin/boards" : "/admin", params: { section: "boardManagement" } } as never);
+      router.replace(adminEventDestination(eventPage, Platform.OS) as never);
       return;
     }
 
@@ -2144,35 +2157,41 @@ export function useAdminController() {
       description: cleanOptional(values.description ?? ""),
     };
 
+    const navigationAtSubmit = deferredEventNavigationRef.current;
     try {
       if (eventUpdateId) {
         await eventApi.updateEvent(eventUpdateId, payload);
-        router.replace({ pathname: Platform.OS === "web" ? "/admin/boards" : "/admin", params: { section: "boardManagement" } } as never);
       } else {
         await eventApi.createEvent(payload);
       }
-      reset(emptyEvent);
+      if (deferredEventNavigationRef.current === navigationAtSubmit) {
+        if (eventUpdateId) router.replace(adminEventDestination(eventPage, Platform.OS) as never);
+        reset(emptyEvent);
+      }
       queryClient.invalidateQueries({ queryKey: ["admin-events"] });
       queryClient.invalidateQueries({ queryKey: ["events"] });
+      queryClient.invalidateQueries({ queryKey: ["home", "events"] });
     } catch {
       Alert.alert("저장 실패", "일정 입력 정보를 확인하세요.");
     }
   };
 
   const handleEditEvent = (event: EventItem) => {
-    openManagedBoard("academic-calendar");
-    router.push({ pathname: Platform.OS === "web" ? "/admin/boards" : "/admin", params: { section: "boardManagement", editEventId: String(event.id) } } as never);
+    if (eventPage === "boardManagement") openManagedBoard("academic-calendar");
+    router.push(adminEventDestination(eventPage, Platform.OS, event.id) as never);
   };
 
   const deleteEventFromList = async (event: EventItem) => {
+    const navigationAtDelete = deferredEventNavigationRef.current;
     try {
       await eventApi.deleteEvent(event.id);
-      if (editEventId === event.id) {
+      if (editEventId === event.id && deferredEventNavigationRef.current === navigationAtDelete) {
         reset(emptyEvent);
-        router.replace({ pathname: Platform.OS === "web" ? "/admin/boards" : "/admin", params: { section: "boardManagement" } } as never);
+        router.replace(adminEventDestination(eventPage, Platform.OS) as never);
       }
       queryClient.invalidateQueries({ queryKey: ["admin-events"] });
       queryClient.invalidateQueries({ queryKey: ["events"] });
+      queryClient.invalidateQueries({ queryKey: ["home", "events"] });
       Alert.alert("삭제 완료", "일정이 삭제되었습니다.");
     } catch {
       Alert.alert("삭제 실패", "이미 삭제되었거나 일정을 삭제할 수 없습니다.");
@@ -2963,6 +2982,7 @@ export function useAdminController() {
     previewBannerTotal,
     processingMutualAidCount,
     renderBoardFormPanel,
+    renderCalendarContent,
     renderNoticeEditor: () => renderNoticeContent(true),
     noticeEditorDraft: JSON.stringify({form:noticeForm,attachments:noticeAttachments.map(a=>a.id)}),
     noticeHasContent: Boolean(noticeForm.title || noticeForm.content || noticeAttachments.length || noticeForm.poll),

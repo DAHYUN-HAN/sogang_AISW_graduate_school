@@ -546,6 +546,11 @@ Scope:
 - Completed: event detail screen.
 - Completed QA 201: duplicate standalone event-list and full-calendar UIs are removed; `/events` redirects to Home, event notifications open their specific detail, and the unlinked all-boards and guide-placeholder routes are removed without changing Home schedule, day/detail, or admin management.
 - Completed: admin event create/update/delete UI.
+- 2026-12-01 WP7/WP8: restored the standalone web administrator `일정` menu
+  at `/admin/events` using the existing create/edit/delete form and list. The
+  board-based calendar and legacy links remain available. The frontend suite,
+  typecheck, changed-file lint, and web export passed. Local Chrome verified
+  calendar date selection and event create/edit/delete against fixture responses.
 - Completed: event categories `academic`, `event`, `exam`, `council`, `external`, and `other`.
 - 2026-09-30 WP7 migration alignment: `events.notice_post_id` declares the index created by `0030_event_notice_link` in SQLAlchemy metadata, so Alembic's schema check does not propose dropping the production index.
 - Decided: recurring events are deferred to v1.1.

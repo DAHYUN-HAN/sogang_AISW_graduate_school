@@ -3,6 +3,7 @@ export const ADMIN_PAGES = [
   { key: "dashboard", path: "/admin/dashboard", label: "대시보드", icon: "speedometer-outline" },
   { key: "banners", path: "/admin/banners", label: "배너", icon: "albums-outline" },
   { key: "boardManagement", path: "/admin/boards", label: "게시판 관리", icon: "grid-outline" },
+  { key: "schedule", path: "/admin/events", label: "일정", icon: "calendar-outline" },
   { key: "accounts", path: "/admin/accounts", label: "회원 관리", icon: "people-outline" },
   { key: "studentRoster", path: "/admin/roster", label: "원우 명부", icon: "reader-outline" },
   { key: "duesPayments", path: "/admin/dues", label: "원우회비", icon: "wallet-outline" },
@@ -28,13 +29,23 @@ export function resolveAdminSection(pathname: string, legacySection: string | st
   const fromPath = adminSectionFromPath(pathname);
   if (fromPath && pathname.replace(/\/+$/, "") !== "/admin") return fromPath;
   const legacy = Array.isArray(legacySection) ? legacySection[0] : legacySection;
-  if (ADMIN_PAGES.some((page) => page.key === legacy)) return legacy as AdminSection;
+  const legacyPage = ADMIN_PAGES.find((page) => page.key === legacy && page.key !== "schedule");
+  if (legacyPage) return legacyPage.key;
   if (["boards", "notices", "posts", "council", "executives", "cohortLeaders", "pastCouncils", "mutualAid", "suggestions", "events", "faqs"].includes(legacy ?? "")) return "boardManagement";
   return platform === "web" ? "main" : "dashboard";
 }
 
 export function adminPostPath(mode: "detail" | "edit" | "create", id: number) {
   return mode === "create" ? `/admin/boards/create?boardId=${id}` : `/admin/boards/post/${id}${mode === "edit" ? "/edit" : ""}`;
+}
+
+export function adminEventDestination(section: "schedule" | "boardManagement", platform: string, editEventId?: number) {
+  const editParams = editEventId === undefined ? {} : { editEventId: String(editEventId) };
+  if (section === "schedule") return { pathname: adminSectionPath(section), params: editParams };
+  return {
+    pathname: platform === "web" ? "/admin/boards" : "/admin",
+    params: { section, ...editParams },
+  };
 }
 
 /** Reuse existing post workflows while keeping their navigation in the admin workspace. */
