@@ -405,7 +405,9 @@ calendar queries through the existing event API.
 2026-12-01 WP5/WP9 post sharing. Member-readable, published post details
 offer `링크 복사` from the existing overflow menu. The copied address uses
 `https://www.aisw-campus.com/share/post/<id>`. The share route validates the ID
-and offers an app-open and platform store link in mobile browsers. On desktop,
+and offers an app-open and platform store link in mobile browsers. On Android
+KakaoTalk, the share page also attempts to open the same post in the app on
+entry. The page remains available if the WebView declines the request. On desktop,
 the share route opens the existing `/board/post/<id>` detail or starts sign-in
 with that ID. Android App Links and iOS Universal Links match the share path.
 The share entry and link preview use common campus information without loading

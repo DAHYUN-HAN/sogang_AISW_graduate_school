@@ -26,9 +26,11 @@ export function getMobilePostShareTarget(postId: string, browser: BrowserPlatfor
 
   const path = `board/post/${postId}`;
   const storeHref = isAndroid ? playStore : appStore;
-  const isChrome = /\bChrome\//i.test(userAgent) && !/\bwv\b|KAKAOTALK/i.test(userAgent);
+  const isKakao = /KAKAOTALK/i.test(userAgent);
+  const isChrome = /\bChrome\//i.test(userAgent) && !isKakao && !/\bwv\b/i.test(userAgent);
+  const schemeHref = `${campusScheme}://${path}`;
   const appHref = isAndroid && isChrome
     ? `intent://${path}#Intent;scheme=${campusScheme};package=${androidPackage};S.browser_fallback_url=${encodeURIComponent(storeHref)};end`
-    : `${campusScheme}://${path}`;
-  return { appHref, storeHref };
+    : schemeHref;
+  return { appHref, storeHref, autoOpenHref: isAndroid && isKakao ? schemeHref : null };
 }

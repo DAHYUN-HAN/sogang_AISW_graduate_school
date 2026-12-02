@@ -25,6 +25,8 @@ export default function SharedPostScreen() {
   }
 
   return <View style={styles.screen}>
+    {/* An app-launch failure stays inside the frame and leaves the manual links available. */}
+    {mobileTarget.autoOpenHref && <iframe src={mobileTarget.autoOpenHref} title="AI·SW CAMPUS" hidden />}
     <View style={styles.content}>
       <Text style={styles.brand}>AI·SW CAMPUS</Text>
       <Text accessibilityRole="header" style={styles.title}>앱에서 게시글 보기</Text>
