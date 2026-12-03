@@ -167,3 +167,22 @@ test("개인정보 국외 이전 조항은 원문과 같은 번호·글머리표
   assert.match(section.body, /\n2\. 650 Industries, Inc\.\(Expo\) \(푸시 알림 \/ 미국\)\n• 이전 항목: /);
   assert.doesNotMatch(section.body, /\n\s*- 이전/);
 });
+
+test("개인정보 처리방침은 Android 알림 권한과 FCM 등록 및 발송을 구분해 안내한다", () => {
+  const document = createPrivacyConsentScreenDocument();
+  const providers = document.sections.find((section) => section.title === PRIVACY_ARTICLE_TITLES[3]);
+  const deviceData = document.sections.find((section) => section.title === PRIVACY_ARTICLE_TITLES[9]);
+  assert.ok(providers);
+  assert.ok(deviceData);
+
+  assert.match(providers.body, /Google LLC \(Gmail\)/);
+  assert.match(providers.body, /650 Industries, Inc\. \(Expo\)/);
+  assert.match(providers.body, /Google LLC \(Firebase Cloud Messaging, FCM\).*Android 앱 푸시 알림 발송/);
+  assert.match(deviceData.body, /앱을 시작하면 Firebase SDK가.*Firebase 설치 ID와 앱·기기 구성 정보/);
+  assert.match(deviceData.body, /Android 알림 권한은 기기의 알림 표시를 제어하며.*권한이 허용되기 전에도 자동으로 등록/);
+  assert.match(deviceData.body, /로그인하고 알림 권한을 허용한 회원의 FCM 등록 토큰/);
+  assert.match(deviceData.body, /FCM 등록 토큰, 알림 제목·본문, 알림 종류와 관련 알림·게시물·일정 식별자를 Google의 FCM으로 전송/);
+  assert.match(deviceData.body, /로그아웃 시.*비활성화.*계정 삭제 시.*등록 정보를 삭제/);
+  assert.match(deviceData.body, /firebase\.google\.com\/support\/privacy\//);
+  assert.doesNotMatch(deviceData.body, /단말기의 알림 설정을 통해 .*토큰 생성을 중단/);
+});
