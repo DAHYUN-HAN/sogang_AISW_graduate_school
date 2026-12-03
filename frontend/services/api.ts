@@ -5,6 +5,7 @@ import { Platform } from "react-native";
 import { useUserStore } from "../stores/userStore";
 import { useNetworkStatusStore } from "../stores/networkStatusStore";
 import { isNetworkError, isServerLoadError } from "../utils/networkError";
+import type { NativePushRegistrationPayload } from "../utils/nativePushRegistration";
 import type {
   AccountDeletionEmailRequest,
   AccountDeletionEmailRequestResult,
@@ -77,6 +78,7 @@ import { mediaAccessEndpoint } from "../utils/mediaAccess";
 declare module "axios" {
   interface AxiosRequestConfig {
     skipAppErrorOverlay?: boolean;
+    _sessionGeneration?: number;
   }
 }
 
@@ -182,12 +184,11 @@ function setRequestAuthorization(
 
 api.interceptors.request.use((config) => {
   const session = useUserStore.getState();
-  const request = config as typeof config & { _sessionGeneration?: number };
-  if (request._sessionGeneration !== undefined && request._sessionGeneration !== session.sessionGeneration) {
+  if (config._sessionGeneration !== undefined && config._sessionGeneration !== session.sessionGeneration) {
     throw new Error("Session changed before the API request could be sent.");
   }
   // Axios retains this in-memory field on retries; never send it as a header.
-  request._sessionGeneration ??= session.sessionGeneration;
+  config._sessionGeneration ??= session.sessionGeneration;
   const token = session.accessToken;
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -715,12 +716,16 @@ export const notificationApi = {
     const response = await api.put<ApiSuccess<NotificationSettings>>("/notifications/settings/me", payload);
     return response.data;
   },
-  registerPushToken: async (payload: { token: string; platform: string }) => {
-    const response = await api.post<ApiSuccess<{ id: number; registered: boolean }>>("/notifications/push-token", payload);
+  registerPushToken: async (payload: NativePushRegistrationPayload, sessionGeneration: number) => {
+    const response = await api.post<ApiSuccess<{ id: number; registered: boolean }>>(
+      "/notifications/push-token", payload, { _sessionGeneration: sessionGeneration },
+    );
     return response.data;
   },
-  deactivatePushToken: async (payload: { token: string; platform: string }) => {
-    const response = await api.delete<ApiSuccess<{ registered: boolean }>>("/notifications/push-token", { data: payload });
+  deactivatePushToken: async (payload: { token: string; platform: string }, sessionGeneration: number) => {
+    const response = await api.delete<ApiSuccess<{ registered: boolean }>>("/notifications/push-token", {
+      data: payload, _sessionGeneration: sessionGeneration,
+    });
     return response.data;
   },
 };

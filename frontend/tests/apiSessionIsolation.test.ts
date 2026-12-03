@@ -37,8 +37,18 @@ function harness(adapter:(config:any,helpers:{success:(config:any,data?:unknown)
   store=load(resolve("stores/userStore.ts")).useUserStore;
   const login=(id=1,access="access-A",refresh="refresh-A")=>store.getState().setSession({user:{id,role:"admin",email:`admin${id}@example.test`,nickname:`Admin ${id}`},access_token:access,refresh_token:refresh});
   login();
-  return {store,api:load(resolve("services/api.ts")).api,calls,login};
+  const {api,notificationApi}=load(resolve("services/api.ts"));
+  return {store,api,notificationApi,calls,login};
 }
+
+test("push registration drops a pending request before Axios can attach the replacement login",async()=>{
+  const view=harness(async(config,{success})=>success(config));
+  const generation=view.store.getState().sessionGeneration;
+  const pending=view.notificationApi.registerPushToken({token:"native-test",platform:"android",provider:"fcm"},generation);
+  view.login(2,"access-B","refresh-B");
+  await assert.rejects(pending,/Session changed before the API request/);
+  assert.deepEqual(view.calls,[]);
+});
 
 for(const [label,id,access,refresh] of [["different principal",2,"access-B","refresh-B"],["same principal and identical tokens",1,"access-A","refresh-A"]] as const){
   test(`held administrator mutation never replays after login changes to ${label}`,async()=>{

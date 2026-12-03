@@ -9,8 +9,9 @@ import { notificationApi } from "../services/api";
 import { useUserStore } from "../stores/userStore";
 import type { NotificationItem } from "../types";
 import { notificationContentRoute } from "../utils/appRoutes";
+import { startNativePushRegistration, type NativePushNotifications } from "../utils/nativePushRegistration";
 import { nativePushTarget, type NativePushNotification } from "../utils/nativePushTarget";
-import { setStoredPushToken } from "../utils/pushTokenStorage";
+import { getStoredPushToken, setStoredPushToken } from "../utils/pushTokenStorage";
 import { navigateToRoute, openTabStack } from "../utils/tabNavigation";
 import { showWebNotification } from "../utils/webNotifications";
 import { NoticeToastIcon } from "./icons";
@@ -27,13 +28,8 @@ const BANNER_SWIPE_SIDE_DISTANCE = 80;
 const BANNER_SWIPE_VELOCITY = 0.5;
 const useNativeDriver = Platform.OS !== "web";
 
-type ExpoNotificationsModule = {
+type ExpoNotificationsModule = NativePushNotifications & {
   setNotificationHandler?: (handler: unknown) => void;
-  getPermissionsAsync: () => Promise<{ status: string }>;
-  requestPermissionsAsync: () => Promise<{ status: string }>;
-  getExpoPushTokenAsync: (options?: unknown) => Promise<{ data: string }>;
-  setNotificationChannelAsync?: (channelId: string, channel: { name: string; importance: number; vibrationPattern?: number[]; lightColor?: string }) => Promise<unknown>;
-  AndroidImportance?: { MAX?: number };
   addNotificationResponseReceivedListener?: (listener: (response: unknown) => void) => { remove: () => void };
   getLastNotificationResponseAsync?: () => Promise<unknown>;
   clearLastNotificationResponseAsync?: () => Promise<void>;
@@ -99,47 +95,10 @@ async function openNotification(
   openTabStack("home", [{ name: "notifications" }, { name: "board/post/[postId]", params }]);
 }
 
-async function registerPushToken() {
-  if (Platform.OS === "web") {
-    return;
-  }
-
-  const Notifications = getExpoNotifications();
-  if (!Notifications) {
-    return;
-  }
-
-  if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync?.("default", {
-      name: "기본 알림",
-      importance: Notifications.AndroidImportance?.MAX ?? 5,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: "#2761FF",
-    });
-  }
-
-  const currentPermission = await Notifications.getPermissionsAsync();
-  let status = currentPermission.status;
-  if (status !== "granted") {
-    const requested = await Notifications.requestPermissionsAsync();
-    status = requested.status;
-  }
-  if (status !== "granted") {
-    return;
-  }
-
-  const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
-  if (!projectId) {
-    throw new Error("Expo project ID is missing.");
-  }
-  const token = await Notifications.getExpoPushTokenAsync({ projectId });
-  await notificationApi.registerPushToken({ token: token.data, platform: Platform.OS });
-  await setStoredPushToken(token.data);
-  return token.data;
-}
-
 export default function NotificationBootstrap() {
   const isAuthenticated = useUserStore((state) => state.isAuthenticated);
+  const sessionGeneration = useUserStore((state) => state.sessionGeneration);
+  const userId = useUserStore((state) => state.userId);
   const navigationKey = useRootNavigationState()?.key;
   const handledPush = useRef<string | null>(null);
   const latestSeenIdRef = useRef(getStoredLatestId());
@@ -247,12 +206,32 @@ export default function NotificationBootstrap() {
   }, [isAuthenticated, navigationKey]);
 
   useEffect(() => {
+    const platform = Platform.OS;
+    if (!isAuthenticated || userId === null || (platform !== "android" && platform !== "ios")) return;
+    const notifications = getExpoNotifications();
+    if (!notifications) return;
+    const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
+    return startNativePushRegistration({
+      platform,
+      projectId,
+      notifications,
+      sessionGeneration,
+      isCurrentSession: () => {
+        const current = useUserStore.getState();
+        return current.isAuthenticated && current.userId === userId && current.sessionGeneration === sessionGeneration;
+      },
+      register: (payload) => notificationApi.registerPushToken(payload, sessionGeneration),
+      getStored: getStoredPushToken,
+      store: setStoredPushToken,
+      retire: (token) => notificationApi.deactivatePushToken({ token, platform }, sessionGeneration),
+    });
+  }, [isAuthenticated, sessionGeneration, userId]);
+
+  useEffect(() => {
     if (!isAuthenticated) {
       initializedRef.current = false;
       return;
     }
-
-    registerPushToken().catch(() => undefined);
 
     const poll = async () => {
       const response = await notificationApi.getNotifications(1, 1);

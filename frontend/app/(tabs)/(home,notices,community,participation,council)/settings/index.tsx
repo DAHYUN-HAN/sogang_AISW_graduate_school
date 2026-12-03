@@ -13,6 +13,7 @@ import Toast from "../../../../components/Toast";
 import { formatCohortName } from "../../../../utils/userLabel";
 import { authApi, notificationApi } from "../../../../services/api";
 import { useUserStore } from "../../../../stores/userStore";
+import { waitForPushTokenRegistrationOnLogout } from "../../../../utils/nativePushRegistration";
 import { clearStoredPushToken, getStoredPushToken } from "../../../../utils/pushTokenStorage";
 import { navigateToTabRoot } from "../../../../utils/tabNavigation";
 import { takeQueuedToast } from "../../../../utils/toast";
@@ -59,7 +60,6 @@ export function MyPageContent({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const { data, error, isLoading, refetch } = useMeQuery();
   useLoadErrorOverlay(error, () => void refetch());
-  const refreshToken = useUserStore((state) => state.refreshToken);
   const isAuthenticated = useUserStore((state) => state.isAuthenticated);
   const clearSession = useUserStore((state) => state.clearSession);
   const me = data?.data;
@@ -74,14 +74,23 @@ export function MyPageContent({ onBack }: { onBack: () => void }) {
   );
 
   const logout = async () => {
+    const { sessionGeneration } = useUserStore.getState();
+    const isCurrentSession = () => useUserStore.getState().sessionGeneration === sessionGeneration;
+    await waitForPushTokenRegistrationOnLogout(sessionGeneration);
+    if (!isCurrentSession()) return;
     const pushToken = await getStoredPushToken().catch(() => null);
+    if (!isCurrentSession()) return;
     if (pushToken) {
-      await notificationApi.deactivatePushToken({ token: pushToken, platform: Platform.OS }).catch(() => undefined);
+      await notificationApi.deactivatePushToken({ token: pushToken, platform: Platform.OS }, sessionGeneration).catch(() => undefined);
+      if (!isCurrentSession()) return;
       await clearStoredPushToken().catch(() => undefined);
     }
+    if (!isCurrentSession()) return;
+    const { refreshToken } = useUserStore.getState();
     if (refreshToken) {
       await authApi.logout(refreshToken).catch(() => undefined);
     }
+    if (!isCurrentSession()) return;
     clearSession();
     router.replace("/auth/login");
   };
