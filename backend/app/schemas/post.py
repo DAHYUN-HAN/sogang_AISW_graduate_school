@@ -42,11 +42,13 @@ class PostRepresentativeImageUpdate(BaseModel):
 class SuggestionUpdate(BaseModel):
     status: str = Field(pattern="^(received|answered)$")
     admin_reply: str | None = None
+    expected_revision: int | None = Field(default=None, ge=0, strict=True)
 
 
 class MutualAidUpdate(BaseModel):
     status: str = Field(pattern="^(processing|completed|rejected)$")
     rejection_reason: str | None = None
+    expected_revision: int | None = Field(default=None, ge=0, strict=True)
 
 
 class PostListItem(BaseModel):

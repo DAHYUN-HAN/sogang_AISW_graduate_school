@@ -4,10 +4,11 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const strict = process.argv.includes("--strict") || process.env.EAS_BUILD_PROFILE === "production";
+const buildPlatform = process.env.EAS_BUILD_PLATFORM;
+const localReleaseCheck = !buildPlatform && process.argv.includes("--strict");
 
-if (!strict) {
-  console.log("Native release configuration injection skipped for a non-production build.");
+if (buildPlatform !== "android" && !localReleaseCheck) {
+  console.log("Firebase configuration injection is only needed for Android builds.");
   process.exit(0);
 }
 
@@ -27,7 +28,7 @@ const source = process.env.GOOGLE_SERVICES_JSON;
 
 if (!source && !fs.existsSync(destination)) {
   console.error(
-    "Production Android builds require GOOGLE_SERVICES_JSON as an EAS file environment variable.",
+    "Android builds with remote push enabled require GOOGLE_SERVICES_JSON or android/app/google-services.json.",
   );
   process.exit(1);
 }

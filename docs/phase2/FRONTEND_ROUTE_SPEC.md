@@ -230,9 +230,17 @@ Past councils and FAQ are separate admin sections. Past councils render a counci
 Notification delivery surfaces:
 
 - iOS/Android register an Expo push token using the EAS project ID; Android creates the `default` notification channel before permission/token requests.
+- When native push is enabled, Android's EAS build hook injects the Firebase configuration from the build profile's environment, including internal builds. EAS needs the Android FCM v1 credential and the iOS APNs credential registered separately. Internal builds need device permission and a successful token registration before a delivery smoke test.
 - Web polls the authenticated notification API and can show the browser Notification API while the site is open after explicit browser permission.
 - Closed-site background web push is not provided by `expo-notifications`; it requires a separate service worker, VAPID keys, and web-push provider.
 - Logout deactivates the current native push token before clearing the session.
+
+Web administrators use `/admin/app-push` for automatic policies, designated intake recipients, and standalone confirmed group push. The app push tab inside `/admin/audit-logs` shows receipt history per request and recipient. Case editors send the displayed review or reply revision and preserve unsaved text when a stale save requires a reload.
+
+In Member Management, **앱 푸시 수신 대상 지정** opens the policy page with an
+active account ready to add to a selected-member intake policy. The admin
+chooses the case type and saves the policy explicitly. The action grants no
+account permissions.
 
 Required controls:
 

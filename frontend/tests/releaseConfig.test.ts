@@ -98,7 +98,7 @@ test("development keeps local API fallback as a non-blocking configuration", () 
   assert.doesNotMatch(result.output, /EAS development API configuration failed/);
 });
 
-function releaseFixture(t: test.TestContext, pushNotificationsEnabled: unknown) {
+function releaseFixture(t: test.TestContext, pushNotificationsEnabled: unknown, firebasePackage?: string) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "aisw-release-test-"));
   t.after(() => {
     assert.equal(path.dirname(root), os.tmpdir());
@@ -111,9 +111,10 @@ function releaseFixture(t: test.TestContext, pushNotificationsEnabled: unknown) 
   const config = JSON.parse(fs.readFileSync(path.join(frontendRoot, "app.json"), "utf8"));
   config.expo.extra.pushNotificationsEnabled = pushNotificationsEnabled;
   fs.writeFileSync(path.join(root, "app.json"), JSON.stringify(config));
-  const env = {
+  const env: NodeJS.ProcessEnv = {
     ...process.env,
     EAS_BUILD_PROFILE: "production",
+    EAS_BUILD_PLATFORM: "android",
     GOOGLE_SERVICES_JSON: "",
     EXPO_PUBLIC_API_URL: "https://api.aisw-connect.kr/api",
     EXPO_PUBLIC_AUTH_EMAIL_TIMEOUT_MS: "120000",
@@ -125,8 +126,16 @@ function releaseFixture(t: test.TestContext, pushNotificationsEnabled: unknown) 
     EXPO_PUBLIC_PRIVACY_EFFECTIVE_DATE: "2026-07-12",
     EXPO_PUBLIC_PRIVACY_POLICY_VERSION: "2026-07-12",
   };
-  return (script: string, overrides = {}) => {
-    const result = spawnSync(process.execPath, [path.join(root, "scripts", script), "--strict"], {
+  if (firebasePackage) {
+    const firebaseFile = path.join(root, "test-firebase-client.json");
+    fs.writeFileSync(firebaseFile, JSON.stringify({
+      project_info: { project_id: "aisw-test" },
+      client: [{ client_info: { android_client_info: { package_name: firebasePackage } } }],
+    }));
+    env.GOOGLE_SERVICES_JSON = firebaseFile;
+  }
+  return (script: string, overrides: Partial<NodeJS.ProcessEnv> = {}, args = ["--strict"]) => {
+    const result = spawnSync(process.execPath, [path.join(root, "scripts", script), ...args], {
       cwd: root, encoding: "utf8", env: { ...env, ...overrides },
     });
     assert.equal(result.error, undefined);
@@ -144,10 +153,54 @@ test("production can build without Firebase when remote push is explicitly defer
 
 test("enabling remote push still requires Firebase configuration in production", (t) => {
   const run = releaseFixture(t, true);
+  for (const platform of ["android", undefined]) {
+    for (const script of ["prepare-release-native-config.mjs", "validate-release-config.mjs"]) {
+      const result = run(script, { EAS_BUILD_PLATFORM: platform });
+      assert.notEqual(result.status, 0);
+      assert.match(result.output, /GOOGLE_SERVICES_JSON|google-services\.json/);
+    }
+  }
+});
+
+test("iOS production can enable push without an Android Firebase file", (t) => {
+  const run = releaseFixture(t, true);
   for (const script of ["prepare-release-native-config.mjs", "validate-release-config.mjs"]) {
-    const result = run(script);
-    assert.notEqual(result.status, 0);
-    assert.match(result.output, /GOOGLE_SERVICES_JSON|google-services\.json/);
+    const result = run(script, { EAS_BUILD_PLATFORM: "ios" }, []);
+    assert.equal(result.status, 0, result.output);
+    assert.doesNotMatch(result.output, /require.*(?:GOOGLE_SERVICES_JSON|google-services\.json)/i);
+  }
+});
+
+test("Android internal builds with push enabled require a Firebase file", (t) => {
+  const run = releaseFixture(t, true);
+  for (const profile of ["development", "preview", "production-apk"]) {
+    for (const script of ["prepare-release-native-config.mjs", "validate-release-config.mjs"]) {
+      const result = run(script, { EAS_BUILD_PROFILE: profile }, []);
+      assert.notEqual(result.status, 0, `${profile} ${script}: ${result.output}`);
+      assert.match(result.output, /GOOGLE_SERVICES_JSON|google-services\.json/);
+    }
+  }
+});
+
+test("Android preview injects the Firebase file and verifies the app package", async (t) => {
+  for (const [firebasePackage, valid] of [
+    ["kr.ac.sogang.aisw.campus", true],
+    ["com.example.wrong", false],
+  ] as const) {
+    await t.test(firebasePackage, (scenario) => {
+      const run = releaseFixture(scenario, true, firebasePackage);
+      const overrides = { EAS_BUILD_PROFILE: "preview" };
+      const preparation = run("prepare-release-native-config.mjs", overrides, []);
+      assert.equal(preparation.status, 0, preparation.output);
+      assert.match(preparation.output, /Injected Firebase/);
+      const validation = run("validate-release-config.mjs", overrides, []);
+      if (valid) {
+        assert.equal(validation.status, 0, validation.output);
+      } else {
+        assert.notEqual(validation.status, 0, validation.output);
+        assert.match(validation.output, /google-services\.json must contain the approved Android package/);
+      }
+    });
   }
 });
 

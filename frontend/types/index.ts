@@ -244,11 +244,13 @@ export type SuggestionDetail = {
   category?: string;
   status: "received" | "answered";
   admin_reply?: string | null;
+  revision?: number;
   replied_by?: number | null;
   replied_at?: string | null;
 };
 
 export type MutualAidDetail = {
+  revision?: number;
   event_type: string;
   event_date: string;
   relation: string;
@@ -522,6 +524,80 @@ export type AdminAuditLog = {
   target_id?: number | null;
   details?: Record<string, unknown> | null;
   created_at: string;
+};
+
+export type AdminPushEvent = "mutual_aid_intake" | "suggestion_intake" | "mutual_aid_result" | "suggestion_result";
+export type AdminPushHistoryEvent = AdminPushEvent | "manual";
+export type AdminPushPolicyInput = {
+  enabled: boolean;
+  audience: "active_admins" | "selected_admins" | "selected_members" | "author";
+  recipient_ids: number[];
+  revision: number;
+};
+export type AdminPushPolicy = Omit<AdminPushPolicyInput, "recipient_ids"> & {
+  event_type: AdminPushEvent;
+  recipient_ids?: number[];
+  admin_ids?: number[];
+};
+export type AdminPushStatus = "pending" | "delivered" | "partial" | "failed" | "unknown" | "skipped";
+export type AdminPushHistoryFilter = {
+  page: number;
+  size: number;
+  event_type?: AdminPushHistoryEvent | "intake";
+  status?: AdminPushStatus;
+  post_id?: number;
+  from_date?: string;
+  to_date?: string;
+};
+export type AdminPushAudienceMember = {
+  id: number;
+  username: string;
+  nickname: string;
+  role: "user" | "admin";
+};
+export type AdminPushHistoryRow = {
+  id: number;
+  event_type: AdminPushHistoryEvent;
+  post_id: number | null;
+  actor_nickname?: string | null;
+  title: string;
+  body: string;
+  created_at: string;
+  status: AdminPushStatus;
+  reason: string | null;
+  counts: {
+    recipients: number;
+    pending: number;
+    delivered: number;
+    partial?: number;
+    failed: number;
+    skipped: number;
+    unknown: number;
+    removed?: number;
+  };
+};
+export type AdminPushHistoryDetail = AdminPushHistoryRow & {
+  recipient_pagination?: NonNullable<ApiSuccess<unknown>["pagination"]>;
+  recipients: {
+    user_id: number | null;
+    nickname: string | null;
+    username: string | null;
+    status: string;
+    reason: string | null;
+    deliveries: {
+      platform: string | null;
+      status: string;
+      error_code: string | null;
+      checked_at: string | null;
+    }[];
+  }[];
+};
+export type AdminPushManualRequest = {
+  request_id: string;
+  title: string;
+  body: string;
+  audience: "all_active" | "selected";
+  user_ids: number[];
 };
 
 export type LegacyImportSummaryItem = {

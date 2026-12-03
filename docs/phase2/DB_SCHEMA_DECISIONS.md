@@ -504,6 +504,16 @@ Purpose: durable Expo Push ticket/receipt and retry history.
 
 Columns include notification/token references, token snapshot, status, attempt count, Expo ticket ID, error, and receipt timestamps.
 
+### Managed app push
+
+Migration `0037_managed_push` adds `managed_push_policies`, `managed_push_policy_targets`, `managed_push_dispatches`, and `managed_push_recipients`. A case dispatch is unique by event, post, and case revision. A manual dispatch is unique by requesting administrator and client request UUID. Dispatches retain the applied policy revision and target counts. Recipient references cascade on account deletion. Managed device attempts link to the recipient, use normalized error codes, and leave the legacy token snapshot empty.
+
+The same migration adds a revision column to `post_mutual_aid` and `post_suggestions` for optimistic review and reply saves under transaction locks.
+
+Migration `0038_selected_push_members` allows the `selected_members`
+policy audience. Recipient rows continue to reference user accounts. User
+roles are managed independently of push targeting.
+
 ### `user_post_activity_logs`
 
 Migration `0036_user_post_activity` adds a server-only table for member post

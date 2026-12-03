@@ -373,17 +373,62 @@ export default function PostDetailScreen() {
   const deletePostMutation = useDeletePost(postId, post?.board_id ?? 0, board);
   const updateSuggestionMutation = useUpdateSuggestion(postId);
   const updateMutualAidMutation = useUpdateMutualAid(postId);
+  const caseDraft = useRef<{ postId: number; revision: number | undefined; editing: boolean } | null>(null);
+  const [caseConflict, setCaseConflict] = useState(false);
+  const [caseReloading, setCaseReloading] = useState(false);
 
   useEffect(() => {
     if (!post) return;
     setIsLiked(post.is_liked);
     setIsBookmarked(post.is_bookmarked);
     setLikeCount(post.like_count);
+  }, [post]);
+
+  useEffect(() => {
+    if (!post) return;
+    if (caseDraft.current?.postId === post.id && caseDraft.current.editing) return;
+    caseDraft.current = {
+      postId: post.id, revision: post.suggestion?.revision ?? post.mutual_aid?.revision, editing: false,
+    };
+    setCaseConflict(false);
     setSuggestionStatus(post.suggestion?.status ?? post.status ?? "received");
     setSuggestionReply(post.suggestion?.admin_reply ?? "");
     setMutualAidStatus(post.mutual_aid?.status ?? "processing");
     setMutualAidRejectionReason(post.mutual_aid?.rejection_reason ?? "");
   }, [post]);
+
+  const trackCaseEdit = () => {
+    if (caseDraft.current?.postId === postId) caseDraft.current.editing = true;
+  };
+  const finishCaseSave = (revision: number | undefined) => {
+    if (caseDraft.current?.postId === postId) {
+      caseDraft.current = { postId, revision, editing: false };
+    }
+  };
+  const handleCaseSaveError = (error: unknown) => {
+    if (caseDraft.current?.postId !== postId) return;
+    if (apiErrorCode(error) === "CASE_CONFLICT") {
+      caseDraft.current.editing = true;
+      setCaseConflict(true);
+      return;
+    }
+    showToast(TOAST_ERROR_MESSAGES.postEdit);
+  };
+  const reloadCase = async () => {
+    setCaseReloading(true);
+    try {
+      const result = await refetch({ throwOnError: true });
+      const fresh = result.data?.data;
+      if (!fresh || caseDraft.current?.postId !== fresh.id) return;
+      caseDraft.current.revision = fresh.suggestion?.revision ?? fresh.mutual_aid?.revision;
+      setCaseConflict(false);
+      showToast("최신 상태를 불러왔어요. 입력 내용을 확인해 주세요.", "info");
+    } catch {
+      showToast(TOAST_ERROR_MESSAGES.postEdit);
+    } finally {
+      setCaseReloading(false);
+    }
+  };
 
   useEffect(() => {
     setGalleryIndex(0);
@@ -1313,7 +1358,8 @@ export default function PostDetailScreen() {
                   {SUGGESTION_STATUSES.map((status) => (
                     <Pressable
                       key={status.value}
-                      onPress={() => setSuggestionStatus(status.value)}
+                      disabled={updateSuggestionMutation.isPending}
+                      onPress={() => { trackCaseEdit(); setSuggestionStatus(status.value); }}
                       style={[styles.statusChip, suggestionStatus === status.value ? styles.statusChipActive : null]}
                     >
                       <Text style={[styles.statusChipText, suggestionStatus === status.value ? styles.statusChipTextActive : null]}>{status.label}</Text>
@@ -1323,21 +1369,27 @@ export default function PostDetailScreen() {
                 <TextInput
                   multiline
                   value={suggestionReply}
-                  onChangeText={setSuggestionReply}
+                  editable={!updateSuggestionMutation.isPending}
+                  onChangeText={(value) => { trackCaseEdit(); setSuggestionReply(value); }}
                   placeholder="공식 답변"
                   placeholderTextColor={COLORS.subtle}
                   style={styles.replyTextarea}
                 />
                 <Pressable
-                  disabled={updateSuggestionMutation.isPending}
+                  disabled={updateSuggestionMutation.isPending || caseConflict || caseReloading}
                   onPress={() => {
                     if (suggestionStatus === "answered" && !suggestionReply.trim()) {
                       Alert.alert("답변 내용 필요", "답변완료 처리하려면 공식 답변을 입력해주세요.");
                       return;
                     }
+                    trackCaseEdit();
                     updateSuggestionMutation.mutate({
                       status: suggestionStatus,
                       admin_reply: suggestionReply.trim() || undefined,
+                      expected_revision: caseDraft.current?.revision,
+                    }, {
+                      onSuccess: (result) => finishCaseSave(result.data.suggestion?.revision),
+                      onError: handleCaseSaveError,
                     });
                   }}
                   style={styles.replySaveButton}
@@ -1368,7 +1420,8 @@ export default function PostDetailScreen() {
                   {MUTUAL_AID_STATUSES.map((status) => (
                     <Pressable
                       key={status.value}
-                      onPress={() => setMutualAidStatus(status.value)}
+                      disabled={updateMutualAidMutation.isPending}
+                      onPress={() => { trackCaseEdit(); setMutualAidStatus(status.value); }}
                       style={[styles.statusChip, mutualAidStatus === status.value ? styles.statusChipActive : null]}
                     >
                       <Text style={[styles.statusChipText, mutualAidStatus === status.value ? styles.statusChipTextActive : null]}>
@@ -1381,25 +1434,34 @@ export default function PostDetailScreen() {
                   <TextInput
                     multiline
                     value={mutualAidRejectionReason}
-                    onChangeText={setMutualAidRejectionReason}
+                    editable={!updateMutualAidMutation.isPending}
+                    onChangeText={(value) => { trackCaseEdit(); setMutualAidRejectionReason(value); }}
                     placeholder="반려 사유를 입력하세요"
                     placeholderTextColor={COLORS.subtle}
                     style={styles.replyTextarea}
                   />
                 ) : null}
                 <Pressable
-                  disabled={updateMutualAidMutation.isPending}
+                  disabled={updateMutualAidMutation.isPending || caseConflict || caseReloading}
                   onPress={() => {
                     if (mutualAidStatus === "rejected" && !mutualAidRejectionReason.trim()) {
                       Alert.alert("반려 사유 필요", "반려 사유를 입력해주세요.");
                       return;
                     }
+                    trackCaseEdit();
                     updateMutualAidMutation.mutate(
                       {
                         status: mutualAidStatus,
                         rejection_reason: mutualAidStatus === "rejected" ? mutualAidRejectionReason.trim() : undefined,
+                        expected_revision: caseDraft.current?.revision,
                       },
-                      { onSuccess: () => Alert.alert("상태 저장", "상조회 처리 상태가 저장되었습니다.") }
+                      {
+                        onSuccess: (result) => {
+                          finishCaseSave(result.data.mutual_aid?.revision);
+                          Alert.alert("상태 저장", "상조회 처리 상태가 저장되었습니다.");
+                        },
+                        onError: handleCaseSaveError,
+                      }
                     );
                   }}
                   style={styles.replySaveButton}
@@ -1408,6 +1470,15 @@ export default function PostDetailScreen() {
                 </Pressable>
               </View>
             ) : null}
+          </View>
+        ) : null}
+
+        {caseConflict && isAdmin && (post.suggestion || post.mutual_aid) ? (
+          <View style={styles.adminReplyBox}>
+            <Text accessibilityRole="alert">다른 관리자가 이 접수 건을 처리했습니다. 현재 입력은 유지됩니다.</Text>
+            <Pressable accessibilityRole="button" disabled={caseReloading} onPress={() => void reloadCase()} style={styles.replySaveButton}>
+              <Text style={styles.replySaveText}>{caseReloading ? "불러오는 중" : "최신 상태 불러오기"}</Text>
+            </Pressable>
           </View>
         ) : null}
 

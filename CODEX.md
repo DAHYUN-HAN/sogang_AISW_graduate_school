@@ -450,6 +450,34 @@ Definition of done:
 
 ## Work Package 6: Phase 4 Notifications and Notices
 
+- 2026-12-03 WP6/WP8: Member Management opens the intake push policy with a
+  selected member available for either case type. Saving the policy assigns a
+  push recipient without granting an administrator role. The worker checks the
+  member's current post access and Council notification preference before
+  sending. Migration `0038_selected_push_members` extends audience values.
+
+- 2026-12-03 WP6/WP8/WP9 P1 native push operations: queued intake and
+  applicant-result pushes reuse Expo. The web administrator can configure
+  individual event policies and intake recipients, create a post-independent
+  push for active accounts or a selected group, and inspect sanitized per-case
+  recipient and device outcomes under Operating History. Case revisions prevent
+  stale web and updated app saves from overwriting another administrator's
+  decision. Apply `0037_managed_push` before starting the updated API and worker.
+  Device receipt and live delivery remain Phase 5 QA.
+
+- 2026-12-03 WP6/WP8: New mutual-aid and suggestion submissions notify active
+  administrators through their council notification setting. The inbox and
+  native push use the same generic receipt message and link to the submitted
+  post through the existing access checks. Delivery uses enabled defaults
+  when a recipient has no settings row. Backend API regressions verify
+  recipients, payload privacy, and that edits do not resend intake alerts.
+
+- 2026-12-03 WP6 native push preparation: Android's production and internal
+  builds inject and validate their Firebase file. iOS builds can use APNs
+  independently. `blocked`: choose an authorized Firebase project and
+  register FCM v1 and APNs credentials in EAS before switching on native
+  push and testing delivery on physical devices.
+
 - 2026-10-07 WP6/WP8/WP9 P0 notice-editor follow-up: replace 신청·접수 마감 text
   entry with the shared date/time picker and preserve KST across save/re-edit.
   Insert attached images at the selected body cursor; edit text before/after

@@ -1,4 +1,5 @@
 import Constants from "expo-constants";
+import { useRootNavigationState } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, PanResponder, Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,6 +9,7 @@ import { notificationApi } from "../services/api";
 import { useUserStore } from "../stores/userStore";
 import type { NotificationItem } from "../types";
 import { notificationContentRoute } from "../utils/appRoutes";
+import { nativePushTarget, type NativePushNotification } from "../utils/nativePushTarget";
 import { setStoredPushToken } from "../utils/pushTokenStorage";
 import { navigateToRoute, openTabStack } from "../utils/tabNavigation";
 import { showWebNotification } from "../utils/webNotifications";
@@ -33,6 +35,8 @@ type ExpoNotificationsModule = {
   setNotificationChannelAsync?: (channelId: string, channel: { name: string; importance: number; vibrationPattern?: number[]; lightColor?: string }) => Promise<unknown>;
   AndroidImportance?: { MAX?: number };
   addNotificationResponseReceivedListener?: (listener: (response: unknown) => void) => { remove: () => void };
+  getLastNotificationResponseAsync?: () => Promise<unknown>;
+  clearLastNotificationResponseAsync?: () => Promise<void>;
 };
 
 function getStoredLatestId() {
@@ -49,8 +53,7 @@ function storeLatestId(id: number) {
 }
 
 function getExpoNotifications(): ExpoNotificationsModule | null {
-  // Remote push is deferred for this release; keep the in-app polling below.
-  if (Constants.expoConfig?.extra?.pushNotificationsEnabled !== true) {
+  if (Platform.OS === "web" || Constants.expoConfig?.extra?.pushNotificationsEnabled !== true) {
     return null;
   }
   try {
@@ -58,10 +61,6 @@ function getExpoNotifications(): ExpoNotificationsModule | null {
   } catch {
     return null;
   }
-}
-
-function getResponseData(response: any) {
-  return response?.notification?.request?.content?.data ?? {};
 }
 
 async function markNotificationRead(notificationId: number) {
@@ -80,9 +79,12 @@ async function openNotificationOverCurrentScreen(notification: Pick<Notification
   if (route) navigateToRoute(route.split("?")[0]);
 }
 
-// 폰 푸시 알림을 눌러 앱이 열린 경우(지금은 푸시가 꺼져 있다).
-async function openNotification(notification: Pick<NotificationItem, "id" | "post_id" | "event_id">) {
-  await markNotificationRead(notification.id);
+async function openNotification(
+  notification: NativePushNotification,
+  isCurrentSession: () => boolean,
+) {
+  if (notification.id) await markNotificationRead(notification.id);
+  if (!isCurrentSession()) return;
 
   const route = notificationContentRoute(notification);
   if (!route) return;
@@ -138,6 +140,8 @@ async function registerPushToken() {
 
 export default function NotificationBootstrap() {
   const isAuthenticated = useUserStore((state) => state.isAuthenticated);
+  const navigationKey = useRootNavigationState()?.key;
+  const handledPush = useRef<string | null>(null);
   const latestSeenIdRef = useRef(getStoredLatestId());
   const initializedRef = useRef(false);
   const [visibleNotification, setVisibleNotification] = useState<NotificationItem | null>(null);
@@ -217,21 +221,30 @@ export default function NotificationBootstrap() {
         shouldShowList: true,
       }),
     });
+  }, []);
 
-    const subscription = Notifications?.addNotificationResponseReceivedListener?.((response) => {
-      const data = getResponseData(response);
-      const notificationId = Number(data.notification_id);
-      const postId = data.post_id ? Number(data.post_id) : undefined;
-      const eventId = data.event_id ? Number(data.event_id) : undefined;
-      if (notificationId) {
-        openNotification({ id: notificationId, post_id: postId, event_id: eventId });
-      }
-    });
+  useEffect(() => {
+    if (!isAuthenticated || !navigationKey) return;
+    const Notifications = getExpoNotifications();
+    if (!Notifications) return;
+    let active = true;
 
+    const consumeResponse = (response: unknown) => {
+      if (!active || !response) return;
+      const target = nativePushTarget(response);
+      void Notifications.clearLastNotificationResponseAsync?.().catch(() => undefined);
+      if (!target || handledPush.current === target.key) return;
+      handledPush.current = target.key;
+      void openNotification(target.notification, () => active);
+    };
+
+    const subscription = Notifications.addNotificationResponseReceivedListener?.(consumeResponse);
+    void Notifications.getLastNotificationResponseAsync?.().then(consumeResponse).catch(() => undefined);
     return () => {
+      active = false;
       subscription?.remove();
     };
-  }, []);
+  }, [isAuthenticated, navigationKey]);
 
   useEffect(() => {
     if (!isAuthenticated) {

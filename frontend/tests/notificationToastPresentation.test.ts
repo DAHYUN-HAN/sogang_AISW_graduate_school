@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { nativePushTarget } from "../utils/nativePushTarget";
 
 const notification = readFileSync("components/NotificationBootstrap.tsx", "utf8");
 
@@ -24,4 +25,24 @@ test("앱을 쓰다가 누른 알림은 보던 화면 위에 글을 연다", () 
   assert.match(notification, /setVisibleNotification\(null\);\s*await openNotificationOverCurrentScreen\(target\);/);
   assert.match(notification, /showWebNotification\([^)]*\) => \{ void openNotificationOverCurrentScreen\(newest\); \}\);/);
   assert.match(notification, /async function openNotificationOverCurrentScreen[\s\S]{0,300}navigateToRoute\(route\.split\("\?"\)\[0\]\)/);
+});
+
+test("기기 알림을 눌러 앱을 시작하면 인증과 내비게이터 준비 후 마지막 응답을 처리한다", () => {
+  assert.match(notification, /useRootNavigationState\(\)\?\.key/);
+  assert.match(notification, /if \(!isAuthenticated \|\| !navigationKey\) return/);
+  assert.match(notification, /addNotificationResponseReceivedListener\?\.\(consumeResponse\)/);
+  assert.match(notification, /getLastNotificationResponseAsync\?\.\(\)\.then\(consumeResponse\)/);
+  assert.match(notification, /clearLastNotificationResponseAsync\?\.\(\)/);
+});
+
+test("알림함 항목이 없는 원우회 푸시는 접수 건을 열고 단체 발송은 특정 글을 열지 않는다", () => {
+  const response = (data: Record<string, unknown>) => ({
+    notification: { request: { identifier: "push-request", content: { data } } },
+  });
+  assert.deepEqual(nativePushTarget(response({ notification_type: "council", post_id: 42 })), {
+    key: "push-request",
+    notification: { id: undefined, post_id: 42, event_id: undefined },
+  });
+  assert.equal(nativePushTarget(response({ notification_type: "manual", post_id: 42 })), null);
+  assert.equal(nativePushTarget(response({ notification_type: "council", post_id: "bad" })), null);
 });

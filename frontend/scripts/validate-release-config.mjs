@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const easBuildProfile = process.env.EAS_BUILD_PROFILE?.trim().toLowerCase() ?? "";
+const buildPlatform = process.env.EAS_BUILD_PLATFORM;
 const strict = process.argv.includes("--strict") || easBuildProfile === "production";
 const requiresPublicApiUrl = easBuildProfile === "preview" || easBuildProfile === "production";
 const ci = process.argv.includes("--ci");
@@ -231,20 +232,25 @@ const splashPlugin = expo.plugins?.find((plugin) => Array.isArray(plugin) && plu
 const splashAsset = resolveProjectFile(Array.isArray(splashPlugin) ? splashPlugin[1]?.image : null);
 check(Boolean(splashAsset && fs.existsSync(splashAsset)), "The approved splash image file must exist.");
 
-if ((strict || ci) && pushNotificationsEnabled !== false) {
+let androidPushError;
+if (pushNotificationsEnabled === true && buildPlatform !== "ios" && (strict || ci || buildPlatform === "android")) {
   const googleServicesPath = path.join(projectRoot, "android", "app", "google-services.json");
-  check(fs.existsSync(googleServicesPath), "Production Android builds require injected google-services.json.");
-  if (fs.existsSync(googleServicesPath)) {
+  if (!fs.existsSync(googleServicesPath)) {
+    androidPushError = "Android builds with remote push enabled require injected google-services.json.";
+  } else {
     try {
       const googleServices = JSON.parse(fs.readFileSync(googleServicesPath, "utf8"));
       const packageNames = (googleServices.client ?? [])
         .map((client) => client?.client_info?.android_client_info?.package_name)
         .filter(Boolean);
-      check(packageNames.includes(android.package), "google-services.json must contain the approved Android package.");
+      if (!packageNames.includes(android.package)) {
+        androidPushError = "google-services.json must contain the approved Android package.";
+      }
     } catch {
-      check(false, "google-services.json must be valid JSON.");
+      androidPushError = "google-services.json must be valid JSON.";
     }
   }
+  if (androidPushError) check(false, androidPushError);
 }
 
 const apiUrlChecks = [
@@ -346,6 +352,11 @@ if (ci) {
 
 if (strict && errors.length > 0) {
   console.error(`Release configuration failed:\n${errors.map((item) => `- ${item}`).join("\n")}`);
+  process.exit(1);
+}
+
+if (buildPlatform === "android" && androidPushError) {
+  console.error(`Android push configuration failed:\n- ${androidPushError}`);
   process.exit(1);
 }
 

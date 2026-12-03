@@ -49,6 +49,7 @@ def _create_report(target_type: str, target_id: int, payload: ReportCreate, db: 
         actor_id=user.id,
         notification_type="report",
         message=report_message(user.nickname, target_type),
+        setting_field="notify_notice",
         post_id=target_id if target_type == "post" else None,
     )
     db.commit()

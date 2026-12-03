@@ -11,6 +11,7 @@ from app.models.event import Event
 from app.models.faq import FAQ, FAQAttachment
 from app.models.post_extension import PostLectureReview, PostMutualAid, PostSuggestion
 from app.models.notification import Notification, NotificationSetting, PushDelivery, PushToken
+from app.models.managed_push import ManagedPushDispatch, ManagedPushPolicy, ManagedPushPolicyTarget, ManagedPushRecipient
 from app.models.audit import AccountDeletionReceipt, LegacyImportRecord, OperationalAuditLog, UserPostActivityLog
 from app.models.search import SearchHistory
 from app.models.report import Report

@@ -20,6 +20,14 @@ import type {
   AdminRosterSortKey,
   AdminReportItem,
   AdminAuditLog,
+  AdminPushAudienceMember,
+  AdminPushEvent,
+  AdminPushHistoryDetail,
+  AdminPushHistoryFilter,
+  AdminPushHistoryRow,
+  AdminPushManualRequest,
+  AdminPushPolicy,
+  AdminPushPolicyInput,
   AdminDashboardOverview,
   AdminStats,
   AdminUserItem,
@@ -495,7 +503,7 @@ export const postApi = {
     );
     return response.data;
   },
-  updateSuggestion: async (postId: number, payload: { status: string; admin_reply?: string }) => {
+  updateSuggestion: async (postId: number, payload: { status: string; admin_reply?: string; expected_revision?: number }) => {
     const response = await api.put<ApiSuccess<{ post_id: number; status: string; suggestion: PostDetail["suggestion"] }>>(
       `/posts/${postId}/suggestion`,
       payload
@@ -504,7 +512,7 @@ export const postApi = {
   },
   updateMutualAid: async (
     postId: number,
-    payload: { status: "processing" | "completed" | "rejected"; rejection_reason?: string }
+    payload: { status: "processing" | "completed" | "rejected"; rejection_reason?: string; expected_revision?: number }
   ) => {
     const response = await api.put<ApiSuccess<{ post_id: number; mutual_aid: PostDetail["mutual_aid"] }>>(
       `/posts/${postId}/mutual-aid`,
@@ -799,6 +807,30 @@ export const adminApi = {
   },
   getAuditLogs: async (params?: { page?: number; size?: number; action?: string }) => {
     const response = await api.get<ApiSuccess<AdminAuditLog[]>>("/admin/audit-logs", { params });
+    return response.data;
+  },
+  getPushPolicies: async () => {
+    const response = await api.get<ApiSuccess<AdminPushPolicy[]>>("/admin/push/policies");
+    return response.data;
+  },
+  updatePushPolicy: async (event: AdminPushEvent, payload: AdminPushPolicyInput) => {
+    const response = await api.put<ApiSuccess<AdminPushPolicy>>(`/admin/push/policies/${event}`, payload);
+    return response.data;
+  },
+  getPushAudience: async (params: { kind: "admins" | "all"; search?: string; recipient_id?: number; page: number; size: number }) => {
+    const response = await api.get<ApiSuccess<AdminPushAudienceMember[]>>("/admin/push/audience", { params });
+    return response.data;
+  },
+  getPushHistory: async (params: AdminPushHistoryFilter) => {
+    const response = await api.get<ApiSuccess<AdminPushHistoryRow[]>>("/admin/push/history", { params });
+    return response.data;
+  },
+  getPushHistoryDetail: async (id: number, params: { recipient_page: number; recipient_size: number }) => {
+    const response = await api.get<ApiSuccess<AdminPushHistoryDetail>>(`/admin/push/history/${id}`, { params });
+    return response.data;
+  },
+  sendManualPush: async (payload: AdminPushManualRequest) => {
+    const response = await api.post<ApiSuccess<AdminPushHistoryRow>>("/admin/push/manual", payload);
     return response.data;
   },
   getLegacyImportSummary: async () => {

@@ -484,7 +484,7 @@ export function useUpdatePost(
 export function useUpdateSuggestion(postId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { status: string; admin_reply?: string }) => postApi.updateSuggestion(postId, payload),
+    mutationFn: (payload: { status: string; admin_reply?: string; expected_revision?: number }) => postApi.updateSuggestion(postId, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["post", postId] });
       queryClient.invalidateQueries({ queryKey: ["posts"] });
@@ -496,7 +496,7 @@ export function useUpdateSuggestion(postId: number) {
 export function useUpdateMutualAid(postId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { status: "processing" | "completed" | "rejected"; rejection_reason?: string }) =>
+    mutationFn: (payload: { status: "processing" | "completed" | "rejected"; rejection_reason?: string; expected_revision?: number }) =>
       postApi.updateMutualAid(postId, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["post", postId] });

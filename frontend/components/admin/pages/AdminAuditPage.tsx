@@ -1,10 +1,12 @@
-import { ActivityIndicator, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Platform, View } from "react-native";
 import { AppText as Text } from "../../../components/AppTypography";
 import { auditActionLabel, auditSummary } from "../../../utils/adminMain";
-import { ActionButton, COLORS, formatDate } from "../AdminControls";
+import { ActionButton, Chip, COLORS, formatDate } from "../AdminControls";
+import AdminPushHistory from "../AdminPushHistory";
 import AdminTable from "../AdminTable";
 import { useAdminWorkspace } from "../AdminWorkspace";
-export default function AdminAuditPage() {
+function AuditChanges() {
   const { auditLogs, auditLogsQuery, auditPage, setAuditPage } = useAdminWorkspace();
   return (<View style={{ gap: 12 }}>
     <Text style={{ color: COLORS.muted }}>총 {auditLogsQuery.data?.pagination?.total ?? auditLogs.length}건</Text>
@@ -17,4 +19,18 @@ export default function AdminAuditPage() {
       <ActionButton label="다음" icon="chevron-forward-outline" disabled={auditLogsQuery.isFetching || auditPage >= (auditLogsQuery.data?.pagination?.total_pages ?? 1)} onPress={() => setAuditPage(auditPage + 1)} />
     </View> : null}
   </View>);
+}
+
+export default function AdminAuditPage() {
+  const [tab, setTab] = useState<"changes" | "push">("changes");
+  if (Platform.OS !== "web") return <AuditChanges />;
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <Chip label="변경 기록" active={tab === "changes"} onPress={() => setTab("changes")} />
+        <Chip label="앱 푸시" active={tab === "push"} onPress={() => setTab("push")} />
+      </View>
+      {tab === "changes" ? <AuditChanges /> : <AdminPushHistory />}
+    </View>
+  );
 }

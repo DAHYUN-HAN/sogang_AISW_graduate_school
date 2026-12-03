@@ -27,6 +27,8 @@ type QueryOptions = { queryKey: unknown[]; queryFn: () => unknown };
 
 function loadList(file: string, item: AdminUserItem | AdminRosterItem, platform = "web") {
   const states: unknown[] = [];
+  const navigations: string[] = [];
+  const editedMemberIds: number[] = [];
   let cursor = 0;
   let query: QueryOptions;
   const compiled = new Map<string, { default: () => unknown }>();
@@ -46,6 +48,7 @@ function loadList(file: string, item: AdminUserItem | AdminRosterItem, platform 
     }).outputText;
     new Function("module", "exports", "require", code)(module, module.exports, (id: string) => {
       if (id === "react-native") return native;
+      if (id === "expo-router") return { useRouter: () => ({ push: (route: string) => navigations.push(route) }) };
       if (id === "react") return {
         useState(initial: unknown) {
           const index = cursor++;
@@ -69,7 +72,7 @@ function loadList(file: string, item: AdminUserItem | AdminRosterItem, platform 
       };
       if (id.endsWith("/hooks/useApi")) return { useBoardsQuery: () => ({}) };
       if (id.endsWith("/utils/adminAlert")) return { useAdminAlert: () => ({}) };
-      if (id.endsWith("/AdminWorkspace")) return { useAdminWorkspace: () => ({}) };
+      if (id.endsWith("/AdminWorkspace")) return { useAdminWorkspace: () => ({ setMemberEditing: (item: AdminUserItem) => editedMemberIds.push(item.id) }) };
       if (id.endsWith("/AdminControls")) return {};
       if (id.endsWith("/AdminColumns")) return { default: "AdminColumns" };
       if (id === "./DuesAdminPrimitives") return { DUES_ADMIN_COLORS: {}, DuesAdminButton: "DuesAdminButton" };
@@ -113,7 +116,7 @@ function loadList(file: string, item: AdminUserItem | AdminRosterItem, platform 
       },
     };
   }
-  return { render };
+  return { render, navigations, editedMemberIds };
 }
 
 const accountsPath = "components/admin/pages/AdminAccountsPage.tsx";
@@ -168,6 +171,21 @@ test("switching account sort fields preserves the applied search and status and 
   assert.match(view.sortButton("이메일").label, /현재 오름차순/);
   for (const header of ["이름", "기수", "전공", "재학 상태", "계정 상태", "가입일", "최근 접속"]) view.sortButton(header);
   assert.ok(!view.elements.some(element => element.onPress && element.accessibilityLabel?.startsWith("관리 정렬")));
+});
+
+test("web account row opens push assignment only for active accounts and keeps the information editor", () => {
+  const page = loadList(accountsPath, member);
+  const view = page.render();
+  view.click("홍길동 앱 푸시 수신 대상 지정");
+  assert.deepEqual(page.navigations, ["/admin/app-push?recipientId=1"]);
+  assert.deepEqual(page.editedMemberIds, []);
+
+  view.click("홍길동 회원정보 수정");
+  assert.deepEqual(page.editedMemberIds, [1]);
+
+  const inactive = loadList(accountsPath, { ...member, is_active: false }).render();
+  assert.ok(!inactive.elements.some((element) => element.accessibilityLabel?.includes("앱 푸시 수신 대상 지정")));
+  assert.ok(inactive.elements.some((element) => element.accessibilityLabel === "홍길동 회원정보 수정"));
 });
 
 test("payment headers send sort keys for the derived payment scope and linked activity board", () => {

@@ -12,6 +12,7 @@ from app.board_policies import ANONYMOUS_BOARD_SLUGS, canonical_post_category, h
 from app.deps import can_read_board, can_write_board, get_current_user, get_db, require_admin
 from app.polls import admin_poll_summaries, apply_poll_settings, get_poll, serialize_poll
 from app.errors import AppException
+from app.managed_push import enqueue_council_push
 from app.models.board import Board
 from app.models.bookmark import Bookmark
 from app.models.dues_payment import DuesPayment
@@ -25,10 +26,12 @@ from app.models.user_block import UserBlock
 from app.text_search import contains, search_pattern
 from app.notifications import (
     ADMIN_REPLY_MESSAGE,
+    COUNCIL_SUBMISSION_MESSAGES,
     MUTUAL_AID_MESSAGES,
     create_notification,
     like_message,
     notice_message,
+    notify_admins,
 )
 from app.post_access import post_status_read_filter, require_post_read
 from app.response import success_response
@@ -1080,11 +1083,14 @@ def _ensure_admin_participation_image(db: Session, post: Post, board: Board) -> 
 
 def _suggestion_payload(db: Session, post_id: int) -> dict | None:
     suggestion = db.scalar(select(PostSuggestion).where(PostSuggestion.post_id == post_id))
-    if suggestion is None:
-        return None
+    return _serialize_suggestion(suggestion) if suggestion is not None else None
+
+
+def _serialize_suggestion(suggestion: PostSuggestion) -> dict:
     return {
         "category": suggestion.suggestion_category,
         "status": suggestion.status,
+        "revision": suggestion.revision,
         "admin_reply": suggestion.admin_reply,
         "replied_by": suggestion.replied_by,
         "replied_at": suggestion.replied_at,
@@ -1107,6 +1113,7 @@ def _mutual_aid_payload(db: Session, post_id: int) -> dict | None:
         "event_date": mutual_aid.event_date.isoformat(),
         "relation": mutual_aid.relation,
         "status": mutual_aid.status,
+        "revision": mutual_aid.revision,
         "rejection_reason": mutual_aid.rejection_reason,
         "reviewed_by": mutual_aid.reviewed_by,
         "reviewed_at": mutual_aid.reviewed_at,
@@ -1529,6 +1536,66 @@ def _lock_post_actor(db: Session, user: User) -> None:
         raise AppException(status_code=401, message="Invalid access token.", code="UNAUTHORIZED")
 
 
+def _lock_council_post(db: Session, post_id: int, actor: User) -> Post:
+    _lock_post_actor(db, actor)
+    # An outcome can create notification records referencing the author. Lock
+    # the author before their post, in the same order as account deletion.
+    author_id = select(Post.author_id).where(Post.id == post_id).scalar_subquery()
+    db.scalar(select(User.id).where(User.id == author_id).with_for_update(read=True, key_share=True))
+    post = db.scalar(select(Post).where(Post.id == post_id).with_for_update())
+    if post is None or post.deleted_at is not None:
+        raise AppException(status_code=404, message="Post not found.", code="NOT_FOUND")
+    return post
+
+
+def _case_revision_at_start(
+    db: Session,
+    model: type[PostSuggestion] | type[PostMutualAid],
+    post_id: int,
+    expected: int | None,
+) -> int:
+    if expected is not None:
+        return expected
+    return db.scalar(select(model.revision).where(model.post_id == post_id)) or 0
+
+
+def _check_case_revision(expected: int, current: int) -> None:
+    if expected != current:
+        raise AppException(status_code=409, message="This case has changed. Reload it before saving.", code="CASE_CONFLICT")
+
+
+def _notify_council_result(
+    db: Session,
+    post: Post,
+    *,
+    actor_id: int,
+    event_type: str,
+    event_revision: int,
+    notification_type: str,
+    message: str,
+) -> None:
+    notification = create_notification(
+        db,
+        user_id=post.author_id,
+        actor_id=actor_id,
+        notification_type=notification_type,
+        message=message,
+        post_id=post.id,
+        setting_field="notify_council",
+        send_native_push=False,
+    )
+    enqueue_council_push(
+        db,
+        event_type=event_type,
+        event_revision=event_revision,
+        post_id=post.id,
+        actor_id=actor_id,
+        author_id=post.author_id,
+        body=message,
+        notification_ids={notification.user_id: notification.id} if notification is not None else None,
+    )
+
+
 @router.post("/boards/{board_id}/posts")
 def create_post(
     board_id: int,
@@ -1592,6 +1659,26 @@ def create_post(
                 setting_field="notify_notice",
                 dedupe_key=f"notice:{post.id}:{user_id}",
             )
+    submission_message = COUNCIL_SUBMISSION_MESSAGES.get(board.board_type)
+    if post.status == "published" and submission_message is not None:
+        notification_ids = notify_admins(
+            db,
+            actor_id=current_user.id,
+            notification_type="council",
+            message=submission_message,
+            setting_field="notify_council",
+            post_id=post.id,
+            send_native_push=False,
+        )
+        enqueue_council_push(
+            db,
+            event_type=f"{board.board_type}_intake",
+            post_id=post.id,
+            actor_id=current_user.id,
+            author_id=post.author_id,
+            body=submission_message,
+            notification_ids=notification_ids,
+        )
     if current_user.role == "admin":
         log_admin_action(db, actor_id=current_user.id, action="notice.create" if post.is_notice else "post.create", target_type="post", target_id=post.id, details={"title": post.title})
     else:
@@ -1922,22 +2009,22 @@ def update_suggestion(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
 ):
-    post = db.get(Post, post_id)
-    if post is None or post.deleted_at is not None:
-        raise AppException(status_code=404, message="Post not found.", code="NOT_FOUND")
-
+    expected_revision = _case_revision_at_start(db, PostSuggestion, post_id, payload.expected_revision)
+    post = _lock_council_post(db, post_id, current_user)
     board = db.get(Board, post.board_id)
     if board is None or board.board_type != "suggestion":
         raise AppException(status_code=400, message="This post is not a suggestion.", code="BAD_REQUEST")
 
-    suggestion = db.scalar(select(PostSuggestion).where(PostSuggestion.post_id == post_id))
+    suggestion = db.scalar(select(PostSuggestion).where(PostSuggestion.post_id == post_id).with_for_update())
+    is_new = suggestion is None
     if suggestion is None:
-        suggestion = PostSuggestion(post_id=post_id, suggestion_category=post.category)
+        suggestion = PostSuggestion(post_id=post_id, suggestion_category=post.category, status="received", revision=0)
         db.add(suggestion)
 
-    previous_reply = suggestion.admin_reply
+    _check_case_revision(expected_revision, suggestion.revision)
+    previous_reply = suggestion.admin_reply or None
     previous_status = suggestion.status
-    next_reply = payload.admin_reply.strip() if payload.admin_reply else None
+    next_reply = (payload.admin_reply or "").strip() or None
     if payload.status == "answered" and not next_reply:
         raise AppException(
             status_code=422,
@@ -1946,9 +2033,13 @@ def update_suggestion(
         )
     next_status = "answered" if next_reply else payload.status
     if previous_reply == next_reply and previous_status == next_status:
-        return success_response({"post_id": post.id, "status": suggestion.status, "suggestion": _suggestion_payload(db, post.id)})
+        data = {"post_id": post.id, "status": suggestion.status, "suggestion": _serialize_suggestion(suggestion)}
+        if is_new:
+            db.commit()
+        return success_response(data)
     suggestion.admin_reply = next_reply
-    suggestion.status = "answered" if next_reply else payload.status
+    suggestion.status = next_status
+    suggestion.revision += 1
     if next_reply:
         suggestion.replied_by = current_user.id
         suggestion.replied_at = utc_now()
@@ -1957,14 +2048,14 @@ def update_suggestion(
         suggestion.replied_at = None
 
     if next_reply and next_reply != previous_reply:
-        create_notification(
+        _notify_council_result(
             db,
-            user_id=post.author_id,
+            post,
             actor_id=current_user.id,
+            event_type="suggestion_result",
+            event_revision=suggestion.revision,
             notification_type="admin_reply",
             message=ADMIN_REPLY_MESSAGE,
-            post_id=post.id,
-            setting_field="notify_council",
         )
 
     log_admin_action(
@@ -1976,16 +2067,9 @@ def update_suggestion(
         details={"title": post.title, "previous_status": previous_status, "status": suggestion.status, "has_reply": bool(next_reply)},
     )
 
+    data = {"post_id": post.id, "status": suggestion.status, "suggestion": _serialize_suggestion(suggestion)}
     db.commit()
-    db.refresh(post)
-
-    return success_response(
-        {
-            "post_id": post.id,
-            "status": suggestion.status,
-            "suggestion": _suggestion_payload(db, post.id),
-        }
-    )
+    return success_response(data)
 
 
 @router.put("/posts/{post_id}/mutual-aid")
@@ -1995,17 +2079,17 @@ def update_mutual_aid(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
 ):
-    post = db.get(Post, post_id)
-    if post is None or post.deleted_at is not None:
-        raise AppException(status_code=404, message="Post not found.", code="NOT_FOUND")
+    expected_revision = _case_revision_at_start(db, PostMutualAid, post_id, payload.expected_revision)
+    post = _lock_council_post(db, post_id, current_user)
     board = db.get(Board, post.board_id)
     if board is None or board.board_type != "mutual_aid":
         raise AppException(status_code=400, message="This post is not a mutual-aid request.", code="BAD_REQUEST")
 
-    mutual_aid = db.scalar(select(PostMutualAid).where(PostMutualAid.post_id == post_id))
+    mutual_aid = db.scalar(select(PostMutualAid).where(PostMutualAid.post_id == post_id).with_for_update())
     if mutual_aid is None:
         raise AppException(status_code=404, message="Mutual-aid request not found.", code="NOT_FOUND")
 
+    _check_case_revision(expected_revision, mutual_aid.revision)
     rejection_reason = payload.rejection_reason.strip() if payload.rejection_reason else None
     if payload.status == "rejected" and not rejection_reason:
         raise AppException(status_code=422, message="Rejection reason is required.", code="VALIDATION_ERROR")
@@ -2015,20 +2099,21 @@ def update_mutual_aid(
     if previous_status == payload.status and mutual_aid.rejection_reason == next_reason:
         return success_response({"post_id": post.id, "mutual_aid": _mutual_aid_payload(db, post.id)})
     mutual_aid.status = payload.status
-    mutual_aid.rejection_reason = rejection_reason if payload.status == "rejected" else None
+    mutual_aid.rejection_reason = next_reason
+    mutual_aid.revision += 1
     mutual_aid.reviewed_by = current_user.id
     mutual_aid.reviewed_at = utc_now()
 
     # 처리중 전환은 알리지 않는다 — 승인/반려 같은 결과 상태만 알림.
     if previous_status != payload.status and payload.status != "processing":
-        create_notification(
+        _notify_council_result(
             db,
-            user_id=post.author_id,
+            post,
             actor_id=current_user.id,
+            event_type="mutual_aid_result",
+            event_revision=mutual_aid.revision,
             notification_type="council",
             message=MUTUAL_AID_MESSAGES[payload.status],
-            post_id=post.id,
-            setting_field="notify_council",
         )
 
     log_admin_action(
@@ -2040,7 +2125,7 @@ def update_mutual_aid(
         details={"title": post.title, "previous_status": previous_status, "status": payload.status},
     )
 
+    data = {"post_id": post.id, "mutual_aid": _mutual_aid_payload(db, post.id)}
     db.commit()
-    db.refresh(mutual_aid)
-    return success_response({"post_id": post.id, "mutual_aid": _mutual_aid_payload(db, post.id)})
+    return success_response(data)
 

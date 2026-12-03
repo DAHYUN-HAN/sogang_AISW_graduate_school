@@ -9,6 +9,7 @@ export const ADMIN_PAGES = [
   { key: "duesPayments", path: "/admin/dues", label: "원우회비", icon: "wallet-outline" },
   { key: "reports", path: "/admin/reports", label: "신고", icon: "flag-outline" },
   { key: "registration", path: "/admin/registration", label: "가입 설정", icon: "person-add-outline" },
+  { key: "appPush", path: "/admin/app-push", label: "앱 푸시", icon: "notifications-outline" },
   { key: "audit", path: "/admin/audit-logs", label: "운영 기록", icon: "time-outline" },
   { key: "migration", path: "/admin/migration-review", label: "이관 검수", icon: "server-outline" },
 ] as const;
@@ -17,6 +18,16 @@ export type AdminSection = (typeof ADMIN_PAGES)[number]["key"];
 
 export function adminSectionPath(section: AdminSection) {
   return ADMIN_PAGES.find((page) => page.key === section)!.path;
+}
+
+export function adminPushRecipientPath(id: number) {
+  return `${adminSectionPath("appPush")}?recipientId=${id}`;
+}
+
+export function adminPushRecipientId(value: string | string[] | undefined) {
+  if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) return undefined;
+  const id = Number(value);
+  return Number.isSafeInteger(id) ? id : undefined;
 }
 
 export function adminSectionFromPath(pathname: string): AdminSection | null {
@@ -29,7 +40,7 @@ export function resolveAdminSection(pathname: string, legacySection: string | st
   const fromPath = adminSectionFromPath(pathname);
   if (fromPath && pathname.replace(/\/+$/, "") !== "/admin") return fromPath;
   const legacy = Array.isArray(legacySection) ? legacySection[0] : legacySection;
-  const legacyPage = ADMIN_PAGES.find((page) => page.key === legacy && page.key !== "schedule");
+  const legacyPage = ADMIN_PAGES.find((page) => page.key === legacy && page.key !== "schedule" && (platform === "web" || page.key !== "appPush"));
   if (legacyPage) return legacyPage.key;
   if (["boards", "notices", "posts", "council", "executives", "cohortLeaders", "pastCouncils", "mutualAid", "suggestions", "events", "faqs"].includes(legacy ?? "")) return "boardManagement";
   return platform === "web" ? "main" : "dashboard";

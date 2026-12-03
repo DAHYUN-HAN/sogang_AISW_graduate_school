@@ -1621,6 +1621,8 @@ Auth: user
 
 Council workflow notifications use `notification_type: "council"` and respect the user's `notify_council` setting.
 
+New suggestion and mutual-aid submissions send a council notification to active administrators who enable council notifications. The notification links to the submitted post and uses a generic receipt message so the payload carries no author identity, submission text, or evidence. Opening the linked post uses the existing post access checks.
+
 New notice posts create `notice` notifications immediately. Event reminders use a per-user deduplication key so scheduled work can be retried safely.
 
 ### GET `/notifications/settings/me`
@@ -1652,6 +1654,17 @@ Native push delivery uses Expo push tokens and the Android `default` channel. No
 Auth: admin
 
 Synchronizes Expo delivery receipts, records failures, and disables tokens rejected as `DeviceNotRegistered`.
+
+### Web administrator app push
+
+All routes under `/api/admin/push` require an active administrator.
+
+- `GET /policies` lists the four automatic event policies. `PUT /policies/{event_type}` accepts `enabled`, `audience`, `recipient_ids` and `revision`. The previous `admin_ids` name remains an alias. Intake events default to `active_admins` and accept `selected_members` for active accounts or `selected_admins` for existing administrator-only configurations. A designated member must be able to read the linked post at send time. Result events target `author`. A stale policy revision returns `409 PUSH_POLICY_CONFLICT`. A saved policy change cancels unsent queued work under previous revisions.
+- `GET /audience?kind=admins|all&search=...&page=1&size=30` returns a paginated list of active account IDs, nicknames, usernames and roles. The optional `recipient_id` filter resolves a single active account for the Member Management shortcut.
+- `GET /history` filters by `event_type` (including `intake` for both intake events), `status`, `post_id`, and Seoul dates `from_date` and `to_date`. `GET /history/{id}` includes recipient and device results with `recipient_page` and `recipient_size`. Suggestion replies keep the recipient anonymous in this view. The history distinguishes work waiting for an Expo receipt, FCM/APNs acceptance, partial outcomes, failure, cancellation or ineligibility, and unknown outcomes.
+- `POST /manual` queues a standalone native push with a client-generated UUID `request_id`, `title`, `body`, `audience` (`all_active` or `selected`), and optional `user_ids`. The worker applies each account's notice notification preference. Replaying the same request returns the original record. Using its ID for different input returns `409 IDEMPOTENCY_CONFLICT`.
+
+Council delivery is queued in the case transaction and dispatched after commit. Automatic app pushes apply the recipient's council notification preference when selecting devices. App inbox messages are created in the case transaction under the inbox user's settings. Administrator case saves accept the last-read `expected_revision` on both suggestion and mutual-aid updates. Both response extensions provide `revision`; stale writes return `409 CASE_CONFLICT`. Existing clients can omit the revision, in which case the server checks against the revision at API request start.
 
 ## 11.1 Admin Operations
 

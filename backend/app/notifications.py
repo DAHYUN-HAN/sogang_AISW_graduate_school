@@ -21,6 +21,10 @@ def _dday_suffix(days_before: int) -> str:
 
 # Message wording lives here so routers and scripts/send_test_notifications.py cannot drift apart.
 ADMIN_REPLY_MESSAGE = "건의사항에 답변이 등록되었어요"
+COUNCIL_SUBMISSION_MESSAGES = {
+    "suggestion": "새 건의사항이 접수되었어요",
+    "mutual_aid": "새 상조회 신청이 접수되었어요",
+}
 # 처리중 전환은 알리지 않는다 — 승인/반려 같은 결과 상태만 알림.
 MUTUAL_AID_MESSAGES = {
     "completed": "상조회 신청이 승인되었어요",
@@ -56,9 +60,8 @@ def deadline_message(title: str, days_before: int) -> str:
 def _settings_allows(db: Session, user_id: int, field: str) -> bool:
     setting = db.scalar(select(NotificationSetting).where(NotificationSetting.user_id == user_id))
     if setting is None:
-        setting = NotificationSetting(user_id=user_id)
-        db.add(setting)
-        db.flush()
+        # Use enabled defaults without racing to create the user's settings row.
+        return True
     return bool(getattr(setting, field))
 
 
@@ -73,6 +76,7 @@ def create_notification(
     event_id: int | None = None,
     setting_field: str | None = None,
     dedupe_key: str | None = None,
+    send_native_push: bool = True,
 ) -> Notification | None:
     if user_id is None:
         return None
@@ -92,19 +96,20 @@ def create_notification(
     )
     db.add(notification)
     db.flush()
-    send_push_to_user(
-        db,
-        user_id,
-        "AI·SW CAMPUS",
-        message,
-        {
-            "notification_id": notification.id,
-            "notification_type": notification_type,
-            "post_id": post_id,
-            "event_id": event_id,
-        },
-        notification_id=notification.id,
-    )
+    if send_native_push:
+        send_push_to_user(
+            db,
+            user_id,
+            "AI·SW CAMPUS",
+            message,
+            {
+                "notification_id": notification.id,
+                "notification_type": notification_type,
+                "post_id": post_id,
+                "event_id": event_id,
+            },
+            notification_id=notification.id,
+        )
     return notification
 
 
@@ -114,16 +119,23 @@ def notify_admins(
     actor_id: int,
     notification_type: str,
     message: str,
+    setting_field: str,
     post_id: int | None = None,
-) -> None:
+    send_native_push: bool = True,
+) -> dict[int, int]:
     admin_ids = db.scalars(select(User.id).where(User.role == "admin", User.is_active.is_(True))).all()
+    notification_ids = {}
     for admin_id in admin_ids:
-        create_notification(
+        notification = create_notification(
             db,
             user_id=admin_id,
             actor_id=actor_id,
             notification_type=notification_type,
             message=message,
             post_id=post_id,
-            setting_field="notify_notice",
+            setting_field=setting_field,
+            send_native_push=send_native_push,
         )
+        if notification is not None:
+            notification_ids[admin_id] = notification.id
+    return notification_ids

@@ -9,6 +9,7 @@ import type { AdminMainRequest, MutualAidStatus } from "../../types";
 import { formatBoardDateTime } from "../../utils/dateFormat";
 import { toAbsoluteMediaUrl } from "../../utils/mediaAccess";
 import { canInitializeRequestDraft } from "../../utils/adminMain";
+import { apiErrorCode } from "../../utils/authValidation";
 
 const buttonStyle = { minHeight: 44, borderRadius: 8, borderWidth: 1, borderColor: "#E1E4E9", paddingHorizontal: 16, alignItems: "center", justifyContent: "center" } as const;
 export default function AdminRequestPanel({ item, onClose }: { item: AdminMainRequest; onClose: () => void }) {
@@ -20,6 +21,10 @@ export default function AdminRequestPanel({ item, onClose }: { item: AdminMainRe
   const [baseline, setBaseline] = useState({ reply: "", status: "processing" as MutualAidStatus, reason: "" });
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+  const [revision, setRevision] = useState<number>();
+  const [conflict, setConflict] = useState(false);
+  const [reloading, setReloading] = useState(false);
+  const [reviewCurrent, setReviewCurrent] = useState(false);
   const [discard, setDiscard] = useState(false);
   const [ready, setReady] = useState(false);
   const [leaveConfirmed, setLeaveConfirmed] = useState(false);
@@ -32,8 +37,9 @@ export default function AdminRequestPanel({ item, onClose }: { item: AdminMainRe
     initialized.current = true;
     const values = { reply: data.suggestion?.admin_reply ?? "", status: data.mutual_aid?.status ?? "processing", reason: data.mutual_aid?.rejection_reason ?? "" };
     setReply(values.reply); setStatus(values.status); setReason(values.reason); setBaseline(values);
+    setRevision(item.kind === "suggestion" ? data.suggestion?.revision : data.mutual_aid?.revision);
     setReady(true);
-  }, [data, detail.isFetching]);
+  }, [data, detail.isFetching, item.kind]);
   const dirty = reply !== baseline.reply || status !== baseline.status || reason !== baseline.reason;
   usePreventRemove(!leaveConfirmed && (dirty || saving), ({ data: event }) => {
     if (saving) return;
@@ -56,18 +62,46 @@ export default function AdminRequestPanel({ item, onClose }: { item: AdminMainRe
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
   }, [close]);
+  const reloadCase = async () => {
+    setReloading(true);
+    try {
+      const result = await detail.refetch({ throwOnError: true });
+      const fresh = result.data?.data;
+      if (!fresh) throw new Error("Missing case detail");
+      setRevision(item.kind === "suggestion" ? fresh.suggestion?.revision : fresh.mutual_aid?.revision);
+      setBaseline({ reply: fresh.suggestion?.admin_reply ?? "", status: fresh.mutual_aid?.status ?? "processing", reason: fresh.mutual_aid?.rejection_reason ?? "" });
+      setConflict(false);
+      setReviewCurrent(true);
+      setNotice("최신 상태를 불러왔습니다. 현재 입력을 검토한 뒤 저장해 주세요.");
+    } catch {
+      setNotice("최신 상태를 불러오지 못했습니다. 다시 시도해 주세요.");
+    } finally { setReloading(false); }
+  };
   const save = async () => {
-    if (saving || !ready || !data) return;
+    if (saving || conflict || reloading || !ready || !data) return;
     if (item.kind === "suggestion" && !reply.trim()) { setNotice("공식 답변을 입력해 주세요."); return; }
     if (item.kind === "mutual_aid" && status === "rejected" && !reason.trim()) { setNotice("반려 사유를 입력해 주세요."); return; }
     setSaving(true); setNotice("");
     try {
-      if (item.kind === "suggestion") await postApi.updateSuggestion(item.id, { status: "answered", admin_reply: reply.trim() });
-      else await postApi.updateMutualAid(item.id, { status, rejection_reason: reason.trim() || undefined });
+      if (item.kind === "suggestion") {
+        const result = await postApi.updateSuggestion(item.id, { status: "answered", admin_reply: reply.trim(), expected_revision: revision });
+        setRevision(result.data.suggestion?.revision);
+      } else {
+        const result = await postApi.updateMutualAid(item.id, { status, rejection_reason: reason.trim() || undefined, expected_revision: revision });
+        setRevision(result.data.mutual_aid?.revision);
+      }
+      setReviewCurrent(false);
       const values = { reply: reply.trim(), status, reason: reason.trim() };
       setReply(values.reply); setReason(values.reason); setBaseline(values); setNotice("저장했습니다.");
       await Promise.all(["admin-main", "admin-audit-logs", "admin-mutual-aid", "admin-suggestions", "admin-request", "posts", "admin-stats"].map((key) => client.invalidateQueries({ queryKey: [key] })));
-    } catch { setNotice("저장하지 못했습니다. 입력 내용은 유지됩니다. 다시 시도해 주세요."); }
+    } catch (error) {
+      if (apiErrorCode(error) === "CASE_CONFLICT") {
+        setConflict(true);
+        setNotice("다른 관리자가 이 접수 건을 처리했습니다. 현재 입력은 유지됩니다.");
+      } else {
+        setNotice("저장하지 못했습니다. 입력 내용은 유지됩니다. 다시 시도해 주세요.");
+      }
+    }
     finally { setSaving(false); }
   };
   const openEvidence = async (mediaId?: number, path?: string) => {
@@ -104,11 +138,20 @@ export default function AdminRequestPanel({ item, onClose }: { item: AdminMainRe
               {status === "rejected" && <TextInput accessibilityLabel="반려 사유" placeholder="반려 사유" multiline value={reason} onChangeText={setReason} editable={!saving} style={styles.input} />}
             </View>}
             {item.kind === "suggestion" && <View style={{ gap: 12 }}><Text style={styles.label}>원우회 공식 답변</Text><TextInput accessibilityLabel="공식 답변" placeholder="공식 답변을 입력해 주세요" multiline value={reply} onChangeText={setReply} editable={!saving} style={styles.input} /></View>}
+            {reviewCurrent && <View style={{ gap: 4 }}>
+              <Text style={styles.label}>현재 서버 내용</Text>
+              {item.kind === "suggestion" ? <Text>{baseline.reply || "등록된 답변 없음"}</Text> : (
+                <Text>{baseline.status === "completed" ? "완료" : baseline.status === "rejected" ? "반려" : "처리중"}{baseline.reason ? ` · ${baseline.reason}` : ""}</Text>
+              )}
+            </View>}
+            {conflict && <Pressable accessibilityRole="button" disabled={reloading} onPress={() => void reloadCase()} style={buttonStyle}>
+              <Text>{reloading ? "불러오는 중" : "최신 상태 불러오기"}</Text>
+            </Pressable>}
             {notice !== "" && <Text accessibilityLiveRegion="polite" style={{ color: notice === "저장했습니다." ? "#168A72" : "#D92D52", lineHeight: 22 }}>{notice}</Text>}
             {discard && <View style={{ gap: 12 }}><Text>저장하지 않은 변경사항이 있습니다.</Text><Pressable accessibilityRole="button" onPress={() => { pendingNavigation.current = null; setDiscard(false); }} style={buttonStyle}><Text>계속 편집</Text></Pressable><Pressable accessibilityRole="button" onPress={() => pendingNavigation.current ? setLeaveConfirmed(true) : onClose()} style={buttonStyle}><Text style={{ color: "#D92D52" }}>변경사항 버리고 닫기</Text></Pressable></View>}
           </>}
         </ScrollView>
-        {data && ready && <View style={{ padding: 24, borderTopWidth: 1, borderColor: "#E1E4E9" }}><Pressable accessibilityRole="button" accessibilityLabel="저장" disabled={saving || !dirty} accessibilityState={{ disabled: saving || !dirty }} onPress={() => void save()} style={[buttonStyle, { backgroundColor: "#2761FF", borderWidth: 0, opacity: saving || !dirty ? 0.5 : 1 }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "600" }}>저장</Text>}</Pressable></View>}
+        {data && ready && <View style={{ padding: 24, borderTopWidth: 1, borderColor: "#E1E4E9" }}><Pressable accessibilityRole="button" accessibilityLabel="저장" disabled={saving || conflict || reloading || !dirty} accessibilityState={{ disabled: saving || conflict || reloading || !dirty }} onPress={() => void save()} style={[buttonStyle, { backgroundColor: "#2761FF", borderWidth: 0, opacity: saving || conflict || reloading || !dirty ? 0.5 : 1 }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "600" }}>저장</Text>}</Pressable></View>}
       </View>
     </View>
   </Modal>;

@@ -62,12 +62,17 @@ class PushDelivery(Base):
     __table_args__ = (
         CheckConstraint("status IN ('pending', 'sent', 'delivered', 'failed')", name="ck_push_deliveries_status"),
         Index("ix_push_deliveries_status_created", "status", "created_at"),
+        Index("ix_push_deliveries_managed_recipient", "managed_push_recipient_id"),
+        UniqueConstraint("managed_push_recipient_id", "push_token_id", name="uq_managed_push_recipient_device"),
         Index("ix_push_deliveries_ticket_id", "ticket_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     notification_id: Mapped[int | None] = mapped_column(ForeignKey("notifications.id", ondelete="SET NULL"))
     push_token_id: Mapped[int | None] = mapped_column(ForeignKey("push_tokens.id", ondelete="SET NULL"))
+    managed_push_recipient_id: Mapped[int | None] = mapped_column(ForeignKey("managed_push_recipients.id", ondelete="CASCADE"))
+    platform: Mapped[str | None] = mapped_column(String(12))
+    error_code: Mapped[str | None] = mapped_column(String(40))
     token_snapshot: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
     attempt_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

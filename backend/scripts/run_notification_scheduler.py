@@ -1,4 +1,4 @@
-"""Run notification jobs once per day in Asia/Seoul.
+"""Process managed native push every 30 seconds and daily jobs in Asia/Seoul.
 
 The underlying reminder and receipt jobs are idempotent. Running more than one
 worker is safe, but production should keep a single scheduler replica.
@@ -18,6 +18,7 @@ sys.path.insert(0, str(BACKEND_ROOT))
 from app.monitoring import send_operational_alert
 
 SEOUL = ZoneInfo("Asia/Seoul")
+MANAGED_PUSH_INTERVAL_SECONDS = 30
 
 
 def _next_run(now: datetime, hour: int, minute: int) -> datetime:
@@ -25,9 +26,9 @@ def _next_run(now: datetime, hour: int, minute: int) -> datetime:
     return target if target > now else target + timedelta(days=1)
 
 
-def _run_once() -> None:
+def _run_once(*args: str) -> None:
     completed = subprocess.run(
-        [sys.executable, str(BACKEND_ROOT / "scripts" / "run_notification_jobs.py")],
+        [sys.executable, str(BACKEND_ROOT / "scripts" / "run_notification_jobs.py"), *args],
         cwd=BACKEND_ROOT,
         check=False,
     )
@@ -35,31 +36,33 @@ def _run_once() -> None:
         raise RuntimeError(f"notification job exited with {completed.returncode}")
 
 
+def _run_guarded(*args: str) -> None:
+    try:
+        _run_once(*args)
+    except Exception as exc:
+        job = "managed_push" if args else "daily"
+        print({"notification_scheduler_error": type(exc).__name__, "job": job}, flush=True)
+        send_operational_alert(
+            "worker.notification.failed",
+            context={"error_type": type(exc).__name__, "job": job},
+        )
+
 def main() -> None:
     hour = int(os.getenv("NOTIFICATION_JOB_HOUR", "9"))
     minute = int(os.getenv("NOTIFICATION_JOB_MINUTE", "0"))
-    run_on_start = os.getenv("NOTIFICATION_JOB_RUN_ON_START", "false").lower() == "true"
-    if run_on_start:
-        _run_once()
-
+    if os.getenv("NOTIFICATION_JOB_RUN_ON_START", "false").lower() == "true":
+        _run_guarded()
+    target = _next_run(datetime.now(SEOUL), hour, minute)
+    print({"notification_scheduler_next_run": target.isoformat()}, flush=True)
     while True:
-        now = datetime.now(SEOUL)
-        target = _next_run(now, hour, minute)
-        print({"notification_scheduler_next_run": target.isoformat()}, flush=True)
-        while True:
-            remaining = (target - datetime.now(SEOUL)).total_seconds()
-            if remaining <= 0:
-                break
-            time.sleep(min(remaining, 60))
-        try:
-            _run_once()
-        except Exception as exc:
-            print({"notification_scheduler_error": type(exc).__name__, "message": str(exc)}, flush=True)
-            send_operational_alert(
-                "worker.notification.failed",
-                context={"error_type": type(exc).__name__},
-            )
-            time.sleep(300)
+        if datetime.now(SEOUL) >= target:
+            _run_guarded()
+            target = _next_run(datetime.now(SEOUL), hour, minute)
+            print({"notification_scheduler_next_run": target.isoformat()}, flush=True)
+        _run_guarded("--managed-push-only")
+        remaining = (target - datetime.now(SEOUL)).total_seconds()
+        if remaining > 0:
+            time.sleep(min(remaining, MANAGED_PUSH_INTERVAL_SECONDS))
 
 
 if __name__ == "__main__":

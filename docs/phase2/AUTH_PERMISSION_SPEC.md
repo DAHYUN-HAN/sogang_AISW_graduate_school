@@ -149,9 +149,13 @@ Implementation:
 | Guide/admin content CRUD | No | No | Yes |
 | Profile edit | No | Own only | Own/all if later needed |
 | Notification settings | No | Own only | Own only |
+| App push history, recipient policy and manual send | No | No | Yes |
 | Read mutual-aid requests/comments | No | Yes | Yes |
 | Read/open/download mutual-aid evidence | No | Any readable request | Yes |
 | Issue media access URL | No | Authorized media only | All |
+
+Intake push recipient policies control app push delivery. Selected members use
+their existing role, post-read permissions, and Council notification preference.
 
 ## 6. Board Write Policy
 

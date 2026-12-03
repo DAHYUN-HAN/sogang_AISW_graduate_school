@@ -155,9 +155,9 @@ if (!(pushNotificationsEnabled instanceof Boolean)) {
 if (pushNotificationsEnabled) {
     if (file("google-services.json").exists()) {
         apply plugin: "com.google.gms.google-services"
-    } else if (System.getenv("EAS_BUILD_PROFILE") == "production") {
+    } else {
         throw new GradleException(
-            "Production Android builds with remote push require android/app/google-services.json. " +
+            "Android builds with remote push require android/app/google-services.json. " +
             "Provide GOOGLE_SERVICES_JSON as an EAS file environment variable."
         )
     }

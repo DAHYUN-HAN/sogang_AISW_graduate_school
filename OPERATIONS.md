@@ -260,8 +260,18 @@ the authenticated admin API.
 
 ## Daily notification operations
 
-Compose runs `notification-worker` once per day at 09:00 Asia/Seoul. The worker
-environment must carry the same approved
+Compose runs the daily notification job at 09:00 Asia/Seoul. The existing
+`notification-worker` also polls queued managed native pushes every 30 seconds,
+prioritizes case notifications over manual broadcasts, and rechecks Expo
+receipts for outstanding managed deliveries. Apply migrations through
+`0038_selected_push_members` before starting the updated API and worker. Finish
+replacing the API and worker before enabling a selected-member policy. Older
+instances resolve the new audience using their administrator rules. An unconfirmed
+Expo response is visible in the administrator history and is kept out of
+automatic resends. For local verification, run
+`python scripts/run_notification_jobs.py --managed-push-only` from `backend`
+with the local database and `EXPO_PUSH_ENABLED=false`; automated tests stub Expo
+for successful delivery and receipt cases. The worker environment must carry the same approved
 `ACCOUNT_DELETION_RECEIPT_RETENTION_DAYS` and alert endpoint as the backend.
 
 ```powershell

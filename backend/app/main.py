@@ -22,6 +22,7 @@ from app.errors import (
 )
 from app import models  # noqa: F401
 from app.routers import admin, auth, banners, users, boards, posts, comments, dues_payers, events, faqs, media, notifications, registration, reports, search
+from app.routers import admin_push
 from app.response import success_response
 from app.routers import usage
 from app.routers import polls
@@ -123,6 +124,7 @@ app.include_router(notifications.router, prefix="/api/notifications", tags=["not
 app.include_router(media.router, prefix="/api/media", tags=["media"])
 app.include_router(reports.router, prefix="/api", tags=["reports"])
 app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
+app.include_router(admin_push.router, prefix="/api/admin/push", tags=["admin"])
 app.include_router(usage.router, prefix="/api/usage", tags=["usage"])
 
 
