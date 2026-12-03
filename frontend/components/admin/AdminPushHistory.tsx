@@ -25,12 +25,13 @@ function pushSender(row: AdminPushHistoryRow) {
 }
 
 function PushHistorySummary({ row }: { row: AdminPushHistoryRow }) {
-  const { recipients, pending, delivered, partial = 0, failed, skipped, unknown, removed = 0 } = row.counts;
+  const { recipients, pending, accepted = 0, delivered, partial = 0, failed, skipped, unknown, removed = 0 } = row.counts;
   return (
     <View style={{ gap: 4 }}>
       <Text style={styles.label}>{pushStatusLabel(row.status)}</Text>
       {!!row.reason && <Text style={styles.muted}>{pushReasonLabel(row.reason)}</Text>}
       <Text style={styles.muted}>대상 {recipients}명 · 전달 {delivered}명 · 실패 {failed}명</Text>
+      {accepted > 0 && <Text style={styles.muted}>FCM 접수 {accepted}명</Text>}
       {Boolean(pending || partial || skipped || unknown) && (
         <Text style={styles.muted}>진행 {pending} · 일부 {partial} · 미발송 {skipped} · 미확인 {unknown}</Text>
       )}
@@ -78,6 +79,7 @@ export function PushHistoryDetail({ id, onClose }: { id: number; onClose: () => 
                 {recipient.deliveries.map((delivery, index) => (
                   <Text key={index} style={styles.muted}>
                     {delivery.platform === "ios" ? "iOS" : delivery.platform === "android" ? "Android" : "기기"}
+                    {delivery.provider === "fcm" && delivery.status !== "accepted" ? " · FCM" : ""}
                     {" · "}{pushStatusLabel(delivery.status)}
                     {delivery.error_code ? ` · ${pushReasonLabel(delivery.error_code)}` : ""}
                     {delivery.checked_at ? ` · 확인 ${formatDate(delivery.checked_at)}` : ""}
@@ -97,7 +99,7 @@ const events = [
   ["intake", "신규 접수 전체"], ["mutual_aid_intake", "상조회 접수"], ["suggestion_intake", "건의 접수"],
   ["mutual_aid_result", "상조회 결과"], ["suggestion_result", "건의 답변"], ["manual", "단체 발송"],
 ] as const;
-const statuses: readonly AdminPushStatus[] = ["pending", "delivered", "partial", "failed", "skipped", "unknown"];
+const statuses: readonly AdminPushStatus[] = ["pending", "accepted", "delivered", "partial", "failed", "skipped", "unknown"];
 
 export default function AdminPushHistory() {
   const [page, setPage] = useState(1);

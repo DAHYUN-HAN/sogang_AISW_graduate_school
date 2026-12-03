@@ -235,3 +235,44 @@ def test_suggestion_reply_push_history_keeps_the_submitter_anonymous(api):
     recipient = result["recipients"][0]
     assert recipient["status"] == "delivered"
     assert all(recipient[field] is None for field in ("user_id", "nickname", "username"))
+
+
+def test_push_history_filters_fcm_acceptance_separately_from_receipt_delivery(api):
+    with api.session() as db:
+        dispatch = ManagedPushDispatch(
+            event_type="manual", audience="selected", title="Android pilot", body="Test",
+            status="complete", recipient_count=2, created_by=3,
+        )
+        db.add(dispatch)
+        db.flush()
+        fcm_recipient = ManagedPushRecipient(dispatch_id=dispatch.id, user_id=1, status="accepted")
+        expo_recipient = ManagedPushRecipient(dispatch_id=dispatch.id, user_id=2, status="delivered")
+        db.add_all([fcm_recipient, expo_recipient])
+        db.flush()
+        db.add_all([
+            PushDelivery(
+                managed_push_recipient_id=fcm_recipient.id, platform="android", provider="fcm",
+                status="accepted", token_snapshot="",
+            ),
+            PushDelivery(
+                managed_push_recipient_id=expo_recipient.id, platform="ios", provider="expo",
+                status="delivered", token_snapshot="", receipt_checked_at=utc_now(),
+            ),
+        ])
+        dispatch_id = dispatch.id
+        db.commit()
+
+    root = "/api/admin/push/history"
+    admin = api.headers["admin"]
+    history = api.client.get(root, headers=admin, params={"status": "accepted"})
+    assert history.status_code == 200
+    assert [row["id"] for row in history.json()["data"]] == [dispatch_id]
+    detail = api.client.get(f"{root}/{dispatch_id}", headers=admin)
+    assert detail.status_code == 200
+    data = detail.json()["data"]
+    assert data["status"] == "accepted"
+    assert data["counts"]["accepted"] == data["counts"]["delivered"] == 1
+    assert data["recipients"][0]["status"] == "accepted"
+    assert data["recipients"][0]["deliveries"] == [
+        {"platform": "android", "provider": "fcm", "status": "accepted", "error_code": None, "checked_at": None},
+    ]

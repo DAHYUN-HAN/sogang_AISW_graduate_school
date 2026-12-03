@@ -1647,9 +1647,11 @@ Auth: user
 
 Request: same as response.
 
-### POST `/notifications/admin/push-receipts/sync`
+### POST and DELETE `/notifications/push-token`
 
-Native push delivery uses Expo push tokens and the Android `default` channel. Notification preference filtering occurs before both the notification-center record and push delivery are created. Web browser notifications reuse the authenticated notification list and do not register Expo push tokens.
+Authenticated Android builds register the native device token with `provider: "fcm"` and `platform: "android"`. iOS and older Android builds continue to register Expo tokens without a provider field. Registration is idempotent for the current account and provider. Logout revokes only the matching token and platform owned by the authenticated account. Android uses the `default` notification channel. Web browser notifications reuse the authenticated notification list.
+
+### POST `/notifications/admin/push-receipts/sync`
 
 Auth: admin
 
@@ -1661,7 +1663,7 @@ All routes under `/api/admin/push` require an active administrator.
 
 - `GET /policies` lists the four automatic event policies. `PUT /policies/{event_type}` accepts `enabled`, `audience`, `recipient_ids` and `revision`. The previous `admin_ids` name remains an alias. Intake events default to `active_admins` and accept `selected_members` for active accounts or `selected_admins` for existing administrator-only configurations. A designated member must be able to read the linked post at send time. Result events target `author`. A stale policy revision returns `409 PUSH_POLICY_CONFLICT`. A saved policy change cancels unsent queued work under previous revisions.
 - `GET /audience?kind=admins|all&search=...&page=1&size=30` returns a paginated list of active account IDs, nicknames, usernames and roles. The optional `recipient_id` filter resolves a single active account for the Member Management shortcut.
-- `GET /history` filters by `event_type` (including `intake` for both intake events), `status`, `post_id`, and Seoul dates `from_date` and `to_date`. `GET /history/{id}` includes recipient and device results with `recipient_page` and `recipient_size`. Suggestion replies keep the recipient anonymous in this view. The history distinguishes work waiting for an Expo receipt, FCM/APNs acceptance, partial outcomes, failure, cancellation or ineligibility, and unknown outcomes.
+- `GET /history` filters by `event_type` (including `intake` for both intake events), `status`, `post_id`, and Seoul dates `from_date` and `to_date`. `GET /history/{id}` includes recipient and device results with `recipient_page` and `recipient_size`. Suggestion replies keep the recipient anonymous in this view. Device results include the provider. Direct FCM HTTP v1 acceptance is `accepted` and can be filtered separately from Expo receipt delivery. A provider acceptance does not verify that a device displayed the notification.
 - `POST /manual` queues a standalone native push with a client-generated UUID `request_id`, `title`, `body`, `audience` (`all_active` or `selected`), and optional `user_ids`. The worker applies each account's notice notification preference. Replaying the same request returns the original record. Using its ID for different input returns `409 IDEMPOTENCY_CONFLICT`.
 
 Council delivery is queued in the case transaction and dispatched after commit. Automatic app pushes apply the recipient's council notification preference when selecting devices. App inbox messages are created in the case transaction under the inbox user's settings. Administrator case saves accept the last-read `expected_revision` on both suggestion and mutual-aid updates. Both response extensions provide `revision`; stale writes return `409 CASE_CONFLICT`. Existing clients can omit the revision, in which case the server checks against the revision at API request start.

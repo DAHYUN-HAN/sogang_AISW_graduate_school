@@ -60,7 +60,7 @@ class ManagedPushRecipient(Base):
     __tablename__ = "managed_push_recipients"
     __table_args__ = (
         UniqueConstraint("dispatch_id", "user_id", name="uq_managed_push_dispatch_user"),
-        CheckConstraint("status IN ('queued', 'sending', 'sent', 'delivered', 'failed', 'unknown', 'skipped')", name="ck_managed_push_recipient_status"),
+        CheckConstraint("status IN ('queued', 'sending', 'sent', 'accepted', 'delivered', 'failed', 'unknown', 'skipped')", name="ck_managed_push_recipient_status"),
         Index("ix_managed_push_recipients_pending", "status", "updated_at"),
         Index("ix_managed_push_recipients_user", "user_id"),
     )

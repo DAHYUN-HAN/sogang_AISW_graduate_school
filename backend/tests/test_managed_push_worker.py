@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import select
 
-from app import push
+from app import fcm, push
 from app.errors import AppException
 from app.managed_push import (
     MUTUAL_AID_RESULT,
@@ -18,10 +18,12 @@ from app.managed_push import (
     run_managed_pushes,
 )
 from app.models.managed_push import ManagedPushDispatch, ManagedPushPolicy, ManagedPushPolicyTarget, ManagedPushRecipient
-from app.models.notification import NotificationSetting, PushDelivery, PushToken
+from app.models.notification import Notification, NotificationSetting, PushDelivery, PushToken
 from app.models.post import Post
 from app.models.post_extension import PostSuggestion
 from app.models.user import User
+from app.notifications import create_notification
+from app.routers import comments as comments_router
 from app.security import utc_now
 
 
@@ -426,3 +428,284 @@ def test_selected_member_worker_rejects_admin_enqueued_by_an_older_api(api, monk
         run_managed_pushes(db)
         assert [message["to"] for message in sent] == [f"ExpoPushToken[{member.id}]"]
         assert (stale_recipient.status, stale_recipient.reason) == ("skipped", "ineligible")
+
+
+def _enqueue_intake_with_fcm(db):
+    users, post = _records(db)
+    token = PushToken(user_id=users["admin"].id, token="example-native-fcm:registration", platform="android", provider="fcm")
+    db.add(token)
+    dispatch = enqueue_council_push(
+        db, event_type=SUGGESTION_INTAKE, post_id=post.id,
+        actor_id=users["owner"].id, author_id=users["owner"].id, body="새 건의사항",
+    )
+    return users, post, token, dispatch
+
+
+def test_mixed_provider_intake_sends_once_and_only_expo_has_receipts(api, monkeypatch):
+    monkeypatch.setattr(push.settings, "expo_push_enabled", True)
+    monkeypatch.setattr(push.settings, "fcm_send_enabled", True)
+    expo_messages = []
+    fcm_messages = []
+
+    def fake_expo(url, payload):
+        if url == push.EXPO_PUSH_URL:
+            expo_messages.extend(payload)
+            return {"data": [{"status": "ok", "id": "expo-ticket"}]}
+        assert payload == {"ids": ["expo-ticket"]}
+        return {"data": {"expo-ticket": {"status": "error", "details": {"error": "InvalidCredentials"}}}}
+
+    def fake_fcm(token, title, body, data):
+        fcm_messages.append((token, title, body, data))
+        return fcm.FcmOutcome("accepted", message_id="projects/example/messages/fcm-accepted")
+
+    monkeypatch.setattr(push, "_post_json", fake_expo)
+    monkeypatch.setattr(fcm, "send_fcm", fake_fcm)
+    with api.session() as db:
+        users, post, token, dispatch = _enqueue_intake_with_fcm(db)
+        _add_token(db, users["admin"])
+        db.commit()
+        run_managed_pushes(db)
+        run_managed_pushes(db)
+        assert len(expo_messages) == 1
+        assert expo_messages[0]["to"] == f"ExpoPushToken[{users['admin'].id}]"
+        assert fcm_messages == [(token.token, dispatch.title, dispatch.body, {"notification_type": "council", "post_id": post.id})]
+
+        recipient = db.scalar(select(ManagedPushRecipient).where(ManagedPushRecipient.dispatch_id == dispatch.id))
+        deliveries = {
+            row.provider: row
+            for row in db.scalars(select(PushDelivery).where(PushDelivery.managed_push_recipient_id == recipient.id))
+        }
+        assert (recipient.status, recipient.reason) == ("sent", None)
+        accepted = deliveries["fcm"]
+        assert (accepted.status, accepted.ticket_id, accepted.token_snapshot) == ("accepted", None, "")
+        assert accepted.receipt_checked_at is None
+        deliveries["expo"].updated_at = utc_now() - timedelta(minutes=6)
+        db.commit()
+        assert push.sync_push_receipts(db, managed_only=True) == {"checked": 1, "delivered": 0, "failed": 1}
+        assert (recipient.status, recipient.reason) == ("accepted", None)
+        assert accepted.receipt_checked_at is None
+
+
+@pytest.mark.parametrize(
+    ("outcome", "recipient_status", "error_code"),
+    [
+        (fcm.FcmOutcome("failed", "provider_setup_required"), "failed", "provider_setup_required"),
+        (fcm.FcmOutcome("unknown"), "unknown", "outcome_unknown"),
+    ],
+)
+def test_fcm_intake_records_failure_or_unknown_without_resending(api, monkeypatch, outcome, recipient_status, error_code):
+    monkeypatch.setattr(push.settings, "expo_push_enabled", False)
+    monkeypatch.setattr(push.settings, "fcm_send_enabled", True)
+    calls = []
+
+    def fake_fcm(token, *_args):
+        calls.append(token)
+        return outcome
+
+    monkeypatch.setattr(push, "_post_json", lambda *_args: pytest.fail("FCM must not call Expo"))
+    monkeypatch.setattr(fcm, "send_fcm", fake_fcm)
+    with api.session() as db:
+        _users, _post, token, dispatch = _enqueue_intake_with_fcm(db)
+        db.commit()
+        run_managed_pushes(db)
+        run_managed_pushes(db)
+        recipient = db.scalar(select(ManagedPushRecipient).where(ManagedPushRecipient.dispatch_id == dispatch.id))
+        delivery = db.scalar(select(PushDelivery).where(PushDelivery.managed_push_recipient_id == recipient.id))
+        assert calls == [token.token]
+        assert (recipient.status, recipient.reason) == (recipient_status, error_code)
+        assert (delivery.status, delivery.error_code, delivery.error_message) == ("failed", error_code, None)
+        assert (delivery.attempt_count, delivery.token_snapshot, token.is_active) == (1, "", True)
+
+
+@pytest.mark.parametrize("changed", [None, "owner", "token"])
+def test_fcm_unregistered_deactivates_only_still_matching_device(api, monkeypatch, changed):
+    monkeypatch.setattr(push.settings, "expo_push_enabled", False)
+    monkeypatch.setattr(push.settings, "fcm_send_enabled", True)
+    with api.session() as db:
+        users, _post, token, dispatch = _enqueue_intake_with_fcm(db)
+        db.flush()
+        token_id = token.id
+        owner_id = users["owner"].id
+        db.commit()
+
+        send_claimed = push.send_fcm_delivery
+        calls = []
+
+        def transfer_before_send(*args):
+            if changed:
+                with api.session() as updated:
+                    current = updated.get(PushToken, token_id)
+                    if changed == "owner":
+                        current.user_id = owner_id
+                    else:
+                        current.token = "example-native-fcm:replacement"
+                    updated.commit()
+            return send_claimed(*args)
+
+        def fake_fcm(raw_token, *_args):
+            calls.append(raw_token)
+            return fcm.FcmOutcome("failed", "device_not_registered")
+
+        monkeypatch.setattr(push, "send_fcm_delivery", transfer_before_send)
+        monkeypatch.setattr(fcm, "send_fcm", fake_fcm)
+        run_managed_pushes(db)
+        assert db.get(PushToken, token_id, populate_existing=True).is_active == bool(changed)
+        recipient = db.scalar(select(ManagedPushRecipient).where(ManagedPushRecipient.dispatch_id == dispatch.id))
+        assert recipient.reason == ("ineligible" if changed else "device_not_registered")
+        assert len(calls) == (0 if changed else 1)
+
+
+def test_fcm_device_does_not_fall_back_to_expo_when_fcm_is_disabled(api, monkeypatch):
+    monkeypatch.setattr(push.settings, "expo_push_enabled", True)
+    monkeypatch.setattr(push.settings, "fcm_send_enabled", False)
+    monkeypatch.setattr(push, "_post_json", lambda *_args: pytest.fail("A native FCM token must not be sent to Expo"))
+    monkeypatch.setattr(fcm, "send_fcm", lambda *_args: pytest.fail("Disabled FCM must not try to send"))
+    with api.session() as db:
+        _users, _post, _token, dispatch = _enqueue_intake_with_fcm(db)
+        db.commit()
+        run_managed_pushes(db)
+        recipient = db.scalar(select(ManagedPushRecipient).where(ManagedPushRecipient.dispatch_id == dispatch.id))
+        assert (recipient.status, recipient.reason) == ("skipped", "provider_disabled")
+        assert db.scalar(select(PushDelivery).where(PushDelivery.managed_push_recipient_id == recipient.id)) is None
+
+
+def _create_ordinary_fcm_notification(db):
+    users, post = _records(db)
+    owner = users["owner"]
+    token = PushToken(user_id=owner.id, token="example-native-fcm:notice", platform="android", provider="fcm")
+    db.add(token)
+    db.commit()
+    notice = create_notification(
+        db, user_id=owner.id, actor_id=None, notification_type="notice", post_id=post.id,
+        message="새 공지가 등록되었어요",
+    )
+    return users, token, notice
+
+
+def test_ordinary_notification_api_only_queues_fcm_and_worker_sends_once(api, monkeypatch):
+    monkeypatch.setattr(push.settings, "expo_push_enabled", False)
+    monkeypatch.setattr(push.settings, "fcm_send_enabled", False)
+    calls = []
+
+    def fake_fcm(token, title, body, data):
+        calls.append((token, title, body, data))
+        return fcm.FcmOutcome("accepted", message_id="projects/example/messages/fcm-accepted")
+
+    monkeypatch.setattr(push, "_post_json", lambda *_args: pytest.fail("Disabled Expo must not receive a send"))
+    monkeypatch.setattr(fcm, "send_fcm", fake_fcm)
+    with api.session() as db:
+        _users, token, notice = _create_ordinary_fcm_notification(db)
+        assert calls == []
+        db.commit()
+        delivery = db.scalars(select(PushDelivery)).one()
+        assert (delivery.provider, delivery.status, delivery.attempt_count) == ("fcm", "pending", 0)
+        assert delivery.notification_id == notice.id
+
+        monkeypatch.setattr(push.settings, "fcm_send_enabled", True)
+        push.run_ordinary_fcm_pushes(db)
+        push.run_ordinary_fcm_pushes(db)
+        assert calls == [(token.token, "AI·SW CAMPUS", notice.message, {
+            "notification_id": notice.id, "notification_type": "notice", "post_id": notice.post_id, "event_id": None,
+        })]
+        assert (delivery.provider, delivery.status, delivery.attempt_count) == ("fcm", "accepted", 1)
+        assert (delivery.token_snapshot, delivery.ticket_id, delivery.error_message) == ("", None, None)
+        assert push.sync_push_receipts(db) == {"checked": 0, "delivered": 0, "failed": 0}
+
+
+def test_ordinary_fcm_enqueue_rolls_back_with_notification(api, monkeypatch):
+    monkeypatch.setattr(push.settings, "fcm_send_enabled", True)
+    monkeypatch.setattr(fcm, "send_fcm", lambda *_args: pytest.fail("An uncommitted notification must not be sent"))
+    with api.session() as db:
+        _create_ordinary_fcm_notification(db)
+        db.rollback()
+        push.run_ordinary_fcm_pushes(db)
+        assert not db.scalars(select(Notification)).all()
+        assert not db.scalars(select(PushDelivery)).all()
+
+
+def test_comment_endpoint_queues_native_fcm_without_calling_provider(api, monkeypatch):
+    monkeypatch.setattr(push.settings, "expo_push_enabled", False)
+    monkeypatch.setattr(push.settings, "fcm_send_enabled", True)
+    monkeypatch.setattr(comments_router, "create_notification", create_notification)
+    monkeypatch.setattr(fcm, "send_fcm", lambda *_args: pytest.fail("A public API route must not access FCM"))
+    with api.session() as db:
+        post = db.get(Post, 3)
+        db.add(PushToken(user_id=post.author_id, token="example-native-fcm:comment", platform="android", provider="fcm"))
+        db.commit()
+
+    response = api.client.post("/api/posts/3/comments", headers=api.headers["other"], json={"content": "새 댓글"})
+    assert response.status_code == 200, response.text
+    with api.session() as db:
+        delivery, notice = db.execute(select(PushDelivery, Notification).join(
+            Notification, Notification.id == PushDelivery.notification_id,
+        )).one()
+        assert (delivery.provider, delivery.status, delivery.attempt_count) == ("fcm", "pending", 0)
+        assert (notice.notification_type, notice.post_id) == ("comment", 3)
+
+
+def test_ordinary_fcm_reassignment_and_disabled_sender_are_not_retried(api, monkeypatch):
+    monkeypatch.setattr(push.settings, "fcm_send_enabled", True)
+    monkeypatch.setattr(fcm, "send_fcm", lambda *_args: pytest.fail("An ineligible device must not be sent to FCM"))
+    with api.session() as db:
+        users, token, _notice = _create_ordinary_fcm_notification(db)
+        token_id, new_owner = token.id, users["other"].id
+        db.commit()
+        send_claimed = push.send_fcm_delivery
+
+        def transfer_before_send(*args):
+            with api.session() as updated:
+                updated.get(PushToken, token_id).user_id = new_owner
+                updated.commit()
+            return send_claimed(*args)
+
+        monkeypatch.setattr(push, "send_fcm_delivery", transfer_before_send)
+        push.run_ordinary_fcm_pushes(db)
+        rejected = db.scalars(select(PushDelivery)).one()
+        assert (rejected.status, rejected.error_code) == ("failed", "ineligible")
+
+        create_notification(
+            db, user_id=token.user_id, actor_id=None, notification_type="event",
+            message="캠퍼스 일정이 등록되었어요",
+        )
+        db.commit()
+        monkeypatch.setattr(push.settings, "fcm_send_enabled", False)
+        push.run_ordinary_fcm_pushes(db)
+        monkeypatch.setattr(push.settings, "fcm_send_enabled", True)
+        push.run_ordinary_fcm_pushes(db)
+        assert list(db.scalars(select(PushDelivery.error_code).order_by(PushDelivery.id))) == ["ineligible", "provider_disabled"]
+
+
+def test_interrupted_ordinary_fcm_send_is_unknown_without_resending(api, monkeypatch):
+    monkeypatch.setattr(push.settings, "fcm_send_enabled", True)
+    calls = []
+
+    def interrupted(token, *_args):
+        calls.append(token)
+        raise RuntimeError("worker interrupted")
+
+    monkeypatch.setattr(fcm, "send_fcm", interrupted)
+    with api.session() as db:
+        _users, token, _notice = _create_ordinary_fcm_notification(db)
+        db.commit()
+        with pytest.raises(RuntimeError, match="interrupted"):
+            push.run_ordinary_fcm_pushes(db)
+        delivery = db.scalars(select(PushDelivery)).one()
+        assert (delivery.status, delivery.attempt_count) == ("pending", 1)
+        delivery.updated_at = utc_now() - timedelta(minutes=16)
+        db.commit()
+        push.run_ordinary_fcm_pushes(db)
+        assert (delivery.status, delivery.error_code, delivery.attempt_count) == ("failed", "outcome_unknown", 1)
+        assert calls == [token.token]
+
+
+def test_never_claimed_ordinary_fcm_expiration_does_not_send_stale_alert(api, monkeypatch):
+    monkeypatch.setattr(push.settings, "fcm_send_enabled", True)
+    monkeypatch.setattr(fcm, "send_fcm", lambda *_args: pytest.fail("An expired notification must not be sent to FCM"))
+    with api.session() as db:
+        _create_ordinary_fcm_notification(db)
+        db.commit()
+        delivery = db.scalars(select(PushDelivery)).one()
+        delivery.created_at = utc_now() - timedelta(minutes=16)
+        db.commit()
+        assert push.run_ordinary_fcm_pushes(db)["expired"] == 1
+        assert (delivery.status, delivery.error_code, delivery.attempt_count) == ("failed", "delivery_expired", 0)

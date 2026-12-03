@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.notification import Notification, NotificationSetting
 from app.models.user import User
-from app.push import send_push_to_user
+from app.push import PUSH_TITLE, notification_push_data, send_push_to_user
 
 
 def quoted_preview(text: str, limit: int = 40) -> str:
@@ -100,14 +100,9 @@ def create_notification(
         send_push_to_user(
             db,
             user_id,
-            "AI·SW CAMPUS",
+            PUSH_TITLE,
             message,
-            {
-                "notification_id": notification.id,
-                "notification_type": notification_type,
-                "post_id": post_id,
-                "event_id": event_id,
-            },
+            notification_push_data(notification),
             notification_id=notification.id,
         )
     return notification

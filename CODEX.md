@@ -175,7 +175,7 @@ Known gaps:
 - Profile edit and account management screens exist; profile image selection, protected upload, display, replacement, and removal are implemented.
 - Post create/edit attachment linking and native document/image picking are implemented; upload-progress and physical-device edge cases remain Phase 5 QA.
 - Home calendar/day/detail routes, admin event CRUD, and idempotent D-day/D-1 notification hooks exist; recurring events are deferred to v1.1 and physical-device QA remains.
-- Expo push token/provider integration, ticket/receipt logging, retry, and invalid-token cleanup exist. Production FCM/APNs credentials and physical-device delivery QA remain.
+- Expo push registration, ticket/receipt logging, retry and invalid-token cleanup exist. Android also supports direct FCM HTTP v1 with short-lived authentication. Worker identity and device delivery are tracked in Phase 5 QA.
 - Admin route now covers banners, launch-critical notice posts, board settings, accounts, separate permanent student-roster and current-term dues-payment tabs, reports, FAQ, and events.
 - My activity screen exists; guide cards are not fully implemented.
 - Figma function-alignment pass 1-5 is implemented: five-tab IA (Home, Notices, Community, Participation, Student Council), direct community feed, private activity bank-account metadata, dedicated council notification setting, structured mutual-aid status/rejection workflow, activity source selection sheets, and study recruitment status/contact fields.
@@ -552,7 +552,7 @@ Scope:
 - Completed: admin notice CRUD.
 - Completed: notification trigger rules for comments, likes, notices, and events.
 - Completed: push token model and API.
-- Completed: Expo provider adapter with disabled/local fallback, retry, and ticket/receipt logging.
+- Completed: Expo provider adapter with disabled/local fallback, retry, and ticket/receipt logging. Android direct FCM registers native device tokens, uses short-lived Google OAuth, and records FCM acceptance separately.
 - Completed: in-app notification list/read state/settings UX.
 - Completed: notification categories and D-day/D-1 timing; physical-device delivery remains Phase 5 QA.
 - Completed: event notifications open event detail with a detail-specific, exact Notifications return target; event-detail Back prioritizes that mounted list while Home, day, and admin history behavior remains unchanged and direct entry falls back to Home.

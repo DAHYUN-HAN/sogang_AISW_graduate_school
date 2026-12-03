@@ -11,6 +11,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_ENVIRONMENTS = frozenset({"development", "test", "staging", "production"})
 DEPLOYED_ENVIRONMENTS = frozenset({"staging", "production"})
+_GCP_PROJECT_ID_RE = re.compile(r"[a-z][a-z0-9-]{4,28}[a-z0-9]")
 _PUBLIC_HOSTNAME_RE = re.compile(
     r"(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
     r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
@@ -85,6 +86,9 @@ class Settings(BaseSettings):
     smtp_use_tls: bool = True
     smtp_required: bool = False
     expo_push_enabled: bool = True
+    fcm_send_enabled: bool = False
+    fcm_project_id: str = ""
+    fcm_service_account_email: str = ""
     # ponytail: NOTIFY_SELF=true lets you comment/like your own post and get the notification,
     # so notification wording can be verified with a single account. Keep false in production.
     notify_self: bool = False
@@ -276,12 +280,22 @@ class Settings(BaseSettings):
         except ValueError:
             pass
 
+    def validate_fcm_config(self) -> None:
+        if not self.fcm_send_enabled:
+            return
+        if not _GCP_PROJECT_ID_RE.fullmatch(self.fcm_project_id):
+            raise RuntimeError("Enabled FCM requires a valid FCM_PROJECT_ID.")
+        expected_email = f"aisw-expo-fcm@{self.fcm_project_id}.iam.gserviceaccount.com"
+        if self.fcm_service_account_email != expected_email:
+            raise RuntimeError("FCM_SERVICE_ACCOUNT_EMAIL must be the dedicated FCM account in FCM_PROJECT_ID.")
+
     def validate_runtime(self) -> None:
         environment = self.normalized_environment
         if environment not in RUNTIME_ENVIRONMENTS:
             raise RuntimeError(
                 "APP_ENVIRONMENT must be one of development, test, staging, or production."
             )
+        self.validate_fcm_config()
         if not self.is_deployed_environment:
             return
         if self.seed_demo_data:

@@ -539,7 +539,7 @@ export type AdminPushPolicy = Omit<AdminPushPolicyInput, "recipient_ids"> & {
   recipient_ids?: number[];
   admin_ids?: number[];
 };
-export type AdminPushStatus = "pending" | "delivered" | "partial" | "failed" | "unknown" | "skipped";
+export type AdminPushStatus = "pending" | "accepted" | "delivered" | "partial" | "failed" | "unknown" | "skipped";
 export type AdminPushHistoryFilter = {
   page: number;
   size: number;
@@ -568,6 +568,7 @@ export type AdminPushHistoryRow = {
   counts: {
     recipients: number;
     pending: number;
+    accepted?: number;
     delivered: number;
     partial?: number;
     failed: number;
@@ -586,6 +587,7 @@ export type AdminPushHistoryDetail = AdminPushHistoryRow & {
     reason: string | null;
     deliveries: {
       platform: string | null;
+      provider?: "expo" | "fcm";
       status: string;
       error_code: string | null;
       checked_at: string | null;

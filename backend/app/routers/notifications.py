@@ -2,6 +2,8 @@ import math
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from app.deps import get_current_user, get_db, require_admin
@@ -11,7 +13,8 @@ from app.models.notification import Notification, NotificationSetting, PushToken
 from app.models.user import User
 from app.response import success_response
 from app.routers.events import openable_notice_post_ids
-from app.schemas.notification import NotificationSettingUpdate, PushTokenRegister
+from app.schemas.notification import NotificationSettingUpdate, PushDeviceToken, PushTokenRegister
+from app.security import utc_now
 from app.push import sync_push_receipts
 
 router = APIRouter()
@@ -133,22 +136,22 @@ def register_push_token(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    token = db.scalar(select(PushToken).where(PushToken.token == payload.token))
-    if token is None:
-        token = PushToken(user_id=user.id, token=payload.token, platform=payload.platform, is_active=True)
-        db.add(token)
-    else:
-        token.user_id = user.id
-        token.platform = payload.platform
-        token.is_active = True
+    insert = sqlite_insert if db.get_bind().dialect.name == "sqlite" else postgres_insert
+    active_device = {"user_id": user.id, "platform": payload.platform, "is_active": True, "updated_at": utc_now()}
+    statement = insert(PushToken).values(token=payload.token, provider=payload.provider, **active_device)
+    statement = statement.on_conflict_do_update(
+        index_elements=[PushToken.token], set_=active_device, where=PushToken.provider == payload.provider,
+    ).returning(PushToken.id)
+    token_id = db.execute(statement).scalar_one_or_none()
+    if token_id is None:
+        raise AppException(409, "Push provider does not match this registration token.", "PUSH_PROVIDER_CONFLICT")
     db.commit()
-    db.refresh(token)
-    return success_response({"id": token.id, "registered": True})
+    return success_response({"id": token_id, "registered": True})
 
 
 @router.delete("/push-token")
 def deactivate_push_token(
-    payload: PushTokenRegister,
+    payload: PushDeviceToken,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):

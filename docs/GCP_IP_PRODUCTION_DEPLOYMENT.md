@@ -265,6 +265,30 @@ docker compose --env-file .env.production \
 Never use `down -v` on this deployment. It would remove the production
 PostgreSQL/media state and is not part of this runbook.
 
+### Android direct FCM
+
+Deploy the API and worker together with Alembic revision `0039_android_fcm_push`
+before handing out a build that registers direct FCM. Stage with the default
+`FCM_SEND_ENABLED=false`. Local development can leave this flag off and use
+the app inbox and mocked provider tests. Keep `EXPO_PUSH_ENABLED=true` for
+deployed iOS and existing Expo clients.
+
+For send activation, use a worker runtime with its own Google IAM principal.
+Give that principal token creation permission on
+`aisw-expo-fcm@<project-id>.iam.gserviceaccount.com` only, and give the sender
+the Firebase Cloud Messaging API role in the Firebase project. Enable the IAM
+Service Account Credentials and FCM APIs. Set `FCM_SEND_ENABLED=true`,
+`FCM_PROJECT_ID` and `FCM_SERVICE_ACCOUNT_EMAIL` exclusively in the worker
+environment. The worker requests a short-lived Firebase Messaging token.
+Keep the API and other runtimes unable to mint it.
+
+Verify the signed app against the Firebase Android registration. For an
+isolated pilot, use the confirmed member and registered device before enabling
+general distribution. Admin history can report FCM acceptance, and the physical
+device verifies delivery. Stop the worker before a schema downgrade. Revision
+0039's downgrade preserves delivery records while removing direct FCM device
+registrations, so reserve schema rollback for before broader Android enrollment.
+
 ## 6. PC web and Expo device checks
 
 Open `https://34.50.35.119` in a PC browser. Verify list/detail screens, Korean

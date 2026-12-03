@@ -1,7 +1,6 @@
 import hashlib
 import json
-from dataclasses import dataclass
-from datetime import timedelta
+from dataclasses import dataclass, field
 
 from sqlalchemy import case, select, update
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
@@ -29,14 +28,16 @@ RESULT_PUSH_EVENT_TYPES = (MUTUAL_AID_RESULT, SUGGESTION_RESULT)
 COUNCIL_PUSH_EVENT_TYPES = (*INTAKE_PUSH_EVENT_TYPES, *RESULT_PUSH_EVENT_TYPES)
 MANAGED_PUSH_EVENT_TYPES = (*COUNCIL_PUSH_EVENT_TYPES, MANUAL)
 MANAGED_PUSH_AUDIENCES = ("active_admins", "selected_admins", "selected_members", "author", "all_active", "selected")
-PUSH_TITLE = "AI·SW CAMPUS"
-SEND_STALE_AFTER = timedelta(minutes=15)
 
 
 @dataclass(frozen=True)
 class PushAttempt:
     recipient_id: int
-    deliveries: tuple[tuple[int, dict], ...]
+    title: str
+    body: str
+    data: dict[str, int | str]
+    expo_deliveries: tuple[tuple[int, dict], ...] = field(repr=False)
+    fcm_deliveries: tuple[tuple[int, push.FcmPushTarget], ...] = field(repr=False)
 
 
 def _insert_ignoring_duplicate(db: Session, model, values: dict, keys: tuple[str, ...]):
@@ -95,7 +96,7 @@ def enqueue_council_push(
         db, ManagedPushDispatch,
         {
             "event_type": event_type, "post_id": post_id, "event_revision": event_revision,
-            "policy_revision": policy.revision, "audience": policy.audience, "title": PUSH_TITLE,
+            "policy_revision": policy.revision, "audience": policy.audience, "title": push.PUSH_TITLE,
             "body": body, "status": "queued" if policy.enabled else "skipped",
             "reason": None if policy.enabled else "policy_disabled",
         },
@@ -234,7 +235,7 @@ def _skip_reason(
         return "policy_disabled"
     if policy and policy.revision != dispatch.policy_revision:
         return "policy_changed"
-    if not push.settings.expo_push_enabled:
+    if not (push.settings.expo_push_enabled or push.settings.fcm_send_enabled):
         return "provider_disabled"
     user = db.get(User, recipient.user_id, populate_existing=True)
     if user is None or not user.is_active:
@@ -281,7 +282,12 @@ def _claim_recipient(
     if dispatch is None or recipient is None or recipient.status != "queued":
         return None
     reason = _skip_reason(db, dispatch, recipient, policy)
-    tokens = push.get_active_push_tokens(db, recipient.user_id, native_only=True) if reason is None else []
+    tokens = []
+    if reason is None:
+        active_tokens = push.get_active_push_tokens(db, recipient.user_id, native_only=True)
+        tokens = [token for token in active_tokens if push.push_provider_enabled(token.provider)]
+        if active_tokens and not tokens:
+            reason = "provider_disabled"
     if not tokens:
         recipient.status = "skipped"
         recipient.reason = reason or "no_device"
@@ -298,7 +304,7 @@ def _claim_recipient(
     deliveries = [
         PushDelivery(
             notification_id=recipient.notification_id, managed_push_recipient_id=recipient.id, push_token_id=token.id,
-            token_snapshot="", platform=token.platform, status="pending", attempt_count=1,
+            token_snapshot="", platform=token.platform, provider=token.provider, status="pending", attempt_count=1,
         )
         for token in tokens
     ]
@@ -306,15 +312,22 @@ def _claim_recipient(
     dispatch.status = "sending"
     db.add_all(deliveries)
     db.flush()
-    return PushAttempt(recipient.id, tuple(
+    expo_deliveries = tuple(
         (delivery.id, push.push_message(token, dispatch.title, dispatch.body, data))
         for delivery, token in zip(deliveries, tokens, strict=True)
-    ))
+        if token.provider == "expo"
+    )
+    fcm_deliveries = tuple(
+        (delivery.id, push.FcmPushTarget(token.id, recipient.user_id, token.token))
+        for delivery, token in zip(deliveries, tokens, strict=True)
+        if token.provider == "fcm"
+    )
+    return PushAttempt(recipient.id, dispatch.title, dispatch.body, data, expo_deliveries, fcm_deliveries)
 
 
 def _recover_interrupted_sends(db: Session) -> int:
     stale_ids = list(db.scalars(select(ManagedPushRecipient.id).where(
-        ManagedPushRecipient.status == "sending", ManagedPushRecipient.updated_at < utc_now() - SEND_STALE_AFTER,
+        ManagedPushRecipient.status == "sending", ManagedPushRecipient.updated_at < utc_now() - push.SEND_STALE_AFTER,
     )))
     count = 0
     for recipient_id in stale_ids:
@@ -360,7 +373,11 @@ def run_managed_pushes(db: Session, *, limit: int = 30) -> dict[str, int]:
         attempt = _claim_recipient(db, *candidate)
         db.commit()
         if attempt:
-            results = push.send_managed_push(attempt.deliveries)
+            results = push.send_managed_push(attempt.expo_deliveries)
+            results.extend(
+                push.send_fcm_delivery(db, delivery_id, target, attempt.title, attempt.body, attempt.data)
+                for delivery_id, target in attempt.fcm_deliveries
+            )
             dispatch = db.get(ManagedPushDispatch, candidate[1], with_for_update=True, populate_existing=True)
             recipient = db.get(ManagedPushRecipient, attempt.recipient_id, with_for_update=True, populate_existing=True)
             if dispatch is not None and recipient is not None and recipient.status == "sending":

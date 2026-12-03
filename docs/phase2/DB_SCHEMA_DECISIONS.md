@@ -500,7 +500,7 @@ Allowed type:
 
 ### `push_deliveries`
 
-Purpose: durable Expo Push ticket/receipt and retry history.
+Purpose: durable Expo ticket and receipt history and direct Android FCM send outcomes.
 
 Columns include notification/token references, token snapshot, status, attempt count, Expo ticket ID, error, and receipt timestamps.
 
@@ -513,6 +513,12 @@ The same migration adds a revision column to `post_mutual_aid` and `post_suggest
 Migration `0038_selected_push_members` allows the `selected_members`
 policy audience. Recipient rows continue to reference user accounts. User
 roles are managed independently of push targeting.
+
+Migration `0039_android_fcm_push` distinguishes `expo` and `fcm` in device tokens
+and delivery records. Native FCM tokens belong to Android and remain unique across
+installations. Existing rows default to Expo. Direct FCM acceptance uses `accepted`
+and does not create an Expo ticket or a receipt timestamp. Direct FCM device rows
+leave the token snapshot empty.
 
 ### `user_post_activity_logs`
 

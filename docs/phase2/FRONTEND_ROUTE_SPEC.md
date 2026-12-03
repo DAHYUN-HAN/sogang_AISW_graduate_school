@@ -229,7 +229,7 @@ Past councils and FAQ are separate admin sections. Past councils render a counci
 
 Notification delivery surfaces:
 
-- iOS/Android register an Expo push token using the EAS project ID; Android creates the `default` notification channel before permission/token requests.
+- iOS registers an Expo push token using the EAS project ID. Android creates the `default` notification channel, obtains the native FCM token, and registers rotations for the current session.
 - When native push is enabled, Android's EAS build hook injects the Firebase configuration from the build profile's environment, including internal builds. EAS needs the Android FCM v1 credential and the iOS APNs credential registered separately. Internal builds need device permission and a successful token registration before a delivery smoke test.
 - Web polls the authenticated notification API and can show the browser Notification API while the site is open after explicit browser permission.
 - Closed-site background web push is not provided by `expo-notifications`; it requires a separate service worker, VAPID keys, and web-push provider.

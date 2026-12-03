@@ -38,16 +38,19 @@ router = APIRouter(dependencies=[Depends(require_admin)])
 
 AutomaticEvent = Literal["mutual_aid_intake", "suggestion_intake", "mutual_aid_result", "suggestion_result"]
 HistoryEvent = Literal["intake", "mutual_aid_intake", "suggestion_intake", "mutual_aid_result", "suggestion_result", "manual"]
-HistoryStatus = Literal["pending", "delivered", "partial", "failed", "unknown", "skipped"]
+HistoryStatus = Literal["pending", "accepted", "delivered", "partial", "failed", "unknown", "skipped"]
 Audience = Literal["active_admins", "selected_admins", "selected_members", "author"]
 PositiveId = Annotated[int, Field(gt=0)]
 
-HISTORY_STATUSES = ("pending", "delivered", "partial", "failed", "unknown", "skipped")
+HISTORY_STATUSES = ("pending", "accepted", "delivered", "partial", "failed", "unknown", "skipped")
 UNKNOWN_ERRORS = ("outcome_unknown", "receipt_unavailable")
 PUBLIC_ERROR_CODES = {
     *UNKNOWN_ERRORS,
     "device_not_registered",
     "provider_setup_required",
+    "provider_disabled",
+    "fcm_sender_mismatch",
+    "ineligible",
     "message_too_big",
     "provider_rate_limit",
     "provider_rejected",
@@ -206,6 +209,7 @@ def _recipient_statuses():
         select(
             recipient_id.label("recipient_id"),
             func.sum(case((PushDelivery.status.in_(("pending", "sent")), 1), else_=0)).label("pending"),
+            func.sum(case((PushDelivery.status == "accepted", 1), else_=0)).label("accepted"),
             func.sum(case((PushDelivery.status == "delivered", 1), else_=0)).label("delivered"),
             func.sum(case((_is_unknown_device(), 1), else_=0)).label("unknown"),
             func.sum(case((and_(PushDelivery.status == "failed", or_(
@@ -218,7 +222,8 @@ def _recipient_statuses():
     )
     status = case(
         (devices.c.pending > 0, "pending"),
-        (and_(devices.c.delivered > 0, or_(devices.c.failed > 0, devices.c.unknown > 0)), "partial"),
+        (and_(or_(devices.c.accepted > 0, devices.c.delivered > 0), or_(devices.c.failed > 0, devices.c.unknown > 0)), "partial"),
+        (devices.c.accepted > 0, "accepted"),
         (devices.c.delivered > 0, "delivered"),
         (devices.c.unknown > 0, "unknown"),
         (devices.c.failed > 0, "failed"),
@@ -248,8 +253,10 @@ def _history_query():
         (ManagedPushDispatch.status == "skipped", "skipped"),
         (or_(ManagedPushDispatch.status.in_(("queued", "sending")), counts["pending"] > 0), "pending"),
         (or_(counts["partial"] > 0, and_(
-            counts["delivered"] > 0, or_(counts["failed"] > 0, counts["unknown"] > 0)
+            or_(counts["accepted"] > 0, counts["delivered"] > 0),
+            or_(counts["failed"] > 0, counts["unknown"] > 0)
         )), "partial"),
+        (counts["accepted"] > 0, "accepted"),
         (counts["delivered"] > 0, "delivered"),
         (counts["unknown"] > 0, "unknown"),
         (counts["failed"] > 0, "failed"),
@@ -350,6 +357,7 @@ def get_history(
         code = delivery.error_code
         deliveries[delivery.managed_push_recipient_id].append({
             "platform": delivery.platform,
+            "provider": delivery.provider,
             "status": "unknown" if code in UNKNOWN_ERRORS else delivery.status,
             "error_code": code if code in PUBLIC_ERROR_CODES or code is None else "provider_error",
             "checked_at": delivery.receipt_checked_at,
