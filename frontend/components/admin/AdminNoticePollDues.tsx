@@ -1,5 +1,5 @@
 import { isAxiosError } from "axios";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
 
@@ -7,7 +7,7 @@ import { AppText as Text } from "../AppTypography";
 import { DUES_ADMIN_WEB_COLORS as colors, DuesAdminButton, duesApiErrorMessage } from "./DuesAdminPrimitives";
 import { adminPollDuesApi } from "../../services/api";
 import { matchesWebSessionPrincipal, useUserStore } from "../../stores/userStore";
-import type { NoticePollBulkRosterPreview, NoticePollDuesPage, NoticePollDuesParticipant, NoticePollDuesReport, NoticePollQuestion, NoticePollRosterCandidate } from "../../types";
+import type { NoticePollBulkRosterPreview, NoticePollDuesPage, NoticePollDuesParticipant, NoticePollDuesReport, NoticePollDuesResponseSummary, NoticePollQuestion, NoticePollRosterCandidate } from "../../types";
 import { pollOptionLabel } from "../../utils/noticePoll";
 import { isAdminUser } from "../../utils/permissions";
 import { formatCohortName } from "../../utils/userLabel";
@@ -15,6 +15,12 @@ import { formatCohortName } from "../../utils/userLabel";
 const pageSize = 20;
 const firstPages = { paid: 1, unpaid: 1, unmatched: 1 };
 const groupLabels = { paid: "납부자", unpaid: "미납자", unmatched: "명부 확인 필요" };
+const responseDuesColumns = [
+  {key: "paid", label: "납부자"},
+  {key: "unpaid", label: "미납자"},
+  {key: "unmatched", label: "확인 필요"},
+  {key: "total", label: "전체"},
+] as const;
 const workbookType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 type DuesGroup = keyof NoticePollDuesReport;
@@ -49,7 +55,10 @@ export default function AdminNoticePollDues({postId, question, userId, sessionGe
   const {width} = useWindowDimensions();
   const wide = width >= 720;
   const client = useQueryClient();
-  const [optionId, setOptionId] = useState<number>();
+  const [optionId, setOptionId] = useState<number | undefined>(() => question.kind === "text"
+    ? (question.options.find(option => option.label.trim() === "참석")
+      ?? question.options.find(option => option.label.trim().toLowerCase() === "yes"))?.id
+    : undefined);
   const [pages, setPages] = useState(firstPages);
   const [checking, setChecking] = useState<NoticePollDuesParticipant | null>(null);
   const [bulkReview, setBulkReview] = useState<NoticePollBulkRosterPreview | null>(null);
@@ -64,7 +73,7 @@ export default function AdminNoticePollDues({postId, question, userId, sessionGe
   }, []);
 
   const report = useQuery({
-    queryKey: ["notice-poll-dues", userId, postId, sessionGeneration, question.id, optionId, pages],
+    queryKey: ["notice-poll-dues", userId, postId, sessionGeneration, question.id, "detail", optionId, pages],
     queryFn: ({signal}) => adminPollDuesApi.report(postId, question.id, sessionGeneration, {
       option_id: optionId,
       paid_page: pages.paid,
@@ -77,14 +86,19 @@ export default function AdminNoticePollDues({postId, question, userId, sessionGe
     refetchInterval: checking || bulkReview ? false : 10_000,
   });
   const data = report.isError ? undefined : report.data?.data;
-  const unmatchedTotal = data?.unmatched.total ?? 0;
+  const summary = useQuery({
+    queryKey: ["notice-poll-dues", userId, postId, sessionGeneration, question.id, "response-summary"],
+    queryFn: ({signal}) => adminPollDuesApi.responseSummary(postId, question.id, sessionGeneration, signal),
+    retry: false,
+    gcTime: 0,
+    refetchInterval: checking || bulkReview ? false : 10_000,
+  });
   const bulkCandidates = useQuery({
     queryKey: ["notice-poll-dues", userId, postId, sessionGeneration, question.id, "bulk-roster-candidates", optionId],
     queryFn: ({signal}) => adminPollDuesApi.bulkCandidates(postId, question.id, sessionGeneration, optionId, signal),
-    enabled: unmatchedTotal > 0 && !checking && !bulkReview,
+    enabled: !!data && !checking && !bulkReview,
     retry: false,
     gcTime: 0,
-    refetchInterval: 10_000,
   });
 
   const download = async () => {
@@ -128,11 +142,11 @@ export default function AdminNoticePollDues({postId, question, userId, sessionGe
       }} />;
   }
 
+  const selectedOption = question.options.find(option => option.id === optionId);
+  const scopeLabel = selectedOption ? pollOptionLabel(selectedOption.label, question.kind) : "전체 응답";
   if (bulkReview) {
-    const selectedOption = question.options.find(option => option.id === optionId);
     return <PollBulkRosterReview postId={postId} questionId={question.id} userId={userId} sessionGeneration={sessionGeneration}
-      optionId={optionId} filterLabel={selectedOption ? pollOptionLabel(selectedOption.label, question.kind) : "전체 응답"}
-      preview={bulkReview} onBack={() => setBulkReview(null)} onSaved={count => {
+      optionId={optionId} filterLabel={scopeLabel} preview={bulkReview} onBack={() => setBulkReview(null)} onSaved={count => {
         setPages(firstPages);
         void client.resetQueries({queryKey: ["notice-poll-dues", userId]});
         setBulkReview(null);
@@ -144,55 +158,52 @@ export default function AdminNoticePollDues({postId, question, userId, sessionGe
         setActionError("일괄 연결 후보가 변경됐습니다. 최신 후보를 다시 확인해 주세요.");
       }} />;
   }
-
+  const candidatePreview = bulkCandidates.isError ? undefined : bulkCandidates.data?.data;
   const total = data ? data.paid.total + data.unpaid.total + data.unmatched.total : null;
-  const candidatePreview = unmatchedTotal > 0 && !bulkCandidates.isError ? bulkCandidates.data?.data : undefined;
-  const bulkActions = candidatePreview?.items.length ? (
-    <View style={styles.bulkActions}>
-      <Text style={styles.summary}>개별 확인 {Math.max(0, unmatchedTotal - candidatePreview.items.length)}명</Text>
-      <DuesAdminButton label={`일괄 연결 후보 ${candidatePreview.items.length}명`} icon="link-outline" onPress={() => {
-        if (exportingRef.current || !isCurrentAdmin(userId, sessionGeneration)) return;
-        setActionError("");
-        setActionNotice("");
-        setBulkReview(candidatePreview);
-      }} disabled={exporting} />
-    </View>
-  ) : unmatchedTotal > 0 && bulkCandidates.isError ? (
-    <View style={styles.bulkActions}>
-      <Text style={styles.summary}>일괄 연결 후보를 불러오지 못했습니다.</Text>
-      <DuesAdminButton label="후보 다시 불러오기" tone="outline" disabled={bulkCandidates.isFetching}
-        onPress={() => void bulkCandidates.refetch()} />
-    </View>
-  ) : null;
-  const renderGroup = (group: DuesGroup, groupData: NoticePollDuesPage, tools?: ReactNode) =>
+  const renderGroup = (group: DuesGroup, groupData: NoticePollDuesPage) =>
     <DuesList group={group} data={groupData} page={pages[group]} onVerify={participant => {
       setActionError("");
       setActionNotice("");
       setChecking(participant);
     }}
       onPageChange={page => setPages(current => ({ ...current, [group]: page }))} kind={question.kind}
-      sideBySide={wide && group !== "unmatched"} tools={tools} />;
+      sideBySide={wide && group !== "unmatched"} />;
   return <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
     <View style={styles.toolbar}>
       <View style={styles.toolbarText}>
         <Text accessibilityRole="header" style={styles.heading}>{question.title}</Text>
-        <Text style={styles.summary}>현재 등록된 원우회비 기준{total !== null ? ` · 응답자 ${total}명` : ""}</Text>
+        <Text style={styles.summary}>현재 등록된 원우회비 기준</Text>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="전체 응답"
+        accessibilityState={{selected: optionId === undefined, disabled: exporting}}
+        disabled={exporting} onPress={() => changeFilter()} style={[styles.chip, optionId === undefined && styles.chipSelected]}>
+        <Text style={[styles.actionLabel, optionId === undefined && styles.chipLabelSelected]}>전체 응답</Text>
+      </Pressable>
+    </View>
+    <AttendanceDuesSummary question={question} counts={summary.isError ? undefined : summary.data?.data} selectedOptionId={optionId}
+      disabled={exporting} onSelect={changeFilter} />
+    {summary.isError ? <View style={styles.feedback}>
+      <Text accessibilityRole="alert" style={styles.error}>응답별 인원수를 불러오지 못했습니다.</Text>
+      <DuesAdminButton label="인원수 다시 불러오기" tone="outline" disabled={summary.isFetching} onPress={() => void summary.refetch()} />
+    </View> : null}
+    <View style={styles.toolbar}>
+      <View style={styles.toolbarText}>
+        <Text accessibilityRole="header" style={styles.heading}>{scopeLabel} 명단{total === null ? "" : ` · ${total}명`}</Text>
+        <Text style={styles.summary}>이 명단을 납부자·미납자·명부 확인 필요 시트로 저장합니다.</Text>
       </View>
       <DuesAdminButton label={exporting ? "다운로드 중…" : "엑셀 다운로드"} icon="download-outline"
         disabled={exporting || !data} onPress={() => void download()} />
     </View>
-    <View style={styles.filters}>
-      {[{id: undefined, label: "전체 응답"}, ...question.options].map(option => {
-        const selected = option.id === optionId;
-        const label = option.id === undefined ? option.label : pollOptionLabel(option.label, question.kind);
-        return <Pressable key={option.id ?? "all"} accessibilityRole="button" accessibilityState={{selected, disabled: exporting}}
-          disabled={exporting} onPress={() => changeFilter(option.id)} style={[styles.chip, selected && styles.chipSelected]}>
-          <Text style={[styles.actionLabel, selected && styles.chipLabelSelected]}>{label}</Text>
-        </Pressable>;
-      })}
-    </View>
     {actionError ? <Text accessibilityRole="alert" style={styles.error}>{actionError}</Text> : null}
     {actionNotice ? <Text accessibilityLiveRegion="polite" style={styles.payment}>{actionNotice}</Text> : null}
+    {data && candidatePreview?.items.length ? <View style={styles.actions}>
+      <DuesAdminButton label={`일괄 연결 후보 ${candidatePreview.items.length}명`} tone="outline" disabled={exporting} onPress={() => {
+        if (exportingRef.current || !isCurrentAdmin(userId, sessionGeneration)) return;
+        setActionError("");
+        setActionNotice("");
+        setBulkReview(candidatePreview);
+      }} />
+    </View> : null}
     {report.isError ? <View style={styles.feedback}>
       <Text accessibilityRole="alert" style={styles.error}>
         {duesApiErrorMessage(report.error, "회비 현황을 불러오지 못했습니다.")}
@@ -203,12 +214,41 @@ export default function AdminNoticePollDues({postId, question, userId, sessionGe
         {renderGroup("paid", data.paid)}
         {renderGroup("unpaid", data.unpaid)}
       </View>
-      {renderGroup("unmatched", data.unmatched, bulkActions)}
+      {renderGroup("unmatched", data.unmatched)}
     </> : <ActivityIndicator accessibilityLabel="회비 현황 불러오는 중" color={colors.primary} style={styles.loader} />}
   </ScrollView>;
 }
 
-function DuesList({group, data, page, onPageChange, onVerify, kind, sideBySide, tools}: {
+function AttendanceDuesSummary({question, counts, selectedOptionId, disabled, onSelect}: {
+  question: NoticePollQuestion;
+  counts?: NoticePollDuesResponseSummary[];
+  selectedOptionId?: number;
+  disabled: boolean;
+  onSelect: (id: number) => void;
+}) {
+  return <View style={styles.list}>
+    <View style={[styles.summaryRow, styles.summaryHeader]}>
+      <Text style={[styles.summaryAnswer, styles.summaryColumnHeading]}>응답</Text>
+      {responseDuesColumns.map(column => <Text key={column.key} style={[styles.summaryColumn, styles.summaryColumnHeading]}>{column.label}</Text>)}
+    </View>
+    {question.options.map(option => {
+      const label = pollOptionLabel(option.label, question.kind);
+      const selected = option.id === selectedOptionId;
+      const entry = counts?.find(item => item.option_id === option.id);
+      const accessibleLabel = entry
+        ? [label, ...responseDuesColumns.map(({key, label: name}) => `${name} ${entry[key]}명`)].join(", ")
+        : label;
+      return <Pressable key={option.id} accessibilityRole="button" accessibilityLabel={accessibleLabel}
+        accessibilityState={{selected, disabled}} disabled={disabled} onPress={() => onSelect(option.id)}
+        style={[styles.summaryRow, styles.summaryOption, selected && styles.summaryOptionSelected]}>
+        <Text style={[styles.summaryAnswer, styles.actionLabel, selected && styles.chipLabelSelected]}>{label}</Text>
+        {responseDuesColumns.map(column => <Text key={column.key} style={styles.summaryColumn}>{entry?.[column.key] ?? "—"}</Text>)}
+      </Pressable>;
+    })}
+  </View>;
+}
+
+function DuesList({group, data, page, onPageChange, onVerify, kind, sideBySide}: {
   group: DuesGroup;
   data: NoticePollDuesPage;
   page: number;
@@ -216,7 +256,6 @@ function DuesList({group, data, page, onPageChange, onVerify, kind, sideBySide, 
   onVerify: (participant: NoticePollDuesParticipant) => void;
   kind: NoticePollQuestion["kind"];
   sideBySide: boolean;
-  tools?: ReactNode;
 }) {
   const label = groupLabels[group];
   const lastPage = Math.max(1, Math.ceil(data.total / pageSize));
@@ -225,12 +264,12 @@ function DuesList({group, data, page, onPageChange, onVerify, kind, sideBySide, 
       <Text accessibilityRole="header" style={styles.groupHeading}>{label}</Text>
       <Text style={styles.count}>{data.total}명</Text>
     </View>
-    {tools}
     {data.items.map(participant => {
       const name = formatCohortName(participant.cohort, participant.nickname);
-      const detail = [participant.major, ...participant.answers.map(answer => pollOptionLabel(answer, kind))].filter(Boolean).join(" · ");
+      const detail = [participant.major, ...participant.answers.map(answer => pollOptionLabel(answer, kind)),
+        participant.match_source === "automatic" ? "자동 대조" : null].filter(Boolean).join(" · ");
       const payment = paymentLabel(participant.payment_scope, participant.once_board_name);
-      const action = group === "unmatched" ? "명부 확인" : "명부 변경";
+      const action = participant.roster_member_id === null ? "명부 확인" : "명부 변경";
       return <View key={participant.user_id} style={styles.row}>
         <View style={styles.rowContent}>
           <Text style={styles.personName}>{name}</Text>
@@ -421,7 +460,7 @@ function PollRosterVerification({postId, questionId, userId, sessionGeneration, 
     </View> : null}
     {selection ? <View style={styles.confirmation}>
       <Text style={styles.personName}>
-        {selection === "unlink" ? `${name}의 명부 연결을 해제할까요?` : `${name} 계정을 명부의 ${selection.name}(${selection.student_number})과 연결할까요?`}
+        {selection === "unlink" ? `${name}의 확정 연결을 해제할까요? 해제 후에는 명부를 자동으로 대조합니다.` : `${name} 계정을 명부의 ${selection.name}(${selection.student_number})과 연결할까요?`}
       </Text>
       {saveError ? <Text accessibilityRole="alert" style={styles.error}>{saveError}</Text> : null}
       <View style={styles.actions}>
@@ -440,7 +479,6 @@ const styles = StyleSheet.create({
   toolbarText: {flexShrink: 1, gap: 3},
   heading: {color: colors.text, fontSize: 15, fontWeight: "700"},
   summary: {color: colors.muted, fontSize: 13, lineHeight: 19},
-  filters: {flexDirection: "row", flexWrap: "wrap", gap: 6},
   chip: {minHeight: 36, maxWidth: "100%", justifyContent: "center", paddingHorizontal: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 6},
   chipSelected: {borderColor: colors.primary, backgroundColor: colors.primary50},
   chipLabelSelected: {color: colors.primary, fontWeight: "600"},
@@ -449,7 +487,13 @@ const styles = StyleSheet.create({
   column: {flex: 1, minWidth: 0},
   list: {borderRadius: 8, borderWidth: 1, borderColor: colors.border, overflow: "hidden"},
   listHeader: {flexDirection: "row", alignItems: "center", gap: 8, padding: 12, backgroundColor: colors.surfaceAlt},
-  bulkActions: {flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 12},
+  summaryRow: {flexDirection: "row", alignItems: "center", paddingHorizontal: 10, gap: 4},
+  summaryHeader: {paddingVertical: 8, backgroundColor: colors.surfaceAlt},
+  summaryOption: {minHeight: 42, paddingVertical: 8, borderTopWidth: 1, borderColor: colors.border},
+  summaryOptionSelected: {backgroundColor: colors.primary50},
+  summaryAnswer: {flex: 1.45, minWidth: 0},
+  summaryColumn: {flex: 1, minWidth: 0, textAlign: "center", color: colors.text, fontSize: 13, fontVariant: ["tabular-nums"]},
+  summaryColumnHeading: {color: colors.muted, fontSize: 12, fontWeight: "600"},
   bulkReview: {flexShrink: 1, gap: 12, paddingTop: 12, paddingBottom: 20},
   reviewRows: {paddingVertical: 1},
   groupHeading: {color: colors.text, fontSize: 14, fontWeight: "700"},

@@ -115,6 +115,15 @@ sent as timezone-aware UTC and displayed/edited in Asia/Seoul time.
     returns `{linked_count}`. If the reviewed set changed, it returns
     `409 POLL_BULK_CANDIDATES_CHANGED` so the administrator can review it
     again. It does not change any payment record.
+  - `GET /response-summary` returns one row per saved option with
+    `option_id`, `paid`, `unpaid`, `unmatched`, and `total`. This uses
+    automatic matching and counts each respondent once per selected option.
+  - Report and export accept optional `auto_match=true`. The report uses
+    confirmed roster links first, then unambiguous current roster matches.
+    It returns `match_source` (`confirmed`, `automatic`, or null) in this
+    mode. `roster_member_id` represents the saved link for use in manual
+    confirmation. The XLSX keeps the same sheets and columns and follows
+    the selected match mode and response filter.
 - `POST /posts/{id}/poll/close?question_id=...` closes only that card; omitted ID
   retains the legacy close-all operation. A card already past its deadline keeps
   that deadline as its close time. Explicit administrator dependency and

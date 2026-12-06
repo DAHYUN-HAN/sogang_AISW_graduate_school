@@ -43,6 +43,11 @@ checks. The preview is private and includes student numbers for review.
 Only an explicit confirmation of a valid preview creates links. A stale
 preview cannot change identities or payment records.
 
+Per-option dues summaries and automatic matching use the same restricted
+administrator and parent-notice read checks. Automatic matching derives a
+report status from current records at read time. A link is saved through
+administrator confirmation.
+
 P0 attendance correction: only one choice per card, independent revoting until
 that card's administrator closure. First vote permanently freezes that card's
 structure, including after all voters delete their accounts; other cards remain

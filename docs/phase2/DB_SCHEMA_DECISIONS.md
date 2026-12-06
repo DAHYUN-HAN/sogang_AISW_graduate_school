@@ -165,6 +165,13 @@ Bulk confirmation uses the same link table. The review requires a unique
 match in both the account and roster data and a current payment record.
 Only rows in the confirmed candidate set are eligible for new links.
 
+The automatic poll report gives saved links precedence. For unlinked
+accounts it derives a unique name, numeric cohort, and major match from the
+current roster, with a spelling normalization for the two middle-dot
+representations of the same Data Science and AI major. An existing link to
+another account takes that roster identity out of automatic matching.
+The report and Excel derive payment status from the current payment record.
+
 ### `dues_payments`
 
 The current-term payment table is a sparse child of the permanent roster. No row means `UNPAID`.

@@ -51,6 +51,7 @@ import type {
   NoticePoll,
   NoticePollBulkRosterPreview,
   NoticePollDuesReport,
+  NoticePollDuesResponseSummary,
   NoticePollPayload,
   NoticePollParticipant,
   NoticePollRosterCandidate,
@@ -435,8 +436,12 @@ export const adminPollDuesApi = {
     unmatched_page: number;
     size: number;
   }, signal: AbortSignal) => (await api.get<ApiSuccess<NoticePollDuesReport>>(adminPollDuesPath(postId, questionId), {
-    params, signal, skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration,
+    params: {...params, auto_match: true}, signal, skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration,
   })).data,
+  responseSummary: async (postId: number, questionId: number, sessionGeneration: number, signal: AbortSignal) =>
+    (await api.get<ApiSuccess<NoticePollDuesResponseSummary[]>>(`${adminPollDuesPath(postId, questionId)}/response-summary`, {
+      signal, skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration,
+    })).data,
   bulkCandidates: async (postId: number, questionId: number, sessionGeneration: number, optionId: number | undefined, signal: AbortSignal) =>
     (await api.get<ApiSuccess<NoticePollBulkRosterPreview>>(`${adminPollDuesPath(postId, questionId)}/bulk-roster-candidates`, {
       params: {option_id: optionId}, signal, skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration,
@@ -457,7 +462,7 @@ export const adminPollDuesApi = {
       {skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration})).data,
   export: async (postId: number, questionId: number, sessionGeneration: number, optionId?: number) =>
     (await api.get<Blob>(`${adminPollDuesPath(postId, questionId)}/export`, {
-      params: {option_id: optionId}, responseType: "blob", skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration,
+      params: {option_id: optionId, auto_match: true}, responseType: "blob", skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration,
     })).data,
 };
 

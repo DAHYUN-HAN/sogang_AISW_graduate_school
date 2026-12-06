@@ -521,6 +521,12 @@ Definition of done:
   with a current payment record. An administrator reviews and confirms the
   suggestions together. Other respondents use individual roster verification.
 
+- 2026-12-06 WP6/WP8/WP9 attendance-poll dues overview: the administrator
+  participant view shows payment totals for every response option and opens
+  attendance details by default. It derives unambiguous account-to-roster
+  matches for the report and Excel, with manually confirmed links taking
+  precedence. Conflicting identities remain available for individual review.
+
 - 2026-10-08 WP6/WP8/WP9 P0 poll visual alignment: user requested closer
   KakaoTalk styling. Compact flat option rows, 2px result bars, subdued
   horizontal buttons and plain participant rows with circular cohort badges;

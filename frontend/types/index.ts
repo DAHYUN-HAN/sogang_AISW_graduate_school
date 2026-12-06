@@ -249,10 +249,18 @@ export type NoticePollDuesParticipant = {
   payment_scope: "ALL" | "ONCE" | "UNPAID" | null;
   once_board_name: string | null;
   roster_member_id: number | null;
+  match_source?: "confirmed" | "automatic" | null;
 };
 
 export type NoticePollDuesPage = { items: NoticePollDuesParticipant[]; total: number };
 export type NoticePollDuesReport = Record<"paid" | "unpaid" | "unmatched", NoticePollDuesPage>;
+export type NoticePollDuesResponseSummary = {
+  option_id: number;
+  paid: number;
+  unpaid: number;
+  unmatched: number;
+  total: number;
+};
 export type NoticePollRosterCandidate = {
   id: number;
   name: string;

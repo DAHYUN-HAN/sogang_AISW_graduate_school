@@ -8,6 +8,7 @@ from app.poll_dues import (
     build_workbook,
     confirm_bulk_roster_links,
     dues_report,
+    dues_response_summary,
     lock_voter_account,
     report_option,
     report_question,
@@ -30,6 +31,7 @@ def list_dues(
     question_id: int,
     response: Response,
     option_id: int | None = Query(None, ge=1),
+    auto_match: bool = False,
     paid_page: int = Query(1, ge=1, le=2_147_483_647),
     unpaid_page: int = Query(1, ge=1, le=2_147_483_647),
     unmatched_page: int = Query(1, ge=1, le=2_147_483_647),
@@ -40,10 +42,24 @@ def list_dues(
     _, question = report_question(db, post_id, question_id, admin)
     option = report_option(db, question, option_id)
     report = dues_report(
-        db, question, option, pages={"paid": paid_page, "unpaid": unpaid_page, "unmatched": unmatched_page}, size=size,
+        db, question, option, pages={"paid": paid_page, "unpaid": unpaid_page, "unmatched": unmatched_page},
+        size=size, auto_match=auto_match,
     )
     response.headers["Cache-Control"] = PRIVATE_CACHE_CONTROL
     return success_response(report)
+
+
+@router.get("/response-summary")
+def list_dues_response_summary(
+    post_id: int,
+    question_id: int,
+    response: Response,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    _, question = report_question(db, post_id, question_id, admin)
+    response.headers["Cache-Control"] = PRIVATE_CACHE_CONTROL
+    return success_response(dues_response_summary(db, question))
 
 
 @router.get("/bulk-roster-candidates")
@@ -120,12 +136,13 @@ def export_dues(
     post_id: int,
     question_id: int,
     option_id: int | None = Query(None, ge=1),
+    auto_match: bool = False,
     db: Session = Depends(get_db),
     admin: User = Depends(require_admin),
 ):
     post, question = report_question(db, post_id, question_id, admin)
     option = report_option(db, question, option_id)
-    report = dues_report(db, question, option)
+    report = dues_report(db, question, option, auto_match=auto_match)
     content = build_workbook(report, title=post.title, question=question.title, option=option.label if option else "전체")
     return Response(
         content,

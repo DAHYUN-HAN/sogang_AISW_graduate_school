@@ -80,6 +80,41 @@ test("poll dues bulk confirmation cannot use a replacement administrator login",
   assert.deepEqual(view.calls, []);
 });
 
+test("poll dues summary and filtered Excel share automatic matching mode", async () => {
+  const view = harness(async (config, {success}) => {
+    assert.equal(config.skipAppErrorOverlay, true);
+    switch (config.url) {
+      case "/posts/40/poll/questions/6/dues":
+      case "/posts/40/poll/questions/6/dues/export":
+        assert.equal(config.params.option_id, 12);
+        assert.equal(config.params.auto_match, true);
+        break;
+      default:
+        assert.equal(config.url, "/posts/40/poll/questions/6/dues/response-summary");
+        break;
+    }
+    return success(config);
+  });
+  const generation = view.store.getState().sessionGeneration;
+  const signal = new AbortController().signal;
+  await view.adminPollDuesApi.report(40, 6, generation, {
+    option_id: 12, paid_page: 1, unpaid_page: 1, unmatched_page: 1, size: 20,
+  }, signal);
+  await view.adminPollDuesApi.responseSummary(40, 6, generation, signal);
+  await view.adminPollDuesApi.export(40, 6, generation, 12);
+  assert.equal(view.calls.length, 3);
+  assert.ok(view.calls.every(call => call.authorization === "Bearer access-A"));
+});
+
+test("poll dues response summary cannot use a replacement administrator login", async () => {
+  const view = harness(async (config, {success}) => success(config));
+  const generation = view.store.getState().sessionGeneration;
+  const pending = view.adminPollDuesApi.responseSummary(40, 6, generation, new AbortController().signal);
+  view.login(2);
+  await assert.rejects(pending, /Session changed before the API request/);
+  assert.deepEqual(view.calls, []);
+});
+
 test("an old tab cannot regain private poll access when a late refresh follows cross-tab logout", () => {
   const view = harness(async (config, {success}) => success(config));
   const current = view.localStorage.getItem("aisw-auth-session");

@@ -12,7 +12,7 @@ from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.utils import get_column_letter
-from sqlalchemy import and_, case, false, func, or_, select, text
+from sqlalchemy import Integer, and_, case, column, false, func, or_, select, text, values
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
@@ -92,15 +92,14 @@ def respondent(db: Session, question: PollQuestion, user_id: int) -> User:
     return user
 
 
-def dues_report(
+def _dues_voters(
     db: Session,
     question: PollQuestion,
+    responses,
     option: PollOption | None,
     *,
-    pages: dict[str, int] | None = None,
-    size: int = 20,
-) -> dict:
-    responses = _question_responses(question.id).cte("question_responses")
+    auto_match: bool,
+):
     response_ids = select(responses.c.ballot_id)
     if option is not None:
         response_ids = response_ids.where(responses.c.id == option.id)
@@ -113,21 +112,86 @@ def dues_report(
             User.cohort,
             User.major,
             PollRosterLink.roster_member_id,
+        )
+        .join(User, User.id == PollBallot.user_id)
+        .outerjoin(PollRosterLink, PollRosterLink.user_id == User.id)
+    )
+    effective_roster_id = PollRosterLink.roster_member_id
+    if auto_match:
+        pairs = [
+            (account.id, member.id)
+            for account, member in _unique_roster_matches(db, question, option, normalize_legacy_labels=True)
+        ]
+        if pairs:
+            matched = values(
+                column("user_id", Integer), column("roster_member_id", Integer)
+            ).data(pairs).cte("automatic_roster_matches")
+            member = StudentRosterMember.__table__.alias("automatic_roster_member")
+            claim = PollRosterLink.__table__.alias("automatic_roster_claim")
+            voters = (
+                voters.outerjoin(matched, matched.c.user_id == User.id)
+                .outerjoin(member, member.c.id == matched.c.roster_member_id)
+                .outerjoin(claim, claim.c.roster_member_id == member.c.id)
+            )
+            # Recheck claims and existence in the payment query in case they changed during matching.
+            effective_roster_id = func.coalesce(
+                PollRosterLink.roster_member_id, case((claim.c.user_id.is_(None), member.c.id))
+            )
+
+    return (
+        voters.add_columns(
+            effective_roster_id.label("effective_roster_id"),
             DuesPayment.scope,
             Board.name.label("once_board_name"),
             case(
-                (PollRosterLink.user_id.is_(None), "unmatched"),
+                (effective_roster_id.is_(None), "unmatched"),
                 (DuesPayment.id.is_(None), "unpaid"),
                 else_="paid",
             ).label("group_key"),
         )
-        .join(User, User.id == PollBallot.user_id)
-        .outerjoin(PollRosterLink, PollRosterLink.user_id == User.id)
-        .outerjoin(DuesPayment, DuesPayment.roster_member_id == PollRosterLink.roster_member_id)
+        .outerjoin(DuesPayment, DuesPayment.roster_member_id == effective_roster_id)
         .outerjoin(Board, Board.id == DuesPayment.once_board_id)
         .where(PollBallot.poll_id == question.poll_id, PollBallot.id.in_(response_ids))
         .cte("voters")
     )
+
+
+def dues_response_summary(db: Session, question: PollQuestion) -> list[dict]:
+    responses = _question_responses(question.id).cte("question_responses")
+    voters = _dues_voters(db, question, responses, None, auto_match=True)
+    query = (
+        select(
+            PollOption.id.label("option_id"),
+            *(
+                func.count(func.distinct(voters.c.user_id)).filter(voters.c.group_key == group).label(group)
+                for group in GROUP_LABELS
+            ),
+        )
+        .outerjoin(responses, responses.c.id == PollOption.id)
+        .outerjoin(voters, voters.c.ballot_id == responses.c.ballot_id)
+        .where(PollOption.question_id == question.id)
+        .group_by(PollOption.id, PollOption.sort_order)
+        .order_by(PollOption.sort_order, PollOption.id)
+    )
+    report = []
+    for row in db.execute(query).mappings():
+        counts = dict(row)
+        counts["total"] = sum(counts[group] for group in GROUP_LABELS)
+        report.append(counts)
+    return report
+
+
+def dues_report(
+    db: Session,
+    question: PollQuestion,
+    option: PollOption | None,
+    *,
+    pages: dict[str, int] | None = None,
+    size: int = 20,
+    auto_match: bool = False,
+) -> dict:
+    responses = _question_responses(question.id).cte("question_responses")
+    voters = _dues_voters(db, question, responses, option, auto_match=auto_match)
     ranked = select(
         voters,
         func.count().over(partition_by=voters.c.group_key).label("total"),
@@ -158,7 +222,7 @@ def dues_report(
         if row.group_key in bounds and row.position < bounds[row.group_key][0]:
             continue
         if row.ballot_id not in items_by_ballot:
-            scope = row.scope or ("UNPAID" if row.roster_member_id is not None else None)
+            scope = row.scope or ("UNPAID" if row.effective_roster_id is not None else None)
             item = {
                 "user_id": row.user_id,
                 "nickname": row.nickname,
@@ -169,6 +233,12 @@ def dues_report(
                 "once_board_name": row.once_board_name,
                 "roster_member_id": row.roster_member_id,
             }
+            if auto_match:
+                item["match_source"] = (
+                    "confirmed" if row.roster_member_id is not None
+                    else "automatic" if row.effective_roster_id is not None
+                    else None
+                )
             items_by_ballot[row.ballot_id] = item
             group["items"].append(item)
         items_by_ballot[row.ballot_id]["answers"].append(row.label)
@@ -281,15 +351,23 @@ class BulkRosterCandidate:
         }
 
 
-def _identity_key(name: str, cohort: str, major: str | None) -> tuple[str, int, str] | None:
+def _identity_key(
+    name: str, cohort: str, major: str | None, *, normalize_legacy_labels: bool,
+) -> tuple[str, int, str] | None:
     name_key = "".join(name.lower().split())
     major_key = "".join((major or "").lower().split())
+    if normalize_legacy_labels:
+        cohort = cohort.strip().removesuffix("기").rstrip()
+        if major_key == "데이터사이언스ㆍ인공지능":
+            major_key = "데이터사이언스·인공지능"
     if name_key and major_key and re.fullmatch(r"\d{1,3}", cohort):
         return name_key, int(cohort), major_key
     return None
 
 
-def _bulk_candidates(db: Session, question: PollQuestion, option: PollOption | None) -> list[BulkRosterCandidate]:
+def _unique_roster_matches(
+    db: Session, question: PollQuestion, option: PollOption | None, *, normalize_legacy_labels: bool = False,
+):
     responses = _question_responses(question.id).with_only_columns(PollSelection.ballot_id)
     if option is not None:
         responses = responses.where(PollOption.id == option.id)
@@ -304,14 +382,17 @@ def _bulk_candidates(db: Session, question: PollQuestion, option: PollOption | N
     account_counts = Counter()
     unlinked_voters = []
     for account in db.execute(accounts):
-        key = _identity_key(account.nickname, (account.cohort or "").strip(" "), account.major)
+        key = _identity_key(
+            account.nickname, (account.cohort or "").strip(" "), account.major,
+            normalize_legacy_labels=normalize_legacy_labels,
+        )
         if key is None:
             continue
         account_counts[key] += 1
         if account.voted and not account.linked:
             unlinked_voters.append((key, account))
     if not unlinked_voters:
-        return []
+        return
 
     roster = select(
         StudentRosterMember.id, StudentRosterMember.name, StudentRosterMember.major, StudentRosterMember.student_number,
@@ -324,17 +405,22 @@ def _bulk_candidates(db: Session, question: PollQuestion, option: PollOption | N
     for row in db.execute(roster):
         if not STUDENT_NUMBER_PATTERN.fullmatch(row.student_number):
             continue
-        key = _identity_key(row.name, row.student_number[1:3], row.major)
+        key = _identity_key(
+            row.name, row.student_number[1:3], row.major, normalize_legacy_labels=normalize_legacy_labels,
+        )
         if key is not None:
             # Count every roster record, even one without a current payment.
             unique_roster[key] = row if key not in unique_roster else None
 
-    candidates = []
     for key, account in unlinked_voters:
         row = unique_roster.get(key)
-        if account_counts[key] != 1 or row is None or row.linked or row.scope not in {"ALL", "ONCE"}:
-            continue
-        candidates.append(BulkRosterCandidate(
+        if account_counts[key] == 1 and row is not None and not row.linked:
+            yield account, row
+
+
+def _bulk_candidates(db: Session, question: PollQuestion, option: PollOption | None) -> list[BulkRosterCandidate]:
+    return [
+        BulkRosterCandidate(
             user_id=account.id,
             nickname=account.nickname,
             cohort=account.cohort,
@@ -344,8 +430,10 @@ def _bulk_candidates(db: Session, question: PollQuestion, option: PollOption | N
             payment_scope=row.scope,
             once_board_id=row.once_board_id,
             once_board_name=row.once_board_name,
-        ))
-    return candidates
+        )
+        for account, row in _unique_roster_matches(db, question, option)
+        if row.scope in {"ALL", "ONCE"}
+    ]
 
 
 def _bulk_snapshot(question: PollQuestion, option: PollOption | None, candidates: list[BulkRosterCandidate]) -> str:
