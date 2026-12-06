@@ -65,7 +65,8 @@ function harness(pollQuestion: NoticePollQuestion = question, bulkCandidateCount
         reportFilters.push(option_id);
         const data: NoticePollDuesReport = {
           paid: {total: 1, items: [{user_id: 1, nickname: option_id === 10 ? "참석자A" : "다른응답자A", cohort: null,
-            major: null, answers: [], payment_scope: "ALL", once_board_name: null, roster_member_id: null, match_source: "automatic"}]},
+            major: "소프트웨어공학", answers: [option_id === 10 ? "참석" : "미참석"],
+            payment_scope: "ALL", once_board_name: null, roster_member_id: null, match_source: "automatic"}]},
           unpaid: {total: 0, items: []},
           unmatched: withUnmatched ? {total: 1, items: [{user_id: 2, nickname: "확인대상A", cohort: null,
             major: null, answers: [], payment_scope: null, once_board_name: null, roster_member_id: null, match_source: null}]}
@@ -130,6 +131,8 @@ test("관리자 회비 보고서는 두 응답의 회비 현황을 함께 보여
 test("회비 상태가 분류된 응답자는 명부 변경을 표시하고 빈 확인 목록을 숨긴다", () => {
   const nodes = harness().render();
   buttonWithLabel(nodes, /^참석자A 명부 변경$/);
+  assert.ok(nodes.some(({props}) => props.children === "소프트웨어공학 · 참석"));
+  assert.ok(nodes.some(({props}) => props.children === "전체 납부"));
   assert.ok(!nodes.some(({props}) => props.accessibilityRole === "header" && props.children === "명부 확인 필요"));
 });
 

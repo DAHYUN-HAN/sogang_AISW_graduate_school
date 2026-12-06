@@ -266,8 +266,8 @@ function DuesList({group, data, page, onPageChange, onVerify, kind, sideBySide}:
     </View>
     {data.items.map(participant => {
       const name = formatCohortName(participant.cohort, participant.nickname);
-      const detail = [participant.major, ...participant.answers.map(answer => pollOptionLabel(answer, kind)),
-        participant.match_source === "automatic" ? "자동 대조" : null].filter(Boolean).join(" · ");
+      const detail = [participant.major, ...participant.answers.map(answer => pollOptionLabel(answer, kind))]
+        .filter(Boolean).join(" · ");
       const payment = paymentLabel(participant.payment_scope, participant.once_board_name);
       const action = group === "unmatched" ? "명부 확인" : "명부 변경";
       return <View key={participant.user_id} style={styles.row}>

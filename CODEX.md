@@ -535,6 +535,7 @@ Definition of done:
   Conflicting and ambiguous identities are listed for individual review.
   Report and Excel requests from older admin tabs also apply automatic
   matching when the client omits the matching option.
+  The participant list displays the payment status without a matching-method label.
 
 - 2026-10-08 WP6/WP8/WP9 P0 poll visual alignment: user requested closer
   KakaoTalk styling. Compact flat option rows, 2px result bars, subdued
