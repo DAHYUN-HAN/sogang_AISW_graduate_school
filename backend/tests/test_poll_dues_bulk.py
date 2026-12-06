@@ -81,7 +81,9 @@ def test_bulk_preview_is_admin_only_and_explicit_confirmation_links_only_current
         audits = db.scalars(select(OperationalAuditLog).where(OperationalAuditLog.action == "poll.roster_link.update")).all()
         assert {audit.target_id for audit in audits} == {1, 2}
 
-    report = api.client.get(dues_path(post_id, question["id"]), headers=admin).json()["data"]
+    report = api.client.get(
+        dues_path(post_id, question["id"]), headers=admin, params={"auto_match": False},
+    ).json()["data"]
     assert report["paid"]["total"] == 2
     assert report["unpaid"]["total"] == 0
     assert report["unmatched"]["total"] == 1

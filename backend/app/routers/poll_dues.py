@@ -31,7 +31,7 @@ def list_dues(
     question_id: int,
     response: Response,
     option_id: int | None = Query(None, ge=1),
-    auto_match: bool = False,
+    auto_match: bool = True,
     paid_page: int = Query(1, ge=1, le=2_147_483_647),
     unpaid_page: int = Query(1, ge=1, le=2_147_483_647),
     unmatched_page: int = Query(1, ge=1, le=2_147_483_647),
@@ -136,7 +136,7 @@ def export_dues(
     post_id: int,
     question_id: int,
     option_id: int | None = Query(None, ge=1),
-    auto_match: bool = False,
+    auto_match: bool = True,
     db: Session = Depends(get_db),
     admin: User = Depends(require_admin),
 ):

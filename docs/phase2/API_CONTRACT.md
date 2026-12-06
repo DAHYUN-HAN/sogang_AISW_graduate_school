@@ -118,8 +118,10 @@ sent as timezone-aware UTC and displayed/edited in Asia/Seoul time.
   - `GET /response-summary` returns one row per saved option with
     `option_id`, `paid`, `unpaid`, `unmatched`, and `total`. This uses
     automatic matching and counts each respondent once per selected option.
-  - Report and export accept optional `auto_match=true`. The report uses
-    confirmed roster links first. If the respondent's school email supplies
+  - Report and export apply automatic matching by default, including when
+    older clients omit `auto_match`. Clients can request only saved roster
+    links with `auto_match=false`. The report uses confirmed roster links
+    first. If the respondent's school email supplies
     a full academic number, the normalized name and number must identify a
     unique account-to-roster match. For accounts without a usable number in
     the school email, this mode also resolves a unique match on normalized

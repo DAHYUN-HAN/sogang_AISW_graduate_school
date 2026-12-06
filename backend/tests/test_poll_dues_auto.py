@@ -40,10 +40,10 @@ def test_automatic_report_matches_full_school_email_number_and_legacy_profiles(a
     path = dues_path(post_id, question["id"])
     headers = api.headers["admin"]
 
-    ordinary = api.client.get(path, headers=headers).json()["data"]
-    assert ordinary["unmatched"]["total"] == 3
-    assert "match_source" not in ordinary["unmatched"]["items"][0]
-    response = api.client.get(path, headers=headers, params={"auto_match": True})
+    saved_only = api.client.get(path, headers=headers, params={"auto_match": False}).json()["data"]
+    assert saved_only["unmatched"]["total"] == 3
+    assert "match_source" not in saved_only["unmatched"]["items"][0]
+    response = api.client.get(path, headers=headers)
     assert response.status_code == 200, response.text
     assert "no-store" in response.headers["cache-control"]
     dues = response.json()["data"]
@@ -87,7 +87,7 @@ def test_response_summary_and_workbook_match_automatic_dues_filter(api):
     assert selected.json()["data"]["paid"]["items"][0]["answers"] == ["NO"]
     assert selected.json()["data"]["paid"]["total"] == 1
     for option, paid_names, unpaid_names in ((yes, ["Owner"], ["Admin"]), (no, ["Other"], [])):
-        excel = api.client.get(f"{path}/export", headers=headers, params={"auto_match": True, "option_id": option["id"]})
+        excel = api.client.get(f"{path}/export", headers=headers, params={"option_id": option["id"]})
         assert excel.status_code == 200, excel.text
         workbook = load_workbook(BytesIO(excel.content))
         assert workbook.sheetnames == ["납부자", "미납자", "명부 확인 필요"]
@@ -96,6 +96,12 @@ def test_response_summary_and_workbook_match_automatic_dues_filter(api):
         assert workbook["명부 확인 필요"].max_row == 6
         assert "A74001" not in str(list(workbook["납부자"].values))
         assert workbook["납부자"]["E7"].value == "전체 납부"
+
+    saved_only_excel = api.client.get(f"{path}/export", headers=headers, params={"auto_match": False})
+    assert saved_only_excel.status_code == 200, saved_only_excel.text
+    saved_only_workbook = load_workbook(BytesIO(saved_only_excel.content))
+    assert saved_only_workbook["납부자"].max_row == 6
+    assert saved_only_workbook["명부 확인 필요"].max_row == 9
 
 
 @pytest.mark.parametrize(("occupied_number", "confirmed_group", "unmatched_nickname"), [
