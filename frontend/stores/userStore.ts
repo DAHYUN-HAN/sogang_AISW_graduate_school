@@ -22,6 +22,7 @@ type UserState = StoredSession & {
 
 const STORAGE_KEY = "aisw-auth-session";
 const EMPTY_SESSION: StoredSession = { accessToken: null, refreshToken: null, user: null };
+let invalidatedWebSessionGeneration: number | undefined;
 
 function parseSession(raw: string | null): StoredSession {
   if (!raw) return EMPTY_SESSION;
@@ -40,6 +41,15 @@ function parseSession(raw: string | null): StoredSession {
 function readWebSession() {
   if (Platform.OS !== "web" || typeof localStorage === "undefined") return EMPTY_SESSION;
   return parseSession(localStorage.getItem(STORAGE_KEY));
+}
+
+export function matchesWebSessionPrincipal(userId: number, role: AuthUser["role"]): boolean {
+  return invalidatedWebSessionGeneration !== useUserStore.getState().sessionGeneration
+    && containsPrincipal(readWebSession(), userId, role);
+}
+
+function containsPrincipal(session: StoredSession, userId: number, role: AuthUser["role"]): boolean {
+  return Boolean(session.accessToken && session.refreshToken && session.user?.id === userId && session.user.role === role);
 }
 
 async function readStoredSession() {
@@ -106,3 +116,14 @@ export const useUserStore = create<UserState>((set, get) => ({
     set({ ...EMPTY_SESSION, sessionGeneration: get().sessionGeneration + 1, userId: null, isAuthenticated: false, hasHydrated: true });
   },
 }));
+
+if (Platform.OS === "web" && typeof window !== "undefined") {
+  window.addEventListener("storage", event => {
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    const { user, isAuthenticated, sessionGeneration } = useUserStore.getState();
+    if (isAuthenticated && user && !containsPrincipal(parseSession(event.newValue), user.id, user.role)) {
+      // Keep sensitive panels closed for this tab's login even if an older refresh writes back afterward.
+      invalidatedWebSessionGeneration = sessionGeneration;
+    }
+  });
+}

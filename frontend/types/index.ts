@@ -240,6 +240,26 @@ export type NoticePollParticipant = {
   answers: {question_id: number; question_title: string; option_id: number; label: string}[];
 };
 
+export type NoticePollDuesParticipant = {
+  user_id: number;
+  nickname: string;
+  cohort: string | null;
+  major: string | null;
+  answers: string[];
+  payment_scope: "ALL" | "ONCE" | "UNPAID" | null;
+  once_board_name: string | null;
+  roster_member_id: number | null;
+};
+
+export type NoticePollDuesPage = { items: NoticePollDuesParticipant[]; total: number };
+export type NoticePollDuesReport = Record<"paid" | "unpaid" | "unmatched", NoticePollDuesPage>;
+export type NoticePollRosterCandidate = {
+  id: number;
+  name: string;
+  major: string | null;
+  student_number: string;
+};
+
 export type SuggestionDetail = {
   category?: string;
   status: "received" | "answered";

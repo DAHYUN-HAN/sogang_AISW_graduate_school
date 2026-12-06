@@ -3,12 +3,13 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText as Text } from "./AppTypography";
+import AdminNoticePollDues from "./admin/AdminNoticePollDues";
 import MediaImage from "./MediaImage";
 import PersonListCard from "./PersonListCard";
 import { VoterAvatarIcon } from "./icons";
 import NetworkErrorState, { LoadErrorState, useLoadErrorOverlay } from "./NetworkErrorState";
 import { pollApi } from "../services/api";
-import { useUserStore } from "../stores/userStore";
+import { matchesWebSessionPrincipal, useUserStore } from "../stores/userStore";
 import type { NoticePoll, NoticePollQuestion } from "../types";
 import { pollCacheKey, pollOptionLabel, validPollAnswers } from "../utils/noticePoll";
 import { pollQuestionAcceptsVote } from "../utils/noticePollUsability";
@@ -16,9 +17,12 @@ import { formatMonthDayTime, parseApiDate } from "../utils/dateFormat";
 import { formatCohortName } from "../utils/userLabel";
 import { isNetworkError } from "../utils/networkError";
 import { BUTTON_TEXT } from "../utils/buttonText";
+import { isAdminUser } from "../utils/permissions";
 
 // 투표를 처음 불러오지 못하면 앱 전체 LoadError로 덮고, 투표 저장 실패는 onSaveError로 화면이 토스트를 띄운다.
-export default function NoticePollCard({postId, onSaveError}: {postId: number; poll?: NoticePoll; onSaveError: () => void}) {
+export default function NoticePollCard({postId, adminWorkspace = false, onSaveError}: {
+  postId: number; poll?: NoticePoll; adminWorkspace?: boolean; onSaveError: () => void;
+}) {
   const userId = useUserStore(state => state.userId);
   const client = useQueryClient();
   const query = useQuery({queryKey: pollCacheKey(userId, postId), queryFn: () => pollApi.get(postId),
@@ -29,19 +33,21 @@ export default function NoticePollCard({postId, onSaveError}: {postId: number; p
   return <View style={styles.cards}>{poll.questions.map(question =>
     <QuestionCard key={`${userId}:${postId}:${JSON.stringify([question.id, question.title, question.kind, question.allow_multiple,
       question.options.map(o => [o.id, o.label, o.media_id]), question.is_closed ?? poll.is_closed])}`}
-      poll={poll} question={question} postId={postId} userId={userId} onSaveError={onSaveError}
+      poll={poll} question={question} postId={postId} userId={userId} adminWorkspace={adminWorkspace} onSaveError={onSaveError}
       refresh={async () => {await query.refetch();}} onSaved={async next => {
         await client.cancelQueries({queryKey: pollCacheKey(userId, postId), exact: true});
         client.setQueryData(pollCacheKey(userId, postId), {status: "success", data: next});
         await Promise.all([
           client.invalidateQueries({queryKey: pollCacheKey(userId, postId), exact: true}),
           client.invalidateQueries({queryKey: ["notice-poll-participants", userId, postId]}),
+          client.invalidateQueries({queryKey: ["notice-poll-dues", userId, postId]}),
           client.invalidateQueries({queryKey: ["post", postId]}),
         ]);
       }} />)}</View>;
 }
 
-function QuestionCard({postId, userId, poll, question, onSaved, onSaveError, refresh}: {postId: number; userId: number | null; poll: NoticePoll;
+function QuestionCard({postId, userId, poll, question, adminWorkspace, onSaved, onSaveError, refresh}: {postId: number; userId: number | null; poll: NoticePoll;
+  adminWorkspace: boolean;
   question: NoticePollQuestion; onSaved: (poll: NoticePoll) => Promise<void>; onSaveError: () => void; refresh: () => Promise<void>}) {
   const endsAt = question.ends_at ? parseApiDate(question.ends_at)?.getTime() ?? null : null;
   const [now, setNow] = useState(() => Date.now());
@@ -148,37 +154,53 @@ function QuestionCard({postId, userId, poll, question, onSaved, onSaveError, ref
         <Text style={styles.peopleLabel}>참여자 보기 ›</Text>
       </Pressable>
     </View>
-    {people ? <Participants key={`${userId}:${postId}:${question.id}`} postId={postId} userId={userId}
+    {people ? <Participants key={`${userId}:${postId}:${question.id}`} postId={postId} userId={userId} adminWorkspace={adminWorkspace}
       question={question} onClose={() => setPeople(false)} /> : null}
   </View>;
 }
 
-function Participants({postId, userId, question, onClose}: {postId: number; userId: number | null;
-  question: NoticePollQuestion; onClose: () => void}) {
+function Participants({postId, userId, question, adminWorkspace, onClose}: {postId: number; userId: number | null;
+  question: NoticePollQuestion; adminWorkspace: boolean; onClose: () => void}) {
   const [optionId, setOptionId] = useState(question.options[0]?.id);
+  const adminSessionGeneration = useUserStore(state =>
+    adminWorkspace && Platform.OS === "web" && state.isAuthenticated && isAdminUser(state.user)
+      ? state.sessionGeneration : null,
+  );
+  const showDues = adminSessionGeneration !== null && userId !== null && matchesWebSessionPrincipal(userId, "admin");
+  useEffect(() => {
+    if (!showDues || userId === null || typeof window === "undefined") return;
+    const closeAfterSessionChange = () => {
+      if (!matchesWebSessionPrincipal(userId, "admin")) onClose();
+    };
+    window.addEventListener("storage", closeAfterSessionChange);
+    return () => window.removeEventListener("storage", closeAfterSessionChange);
+  }, [showDues, userId, onClose]);
   const {height, width} = useWindowDimensions();
   const insets = useSafeAreaInsets();
   // Draw under Android's system bars so the sheet reaches the screen edge like the design.
   return <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType="slide" onRequestClose={onClose}>
     <View style={styles.backdrop}>
       <Pressable accessibilityRole="button" accessibilityLabel="참여자 창 닫기" onPress={onClose} style={StyleSheet.absoluteFillObject} />
-      <View style={[styles.sheet, {maxWidth: Platform.OS === "web" && width > 430 ? 405 : 420,
+      <View style={[styles.sheet, {maxWidth: showDues ? 860 : Platform.OS === "web" && width > 430 ? 405 : 420,
         maxHeight: Math.min(height * .85, height - insets.top - 12), paddingBottom: Math.max(insets.bottom - LIST_BOTTOM_PADDING, 0)}]}
         accessibilityViewIsModal>
         <Pressable accessibilityRole="button" accessibilityLabel="참여자 닫기" onPress={onClose} style={styles.handleButton}>
           <View style={styles.handle} />
         </Pressable>
         <Text style={styles.sheetTitle}>참여자</Text>
-        <View accessibilityRole="tablist" style={styles.tabs}>{question.options.map(option =>
-          <Pressable key={option.id} accessibilityRole="tab" accessibilityLabel={`${pollOptionLabel(option.label, question.kind)} ${option.vote_count}명`}
-            accessibilityState={{selected: optionId === option.id}} aria-selected={optionId === option.id}
-            onPress={() => setOptionId(option.id)} style={styles.tab}>
-            <Text style={[styles.tabLabel, optionId === option.id && styles.activeTabLabel]}>
-              {pollOptionLabel(option.label, question.kind)} {option.vote_count}
-            </Text>
-            <View style={[styles.tabLine, optionId === option.id && styles.activeTabLine]} />
-          </Pressable>)}</View>
-        <PeopleList key={optionId} postId={postId} userId={userId} question={question} optionId={optionId} />
+        {showDues ? <AdminNoticePollDues key={adminSessionGeneration} postId={postId} question={question} userId={userId}
+          sessionGeneration={adminSessionGeneration} /> : <>
+          <View accessibilityRole="tablist" style={styles.tabs}>{question.options.map(option =>
+            <Pressable key={option.id} accessibilityRole="tab" accessibilityLabel={`${pollOptionLabel(option.label, question.kind)} ${option.vote_count}명`}
+              accessibilityState={{selected: optionId === option.id}} aria-selected={optionId === option.id}
+              onPress={() => setOptionId(option.id)} style={styles.tab}>
+              <Text style={[styles.tabLabel, optionId === option.id && styles.activeTabLabel]}>
+                {pollOptionLabel(option.label, question.kind)} {option.vote_count}
+              </Text>
+              <View style={[styles.tabLine, optionId === option.id && styles.activeTabLine]} />
+            </Pressable>)}</View>
+          <PeopleList key={optionId} postId={postId} userId={userId} question={question} optionId={optionId} />
+        </>}
       </View>
     </View>
   </Modal>;

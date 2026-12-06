@@ -149,6 +149,18 @@ The permanent student roster is intentionally independent from `users`; it recor
 
 The headerless roster XLSX is an identity upsert keyed by student number: existing rows overwrite name/major, new rows are inserted, omitted rows are retained, and no payment row is created or changed.
 
+### `poll_roster_links`
+
+An administrator can explicitly link a poll respondent's account to one student
+roster row. `user_id` is the primary key and references `users.id`.
+`roster_member_id` is unique and references `student_roster.id`. Both
+references cascade on deletion. The stored link applies across poll cards and
+survives roster and payment imports. Migration `0041_poll_roster_links` creates
+an empty link table. Name searches suggest candidates for administrator
+confirmation. Status resolves from the current `dues_payments`
+row at read/export time, with separate results for an unlinked account and a
+linked roster row with no payment.
+
 ### `dues_payments`
 
 The current-term payment table is a sparse child of the permanent roster. No row means `UNPAID`.

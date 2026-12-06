@@ -508,6 +508,14 @@ Definition of done:
   independent cards, permissions and current visual direction. Verification:
   [`POLL_USABILITY_2026-10-08.md`](https://github.com/JinSan-RM/sogang_AISW_graduate_school/blob/85f6e8bf94b9d319804fc0e00a2c3f00aac706e3/docs/qa/POLL_USABILITY_2026-10-08.md); native runtime remains `Phase 5 QA`.
 
+- 2026-12-06 WP6/WP8/WP9 P0 attendance-poll administration: the administrator web
+  participant view shows current paid and unpaid voters side by side, with
+  outstanding roster confirmations below. An administrator confirms a reusable
+  account-to-roster link. The current response filter also scopes the
+  administrator-only three-sheet XLSX export. Local PostgreSQL migration and
+  Chrome smoke checks covered the administrator and member views, filtered
+  workbook, roster confirmation and removal, and link reuse on another card.
+
 - 2026-10-08 WP6/WP8/WP9 P0 poll visual alignment: user requested closer
   KakaoTalk styling. Compact flat option rows, 2px result bars, subdued
   horizontal buttons and plain participant rows with circular cohort badges;

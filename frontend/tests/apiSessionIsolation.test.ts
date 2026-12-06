@@ -10,6 +10,13 @@ function deferred(){let finish!:()=>void;const promise=new Promise<void>(resolve
 
 function harness(adapter:(config:any,helpers:{success:(config:any,data?:unknown)=>unknown;unauthorized:(config:any)=>Error})=>Promise<unknown>){
   const nativeRequire=createRequire(resolve("services/api.ts")),axios=nativeRequire("axios");
+  const browserWindow = new EventTarget();
+  const storage = new Map<string, string>();
+  const localStorage = {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => storage.set(key, value),
+    removeItem: (key: string) => storage.delete(key),
+  };
   let store:any;
   const calls:CapturedRequest[]=[];
   const success=(config:any,data:unknown={})=>({status:200,statusText:"OK",headers:{},config,data:{status:"success",data}});
@@ -17,7 +24,7 @@ function harness(adapter:(config:any,helpers:{success:(config:any,data?:unknown)
   const load=(path:string)=>{
     const module={exports:{} as any};
     const compiled=ts.transpileModule(readFileSync(path,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-    new Function("module","exports","require","__DEV__",compiled)(module,module.exports,(id:string)=>{
+    new Function("module","exports","require","__DEV__","window","localStorage",compiled)(module,module.exports,(id:string)=>{
       if(id==="react-native")return {Platform:{OS:"web"}};
       if(id==="expo-secure-store")return {};
       if(id==="expo-constants")return {__esModule:true,default:{expoConfig:{}}};
@@ -31,15 +38,36 @@ function harness(adapter:(config:any,helpers:{success:(config:any,data?:unknown)
         return client;
       }};
       return nativeRequire(id);
-    },true);
+    },true,path.endsWith("userStore.ts") ? browserWindow : undefined,localStorage);
     return module.exports;
   };
-  store=load(resolve("stores/userStore.ts")).useUserStore;
+  const {useUserStore,matchesWebSessionPrincipal}=load(resolve("stores/userStore.ts"));
+  store=useUserStore;
   const login=(id=1,access="access-A",refresh="refresh-A")=>store.getState().setSession({user:{id,role:"admin",email:`admin${id}@example.test`,nickname:`Admin ${id}`},access_token:access,refresh_token:refresh});
   login();
   const {api,notificationApi}=load(resolve("services/api.ts"));
-  return {store,api,notificationApi,calls,login};
+  const dispatchAuthStorageEvent = (newValue: string | null) => {
+    browserWindow.dispatchEvent(Object.assign(new Event("storage"), {key: "aisw-auth-session", newValue}));
+  };
+  return {store,api,notificationApi,calls,login,matchesWebSessionPrincipal,dispatchAuthStorageEvent,localStorage};
 }
+
+test("an old tab cannot regain private poll access when a late refresh follows cross-tab logout", () => {
+  const view = harness(async (config, {success}) => success(config));
+  const current = view.localStorage.getItem("aisw-auth-session");
+  assert.equal(view.matchesWebSessionPrincipal(1, "admin"), true);
+
+  view.dispatchAuthStorageEvent(current);
+  assert.equal(view.matchesWebSessionPrincipal(1, "admin"), true);
+
+  // The logout event can arrive after a refresh has already written old credentials back.
+  view.dispatchAuthStorageEvent(null);
+  view.dispatchAuthStorageEvent(current);
+  assert.equal(view.matchesWebSessionPrincipal(1, "admin"), false);
+
+  view.login();
+  assert.equal(view.matchesWebSessionPrincipal(1, "admin"), true);
+});
 
 test("push registration drops a pending request before Axios can attach the replacement login",async()=>{
   const view=harness(async(config,{success})=>success(config));

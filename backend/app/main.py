@@ -25,7 +25,7 @@ from app.routers import admin, auth, banners, users, boards, posts, comments, du
 from app.routers import admin_push
 from app.response import success_response
 from app.routers import usage
-from app.routers import polls
+from app.routers import poll_dues, polls
 from app.seed import seed_initial_data, seed_reference_data
 
 API_DESCRIPTION = """
@@ -116,6 +116,7 @@ app.include_router(boards.router, prefix="/api/boards", tags=["boards"])
 app.include_router(banners.router, prefix="/api/banners", tags=["banners"])
 app.include_router(posts.router, prefix="/api", tags=["posts"])
 app.include_router(polls.router, prefix="/api", tags=["posts"])
+app.include_router(poll_dues.router, prefix="/api", tags=["posts"])
 app.include_router(comments.router, prefix="/api", tags=["comments"])
 app.include_router(search.router, prefix="/api/search", tags=["search"])
 app.include_router(events.router, prefix="/api/events", tags=["events"])

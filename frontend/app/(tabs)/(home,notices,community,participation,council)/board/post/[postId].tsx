@@ -1325,7 +1325,8 @@ export default function PostDetailScreen() {
           </View>
         ) : null}
 
-                {post.poll && isNotice ? <NoticePollCard key={`${userId}:${post.id}`} postId={post.id} onSaveError={() => showToast(TOAST_ERROR_MESSAGES.pollVote)} /> : null}
+                {post.poll && isNotice ? <NoticePollCard key={`${userId}:${post.id}`} postId={post.id} adminWorkspace={adminWorkspace}
+                  onSaveError={() => showToast(TOAST_ERROR_MESSAGES.pollVote)} /> : null}
 
         {isAdminParticipationGuide ? (
           isRecruitmentClosed ? (

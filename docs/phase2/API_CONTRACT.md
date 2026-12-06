@@ -80,6 +80,30 @@ sent as timezone-aware UTC and displayed/edited in Asia/Seoul time.
   pagination envelope, size at most 100. Each row exposes only `user_id`, current
   `nickname`, `cohort` and chosen question/option IDs/titles/labels. Question scope
   filters people and answers; an option must belong to the selected card/post.
+- Administrator dues report (2026-12-06 WP6/WP8/WP9): use the base path
+  `/posts/{post_id}/poll/questions/{question_id}/dues`. All actions require
+  administrator authorization and readable notice/card ownership.
+  - `GET` accepts optional `option_id`, three independent one-based page
+    parameters (`paid_page`, `unpaid_page`, `unmatched_page`) and shared
+    `size` (default 20, max 100). It returns `paid`, `unpaid` and
+    `unmatched` groups with `items` and `total`. A voter row has `user_id`,
+    `nickname`, `cohort`, `major`, saved answer labels in `answers`,
+    `payment_scope`, `once_board_name`, and `roster_member_id`. A missing
+    verified roster link has null payment scope. A verified link with no
+    payment row has `UNPAID`. Both `ALL` and `ONCE` are paid records,
+    with the applied activity board named for `ONCE`.
+  - `POST /participants/{user_id}/roster-candidates` offers bounded candidates
+    for a current voter with optional `q` name or student-number search in
+    the JSON body, keeping the search text out of request URLs. The
+    administrator confirms an identity by calling
+    `PUT /participants/{user_id}/roster-link` with `roster_member_id` and
+    the displayed `expected_roster_member_id`. A null target clears the
+    link. A roster row can link to only one account. Concurrent changes
+    return `409 POLL_ROSTER_LINK_CHANGED` when the current link differs
+    from the expected link and the target has yet to be applied.
+  - `GET /export` accepts the same optional option filter and returns the
+    complete matching report as XLSX, with `납부자`, `미납자`, and
+    `명부 확인 필요` sheets.
 - `POST /posts/{id}/poll/close?question_id=...` closes only that card; omitted ID
   retains the legacy close-all operation. A card already past its deadline keeps
   that deadline as its close time. Explicit administrator dependency and

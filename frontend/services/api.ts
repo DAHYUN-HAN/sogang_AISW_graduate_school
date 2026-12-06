@@ -49,8 +49,10 @@ import type {
   NotificationItem,
   NotificationSettings,
   NoticePoll,
+  NoticePollDuesReport,
   NoticePollPayload,
   NoticePollParticipant,
+  NoticePollRosterCandidate,
   MediaAsset,
   MajorOption,
   LegacyImportRecordItem,
@@ -419,6 +421,35 @@ export const pollApi = {
       // 참여자 시트는 실패를 시트 안에서만 보여 준다. 뒤의 공지 화면은 그대로 둔다.
       skipAppErrorOverlay: true})).data,
   close: async (postId: number, questionId?: number) => (await api.post<ApiSuccess<NoticePoll>>(`/posts/${postId}/poll/close`, null, {params: {question_id: questionId}})).data,
+};
+
+const adminPollDuesPath = (postId: number, questionId: number) =>
+  `/posts/${postId}/poll/questions/${questionId}/dues`;
+
+export const adminPollDuesApi = {
+  report: async (postId: number, questionId: number, sessionGeneration: number, params: {
+    option_id?: number;
+    paid_page: number;
+    unpaid_page: number;
+    unmatched_page: number;
+    size: number;
+  }, signal: AbortSignal) => (await api.get<ApiSuccess<NoticePollDuesReport>>(adminPollDuesPath(postId, questionId), {
+    params, signal, skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration,
+  })).data,
+  candidates: async (postId: number, questionId: number, userId: number, sessionGeneration: number, search: string, signal: AbortSignal) =>
+    (await api.post<ApiSuccess<NoticePollRosterCandidate[]>>(`${adminPollDuesPath(postId, questionId)}/participants/${userId}/roster-candidates`, {
+      q: search || undefined,
+    }, {
+      signal, skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration,
+    })).data,
+  link: async (postId: number, questionId: number, userId: number, sessionGeneration: number, rosterMemberId: number | null, expectedRosterMemberId: number | null) =>
+    (await api.put<ApiSuccess<{roster_member_id: number | null}>>(`${adminPollDuesPath(postId, questionId)}/participants/${userId}/roster-link`,
+      {roster_member_id: rosterMemberId, expected_roster_member_id: expectedRosterMemberId},
+      {skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration})).data,
+  export: async (postId: number, questionId: number, sessionGeneration: number, optionId?: number) =>
+    (await api.get<Blob>(`${adminPollDuesPath(postId, questionId)}/export`, {
+      params: {option_id: optionId}, responseType: "blob", skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration,
+    })).data,
 };
 
 export const postApi = {

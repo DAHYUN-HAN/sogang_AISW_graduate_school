@@ -29,6 +29,15 @@ responses exclude email, telephone, company and dues/roster fields. Read access
 follows the parent notice; votes require published post/active board and an open
 poll. Poll images use authenticated parent-post media authorization and existing
 signed URLs. Account-specific React Query keys isolate poll/participant state.
+
+2026-12-06 WP6/WP8/WP9: poll dues reports, roster candidate lookup, roster
+link changes, and XLSX exports require the backend administrator dependency
+and readable parent notice. Candidate lookup and link changes apply to an
+account that currently answered that poll card. Reports and workbooks use
+the verified roster link and current payment records. The candidate lookup
+includes student numbers for confirmation, while the report and workbook
+contain only the display fields and payment classification needed for the task.
+
 P0 attendance correction: only one choice per card, independent revoting until
 that card's administrator closure. First vote permanently freezes that card's
 structure, including after all voters delete their accounts; other cards remain

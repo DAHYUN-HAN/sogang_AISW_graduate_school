@@ -69,3 +69,14 @@ class PollVote(BaseModel):
     model_config = ConfigDict(extra="forbid")
     revision: PositiveId
     answers: list[PollAnswer] = Field(min_length=1, max_length=20)
+
+
+class PollRosterLinkWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    roster_member_id: PositiveId | None
+    expected_roster_member_id: PositiveId | None
+
+
+class PollRosterCandidateSearch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    q: str | None = Field(default=None, max_length=100)

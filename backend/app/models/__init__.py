@@ -22,3 +22,4 @@ from app.models.student_roster import StudentRosterMember
 from app.models.dues_payment import DuesPayment
 from app.models.usage import UsagePageView
 from app.models.poll import PostPoll, PollQuestion, PollOption, PollBallot, PollSelection
+from app.models.poll_roster_link import PollRosterLink

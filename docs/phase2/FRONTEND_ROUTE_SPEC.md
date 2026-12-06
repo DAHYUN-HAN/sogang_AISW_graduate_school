@@ -69,6 +69,14 @@ invalidate detail/results. Admin async completions check editor session/post
 identity so switched or unmounted drafts cannot be overwritten. See
 [`ATTENDANCE_POLLS_2026-10-07.md`](https://github.com/JinSan-RM/sogang_AISW_graduate_school/blob/85f6e8bf94b9d319804fc0e00a2c3f00aac706e3/docs/qa/ATTENDANCE_POLLS_2026-10-07.md) for verification.
 
+2026-12-06 WP6/WP8/WP9: on `/admin/boards/post/[postId]`, the existing
+`참여자 보기` action opens the administrator's dues report for that poll card.
+The report starts with all responses. The card's saved choice labels filter
+both `납부자` and `미납자` together and scope the XLSX download. Show the two
+lists side by side on desktop and stack on narrow screens. Review unlinked
+voters in `명부 확인 필요`, where the administrator can search and confirm by
+student number. Show the activity board with each `1회 납부` entry.
+
 Kakao parity follow-up: option rows always expose a separate count button, including
 before voting; opening people does not change the local selection. Whole-card
 status has 항목별 / 회원별 / 미참여 tabs, using the shared Council person cards.

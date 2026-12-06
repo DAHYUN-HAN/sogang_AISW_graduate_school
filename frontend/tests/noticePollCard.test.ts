@@ -12,7 +12,7 @@ const fixture: NoticePoll = {id: 1, post_id: 50, revision: 2, ends_at: null, clo
   questions: [{id: 10, title: "장소", kind: "text", allow_multiple: false,
     options: [{id: 20, label: "학교", media_id: null, vote_count: 0}, {id: 21, label: "식당", media_id: null, vote_count: 0}]}]};
 
-function harness(initialPoll: NoticePoll, failures = 0, holdVote = false) {
+function harness(initialPoll: NoticePoll, failures = 0, holdVote = false, access: {adminWorkspace?: boolean; role?: string; isAuthenticated?: boolean; matchingWebSession?: boolean} = {}) {
   let poll = initialPoll;
   const path = join(process.cwd(), "components/NoticePollCard.tsx");
   const nativeRequire = createRequire(path), react = nativeRequire("react");
@@ -63,12 +63,18 @@ function harness(initialPoll: NoticePoll, failures = 0, holdVote = false) {
       };},
       useQuery: (options: {queryKey: unknown[]}) => {queryKeys.push(options.queryKey); return {data: options.queryKey[0] === "notice-poll" ? {data: poll} : {data: [{user_id: 7, nickname: "홍길동", cohort: "72", answers: [{question_id: 10, question_title: "장소", option_id: 20, label: "학교"}]}], pagination: {page: 1, total_pages: 1, total: 1}}, refetch: async () => {}, isError: false, isFetching: false};}};
     if (id.endsWith("/services/api")) return {pollApi: fakeApi};
-    if (id.endsWith("/stores/userStore")) return {useUserStore: (selector: (v: unknown) => unknown) => selector({userId: 1})};
+    if (id.endsWith("/stores/userStore")) return {
+      matchesWebSessionPrincipal: () => access.matchingWebSession ?? true,
+      useUserStore: (selector: (v: unknown) => unknown) => selector({
+        userId: 1, user: {role: access.role ?? "user"}, isAuthenticated: access.isAuthenticated ?? true, sessionGeneration: 3,
+      }),
+    };
     if (id.endsWith("/AppTypography")) return {AppText: "Text"};
     if (id.endsWith("/MediaImage")) return {__esModule: true, default: "MediaImage"};
     if (id.endsWith("/PersonListCard")) return {__esModule: true, default: "PersonListCard"};
     if (id.endsWith("/icons")) return {VoterAvatarIcon: "VoterAvatarIcon"};
     if (id.endsWith("/NetworkErrorState")) return {__esModule: true, default: "NetworkErrorState", LoadErrorState: "LoadErrorState", useLoadErrorOverlay: () => {}};
+    if (id.endsWith("/admin/AdminNoticePollDues")) return {__esModule: true, default: "AdminNoticePollDues"};
     return nativeRequire(id);
   };
   new Function("module", "exports", "require", compiled)(module, module.exports, loader);
@@ -85,7 +91,7 @@ function harness(initialPoll: NoticePoll, failures = 0, holdVote = false) {
       }
       nodes.push(node); walk(node.props.children);
     };
-    walk(module.exports.default({postId: 50, poll, onSaveError: () => {saveErrors++;}}));
+    walk(module.exports.default({postId: 50, poll, adminWorkspace: access.adminWorkspace, onSaveError: () => {saveErrors++;}}));
     return nodes;
   };
   return {render, saveErrors: () => saveErrors, submissions, queryKeys, cacheActions, infiniteOptions, participantCalls, release: () => release(), pages, keys: () => cardKeys, update: (next: NoticePoll) => {poll = next;}};
@@ -289,6 +295,28 @@ test("participant scrolling loads the next question-option page and deduplicates
   await nodes.find(node => node.type === "ScrollView")!.props.onScroll({nativeEvent: {layoutMeasurement: {height: 300}, contentOffset: {y: 950}, contentSize: {height: 1250}}});
   assert.deepEqual(view.participantCalls, [[50, 2, 20, 10]]);
   assert.equal(view.render().filter(node => node.type === "PersonListCard").length, 1);
+});
+
+test("the same participant button exposes dues only in the authenticated admin workspace", () => {
+  for (const [access, allowed] of [
+    [{adminWorkspace: true, role: "admin"}, true],
+    [{adminWorkspace: true, role: "user"}, false],
+    [{adminWorkspace: false, role: "admin"}, false],
+    [{adminWorkspace: true, role: "admin", isAuthenticated: false}, false],
+    [{adminWorkspace: true, role: "admin", matchingWebSession: false}, false],
+  ] as const) {
+    const view = harness(fixture, 0, false, access);
+    label(view.render(), "참여자 보기 · 0명 참여").props.onPress();
+    const nodes = view.render();
+    const dues = nodes.find(node => node.type === "AdminNoticePollDues");
+    assert.equal(Boolean(dues), allowed);
+    assert.equal(nodes.some(node => node.type === "PersonListCard"), !allowed);
+    if (dues) {
+      assert.equal(dues.props.postId, 50);
+      assert.equal(dues.props.question.id, 10);
+      assert.equal(dues.props.sessionGeneration, 3);
+    }
+  }
 });
 
 test("web radio Space activation chooses without saving or scrolling the page", async () => {
