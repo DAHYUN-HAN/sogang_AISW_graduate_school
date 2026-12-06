@@ -2005,16 +2005,21 @@ export function useAdminController() {
   };
 
   const handleDeleteTarget = (report: AdminReportItem) => {
-    const targetLabel = report.target_type === "post" ? "게시글" : "댓글";
-    Alert.alert(`${targetLabel} 삭제`, `신고된 ${targetLabel}을 삭제하고 처리 완료로 표시할까요?`, [
+    const isPostReport = report.target_type === "post";
+    const targetLabel = isPostReport ? "게시글" : "댓글";
+    const deleteLabel = `${targetLabel} 삭제`;
+    const affectedContent = isPostReport
+      ? "신고된 게시글이 게시판에서 내려갑니다."
+      : "신고된 댓글과 그 댓글에 달린 답글이 삭제됩니다.";
+    Alert.alert(deleteLabel, `${affectedContent}\n신고 기록은 남으며, 이 신고는 ‘처리 완료’로 표시됩니다.`, [
       { text: "취소", style: "cancel" },
       {
-        text: "삭제",
+        text: deleteLabel,
         style: "destructive",
         onPress: async () => {
           const outcome = await runAdminMutation({
             primary: async () => {
-              if (report.target_type === "post") {
+              if (isPostReport) {
                 await postApi.deletePost(report.target.post_id ?? report.target_id);
               } else {
                 await commentApi.deleteComment(report.target_id);

@@ -1464,7 +1464,7 @@ export function ReportCard({
           />
         </View>
         <View style={{ flex: 1 }}>
-          <ActionButton label="대상 삭제" onPress={() => onDeleteTarget(report)} tone="danger" disabled={!canDeleteTarget} />
+          <ActionButton label={`${targetLabel} 삭제`} onPress={() => onDeleteTarget(report)} tone="danger" disabled={!canDeleteTarget} />
         </View>
       </View>
     </View>
