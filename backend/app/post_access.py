@@ -70,6 +70,16 @@ def post_status_read_filter(user: User) -> ColumnElement[bool]:
     )
 
 
+def published_member_post_filter() -> ColumnElement[bool]:
+    """Select published posts available to ordinary members across boards."""
+    return and_(
+        Post.status == "published",
+        Post.deleted_at.is_(None),
+        Board.is_active.is_(True),
+        Board.read_permission.in_(("guest", "user")),
+    )
+
+
 def post_read_filter(user: User) -> ColumnElement[bool]:
     """Build the SQL visibility predicate used by cross-board post queries."""
 

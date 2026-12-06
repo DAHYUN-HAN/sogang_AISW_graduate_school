@@ -2,7 +2,7 @@ import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { Platform } from "react-native";
 
-import { mediaApi } from "../services/api";
+import { mediaApi, type SessionMutationOptions } from "../services/api";
 import type { MediaAsset } from "../types";
 import {
   ATTACHMENT_ACCEPT,
@@ -15,6 +15,7 @@ import { nativeMultiImagePickerOptions, uploadAttachmentBatch } from "./postAtta
 import { selectAndUploadProfileImage } from "./profileImagePicker";
 
 type UploadProgress = (progress: number) => void;
+type PickedFile = File | { uri: string; name: string; type: string; size?: number | null };
 
 export type ImageUploadBatchIssue = {
   uploadedCount: number;
@@ -33,14 +34,15 @@ function fileNameFromUri(uri: string, fallback: string) {
   return name || fallback;
 }
 
-async function uploadPickedFile(
-  file: File | { uri: string; name: string; type: string; size?: number | null },
+export async function uploadPickedFile(
+  file: PickedFile,
   onProgress?: UploadProgress,
-  isPrivate = false
+  isPrivate = false,
+  options?: SessionMutationOptions,
 ) {
   // 사진이든 문서든 여기를 지나가므로 한 곳에서만 본다.
   assertUploadSize(file);
-  const response = await mediaApi.upload(file, onProgress, isPrivate);
+  const response = await mediaApi.upload(file, onProgress, isPrivate, options);
   return response.data;
 }
 
@@ -252,10 +254,10 @@ export async function pickAndUploadImage(onProgress?: UploadProgress): Promise<M
   });
 }
 
-export async function pickAndUploadBannerImage(onProgress?: UploadProgress): Promise<MediaAsset | null> {
+export async function pickContentImage(): Promise<PickedFile | null> {
   if (Platform.OS === "web") {
     const [file] = await pickLocalFiles({ accept: "image/*" });
-    return file ? uploadPickedFile(file, onProgress) : null;
+    return file ?? null;
   }
 
   const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -276,15 +278,17 @@ export async function pickAndUploadBannerImage(onProgress?: UploadProgress): Pro
   if (!asset) {
     return null;
   }
-  return uploadPickedFile(
-    {
-      uri: asset.uri,
-      name: asset.fileName || fileNameFromUri(asset.uri, "banner-image.jpg"),
-      type: asset.mimeType || "image/jpeg",
-      size: asset.fileSize,
-    },
-    onProgress
-  );
+  return {
+    uri: asset.uri,
+    name: asset.fileName || fileNameFromUri(asset.uri, "banner-image.jpg"),
+    type: asset.mimeType || "image/jpeg",
+    size: asset.fileSize,
+  };
+}
+
+export async function pickAndUploadBannerImage(onProgress?: UploadProgress): Promise<MediaAsset | null> {
+  const file = await pickContentImage();
+  return file ? uploadPickedFile(file, onProgress) : null;
 }
 
 export async function pickAndUploadContentImage(onProgress?: UploadProgress): Promise<MediaAsset | null> {

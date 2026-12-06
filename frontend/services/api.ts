@@ -82,6 +82,11 @@ declare module "axios" {
   }
 }
 
+export type SessionMutationOptions = {
+  skipAppErrorOverlay?: boolean;
+  sessionGeneration?: number;
+};
+
 function getApiBaseUrl() {
   const expoConstants = Constants as any;
   const hostUri =
@@ -426,12 +431,14 @@ export const postApi = {
     board_category?: string;
     board_type?: string;
     board_ids?: string;
+    post_id?: number;
+    event_notice_eligible?: boolean;
     notice_category?: "academic" | "event" | "other";
     status?: "draft" | "published" | "hidden" | "deleted";
     is_pinned?: boolean;
     is_notice?: boolean;
-  }) => {
-    const response = await api.get<ApiSuccess<PostListItem[]>>("/posts/admin/all", { params });
+  }, options?: { skipAppErrorOverlay?: boolean }) => {
+    const response = await api.get<ApiSuccess<PostListItem[]>>("/posts/admin/all", { params, ...options });
     return response.data;
   },
   getPosts: async (
@@ -497,10 +504,11 @@ export const postApi = {
     const response = await api.put<ApiSuccess<{ id: number }>>(`/posts/${postId}`, payload);
     return response.data;
   },
-  replaceRepresentativeImage: async (postId: number, mediaId: number) => {
+  replaceRepresentativeImage: async (postId: number, mediaId: number, options?: SessionMutationOptions) => {
     const response = await api.put<ApiSuccess<{ post_id: number; media_id: number }>>(
       `/posts/${postId}/representative-image`,
       { media_id: mediaId },
+      { skipAppErrorOverlay: options?.skipAppErrorOverlay, _sessionGeneration: options?.sessionGeneration },
     );
     return response.data;
   },
@@ -640,25 +648,27 @@ export const userApi = {
   },
 };
 
+type EventRequestOptions = { skipAppErrorOverlay?: boolean };
+
 export const eventApi = {
-  getEvents: async (params?: { from_date?: string; to_date?: string; category?: string }) => {
-    const response = await api.get<ApiSuccess<EventItem[]>>("/events", { params });
+  getEvents: async (params?: { from_date?: string; to_date?: string; category?: string }, options?: EventRequestOptions) => {
+    const response = await api.get<ApiSuccess<EventItem[]>>("/events", { params, ...options });
     return response.data;
   },
-  getEvent: async (eventId: number) => {
-    const response = await api.get<ApiSuccess<EventItem>>(`/events/${eventId}`);
+  getEvent: async (eventId: number, options?: EventRequestOptions) => {
+    const response = await api.get<ApiSuccess<EventItem>>(`/events/${eventId}`, options);
     return response.data;
   },
-  createEvent: async (payload: EventPayload) => {
-    const response = await api.post<ApiSuccess<EventItem>>("/events", payload);
+  createEvent: async (payload: EventPayload, options?: EventRequestOptions) => {
+    const response = await api.post<ApiSuccess<EventItem>>("/events", payload, options);
     return response.data;
   },
-  updateEvent: async (eventId: number, payload: EventPayload) => {
-    const response = await api.put<ApiSuccess<EventItem>>(`/events/${eventId}`, payload);
+  updateEvent: async (eventId: number, payload: EventPayload, options?: EventRequestOptions) => {
+    const response = await api.put<ApiSuccess<EventItem>>(`/events/${eventId}`, payload, options);
     return response.data;
   },
-  deleteEvent: async (eventId: number) => {
-    const response = await api.delete<ApiSuccess<{ id: number }>>(`/events/${eventId}`);
+  deleteEvent: async (eventId: number, options?: EventRequestOptions) => {
+    const response = await api.delete<ApiSuccess<{ id: number }>>(`/events/${eventId}`, options);
     return response.data;
   },
 };
@@ -734,13 +744,16 @@ export const mediaApi = {
   upload: async (
     file: { uri: string; name: string; type: string } | File,
     onProgress?: (progress: number) => void,
-    isPrivate = false
+    isPrivate = false,
+    options?: SessionMutationOptions,
   ) => {
     const formData = new FormData();
     formData.append("file", file as any);
     formData.append("private", String(isPrivate));
     const response = await api.post<ApiSuccess<MediaAsset>>("/media/uploads", formData, {
       headers: { "Content-Type": "multipart/form-data" },
+      skipAppErrorOverlay: options?.skipAppErrorOverlay,
+      _sessionGeneration: options?.sessionGeneration,
       timeout: MEDIA_UPLOAD_TIMEOUT_MS,
       onUploadProgress: (event) => {
         if (event.total && onProgress) {

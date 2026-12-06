@@ -33,7 +33,7 @@ from app.notifications import (
     notice_message,
     notify_admins,
 )
-from app.post_access import post_status_read_filter, require_post_read
+from app.post_access import post_status_read_filter, published_member_post_filter, require_post_read
 from app.response import success_response
 from app.rate_limit import enforce_rate_limit
 from app.schemas.post import MutualAidUpdate, PostCreate, PostRepresentativeImageUpdate, PostUpdate, SuggestionUpdate
@@ -1266,6 +1266,7 @@ def get_admin_posts(
     page: int = Query(1, ge=1),
     size: int = Query(30, ge=1, le=100),
     q: str | None = Query(None, min_length=1),
+    post_id: int | None = Query(None, gt=0, le=2_147_483_647),
     board_id: int | None = None,
     board_category: str | None = None,
     board_type: str | None = None,
@@ -1274,10 +1275,15 @@ def get_admin_posts(
     status: str | None = Query(None, pattern="^(draft|published|hidden|deleted)$"),
     is_pinned: bool | None = None,
     is_notice: bool | None = None,
+    event_notice_eligible: bool = False,
     db: Session = Depends(get_db),
     _: User = Depends(require_admin),
 ):
     filters = [Post.deleted_at.is_(None)]
+    if post_id is not None:
+        filters.append(Post.id == post_id)
+    if event_notice_eligible:
+        filters.extend([Board.board_type == "notice", published_member_post_filter()])
     if board_id:
         filters.append(Post.board_id == board_id)
     if board_ids is not None:

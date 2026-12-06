@@ -3,7 +3,6 @@ import { router as expoRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
-import { z } from "zod";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/AppTypography";
 import CalendarMonth from "../CalendarMonth";
 import MediaImage, { MediaImageBackground } from "../../components/MediaImage";
@@ -56,18 +55,6 @@ export const ELEVATION = {
   elevation: 1,
 };
 
-
-export const eventSchema = z.object({
-  title: z.string().min(1),
-  category: z.string().min(1),
-  start_at: z.string().min(1),
-  end_at: z.string().optional(),
-  location: z.string().optional(),
-  description: z.string().optional(),
-});
-
-
-export type EventForm = z.infer<typeof eventSchema>;
 
 export type AdminBoardsQueryData = ApiSuccess<Board[]>;
 
@@ -147,15 +134,6 @@ export type FAQForm = {
   sort_order: string;
 };
 
-
-export const emptyEvent: EventForm = {
-  title: "",
-  category: "event",
-  start_at: "",
-  end_at: "",
-  location: "",
-  description: "",
-};
 
 
 export const emptyBanner: BannerForm = {

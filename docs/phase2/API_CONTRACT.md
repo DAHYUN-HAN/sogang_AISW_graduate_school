@@ -1017,6 +1017,13 @@ Responses retain the existing normalized pagination contract.
 
 ## 5. Posts
 
+
+The schedule editor uses `event_notice_eligible=true` to search published,
+undeleted posts on active notice boards with `guest` or `user` read permission.
+This filter applies before totals and pagination and accepts the existing
+`q`, `page`, and `size` parameters. The optional `post_id` filter matches a
+single positive post ID and can be combined with the other filters.
+
 ### GET `/boards/{board_id}/posts`
 
 Auth: user
@@ -1548,7 +1555,13 @@ Query:
 
 Date bounds use `Asia/Seoul` calendar boundaries with overlap semantics: an event is returned when it starts before the exclusive end of the requested range and its `end_at` (or `start_at` when no end exists) is on or after the range start. Date-only `to_date` values include that full Korean calendar day, so month and single-day queries include multi-day events that began earlier and are still in progress. Event writes normalize timezone-aware inputs to UTC before storing them, and D-day dispatch uses the same Korean calendar-day boundaries.
 
-Every event response carries a nullable `notice_post_id`, the notice that explains the event. Administrators set it directly in the database; `POST /events` and `PUT /events/{event_id}` do not accept the field, so editing an event through the app never clears it and a client-supplied value is ignored. The field is returned only when the referenced post is currently openable — published, not soft-deleted, on an active board — so a link to a removed or hidden notice reads back as `null` instead of leaving a dead affordance on screen. Lists resolve every link in one query.
+Every event response carries a nullable `notice_post_id`. A configured link is
+returned when its post is published, undeleted, and on an active board with
+`guest` or `user` read permission. Existing links to other board types remain
+openable under these visibility rules. Lists resolve every link in one query.
+`GET /events/{event_id}` also includes `configured_notice_post_id` for
+administrators, even when a configured post no longer meets the visibility
+rules. This lets the editor preserve, replace, or remove the saved link.
 
 Event notifications carry a nullable `event_notice_post_id` alongside `event_id`. It is resolved when the notification list is read rather than stored on the notification, so a link added or changed after a D-day notification was dispatched still opens the current notice. Clients open `post_id` first, then `event_notice_post_id`, and otherwise only mark the notification read without navigating: events no longer have a detail screen.
 
@@ -1558,12 +1571,11 @@ Response item:
 {
   "id": 1,
   "title": "Midterm snack event",
-  "description": "...",
-  "location": "Sogang",
   "category": "event",
   "color": "#2563eb",
   "start_at": "2026-04-20T09:00:00Z",
-  "end_at": "2026-04-20T10:00:00Z"
+  "end_at": "2026-04-20T10:00:00Z",
+  "notice_post_id": 42
 }
 ```
 
@@ -1573,6 +1585,24 @@ Admin CRUD:
 - `PUT /events/{event_id}`
 - `DELETE /events/{event_id}`
 - `POST /events/admin/dispatch-reminders`: idempotently creates D-day and D-1 notifications for the selected date.
+
+For additional event information, use the linked notice. The event API omits
+location and description from its request schema and responses. Requests from
+older clients that still send those keys are accepted and the values are ignored.
+
+The create and update endpoints accept optional `notice_post_id`. Creating an
+event with this field omitted or set to `null` saves an unlinked event.
+Updating with the field omitted or set to the saved ID keeps the link.
+An explicit `null` removes it. A new positive integer ID must refer to an
+eligible notice matching the admin search filter above, or the API returns
+`422 INVALID_EVENT_NOTICE`.
+Create and update responses include `configured_notice_post_id` just like
+administrator detail reads.
+
+Titles must contain non-whitespace text and fit within 200 characters. Colors
+are limited to 20 characters. When
+provided, the end time must be at or after the start time in UTC. Invalid
+fields return `422 VALIDATION_ERROR`.
 
 ## 10. FAQ and Guide-backed Boards
 

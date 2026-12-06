@@ -4,6 +4,7 @@ import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
 import { adminBoardNavigationTransition } from "../utils/adminContentManagement";
+import { adminEventNoticeChange } from "../utils/adminEventForm";
 
 const source = ts.createSourceFile("controller.tsx", readFileSync("components/admin/useAdminController.tsx", "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 function callback(predicate: (node: ts.Node) => boolean, args = "") {
@@ -42,23 +43,32 @@ test("actual member exit cancels deferred intent before leaving and respects an 
   assert.deepEqual(actions, ["cancel", "/(tabs)/home"]);
 });
 
-test("a completed schedule save refreshes the data without returning to a page the admin left", async () => {
+test("a pending schedule save ignores repeat submissions and completion does not move an admin who left", async () => {
   const code = callback((node) => ts.isArrowFunction(node) && ts.isVariableDeclaration(node.parent) && node.parent.name.getText(source) === "onSubmitEvent", "values");
   const actions: string[] = [];
+  const sentUpdates: object[] = [];
   const navigation = { current: { rawLinkKey: "/admin/events:::42", occurrence: 0 } };
   let finishUpdate!: () => void;
   const update = new Promise<void>((resolve) => { finishUpdate = resolve; });
-  const save = runInNewContext(code, {
-    deferredEventNavigationRef: navigation, editEventId: 42, editEventQuery: { data: { data: { id: 42 } } },
-    values: { title: "일정", category: "academic", start_at: "2026-12-02 09:00" },
+  const context = {
+    deferredEventNavigationRef: navigation, editEventId: 42, editEventQuery: { data: { data: { id: 42, configured_notice_post_id: 18 } } },
+    scheduleNoticeBaselineRef: { current: 17 },
+    eventMutationRef: { current: false }, setEventMutationPending: () => {}, webSchedule: true, adminEventNoticeChange, eventRequestOptions: undefined,
+    values: { title: "일정", category: "academic", start_at: "2026-12-02T09:00", notice_post_id: 17 },
     koreaDateTimeInputToUtcISOString: () => "2026-12-02T00:00:00Z", eventCategoryValueForSubmit: (value: string) => value,
-    eventDisplayCategory: (value: string) => value, cleanOptional: () => undefined,
-    eventApi: { updateEvent: () => update }, Platform: { OS: "web" }, eventPage: "schedule", adminEventDestination: () => "/admin/events",
+    eventDisplayCategory: (value: string) => value,
+    eventApi: { updateEvent: (_id: number, payload: object) => { sentUpdates.push(payload); return update; } }, Platform: { OS: "web" }, eventPage: "schedule", adminEventDestination: () => "/admin/events",
     router: { replace: () => actions.push("navigate") }, reset: () => actions.push("reset"), emptyEvent: {},
     queryClient: { invalidateQueries: ({ queryKey }: { queryKey: string[] }) => actions.push(queryKey.join("/")) },
+  };
+  const save = runInNewContext(code, context);
+  await runInNewContext(code, context);
+  assert.equal(sentUpdates.length, 1);
+  assert.deepEqual({ ...sentUpdates[0] }, {
+    title: "일정", category: "academic", start_at: "2026-12-02T00:00:00Z", end_at: undefined,
   });
   navigation.current = { rawLinkKey: "/admin/banners:::", occurrence: 1 };
   finishUpdate();
   await save;
-  assert.deepEqual(actions, ["admin-events", "events", "home/events"]);
+  assert.deepEqual(actions, ["event/42", "admin-events", "events", "home/events"]);
 });

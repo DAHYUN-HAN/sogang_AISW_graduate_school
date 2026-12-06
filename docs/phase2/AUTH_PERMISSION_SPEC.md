@@ -146,6 +146,7 @@ Implementation:
 | Manage council content except suggestion/mutual aid submissions | No | No | Yes |
 | FAQ admin CRUD | No | No | Yes |
 | Event admin CRUD | No | No | Yes |
+| Search event-link notice candidates and read configured event link | No | No | Yes |
 | Guide/admin content CRUD | No | No | Yes |
 | Profile edit | No | Own only | Own/all if later needed |
 | Notification settings | No | Own only | Own only |
@@ -156,6 +157,11 @@ Implementation:
 
 Intake push recipient policies control app push delivery. Selected members use
 their existing role, post-read permissions, and Council notification preference.
+
+Event mutations and notice candidate searches require `require_admin`.
+Authenticated event and notification reads expose a link only while the
+target post is published, undeleted, and on an active member-readable board.
+The saved link ID is available in administrator event detail and write responses.
 
 ## 6. Board Write Policy
 

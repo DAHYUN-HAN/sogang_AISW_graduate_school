@@ -294,14 +294,14 @@ export type SearchResult = {
 export type EventItem = {
   id: number;
   title: string;
-  description?: string;
-  location?: string;
   category: string;
   color?: string;
   start_at: string;
   end_at?: string | null;
-  // 짝이 되는 공지. 관리자가 DB에서 직접 넣고, 열 수 있는 글일 때만 내려온다.
+  // 회원이 열 수 있는 연결 공지.
   notice_post_id?: number | null;
+  // 관리자 상세 및 저장 응답은 현재 노출 여부와 무관하게 선택된 공지를 제공한다.
+  configured_notice_post_id?: number | null;
   created_by?: number;
   created_at: string;
   updated_at: string;
@@ -309,12 +309,11 @@ export type EventItem = {
 
 export type EventPayload = {
   title: string;
-  description?: string;
-  location?: string;
   category: string;
   color?: string;
   start_at: string;
   end_at?: string;
+  notice_post_id?: number | null;
 };
 
 export type UserActivityItem = {

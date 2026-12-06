@@ -104,11 +104,11 @@ INSERT INTO public.comments (id, post_id, author_id, parent_id, content, created
 -- Data for Name: events; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-INSERT INTO public.events (id, title, description, location, category, color, start_at, end_at, created_by, created_at, updated_at) VALUES (1, '2학기 수강신청 마감', '2026학년도 2학기 수강신청이 마감됩니다. 시간 내 반드시 신청을 완료해 주세요.', '학교 포털', 'academic', NULL, '2026-07-22 18:00:00', NULL, 1, '2026-07-22 01:22:27.648738', '2026-07-22 01:22:27.648738');
-INSERT INTO public.events (id, title, description, location, category, color, start_at, end_at, created_by, created_at, updated_at) VALUES (2, '신입생 환영회', 'AISW 대학원 신입생 환영회가 열립니다.', '다산관 101호', 'event', NULL, '2026-07-24 19:00:00', '2026-07-24 21:00:00', 1, '2026-07-22 01:22:27.648738', '2026-07-22 01:22:27.648738');
-INSERT INTO public.events (id, title, description, location, category, color, start_at, end_at, created_by, created_at, updated_at) VALUES (3, '중간고사 시작', '2학기 중간고사 기간이 시작됩니다.', NULL, 'exam', NULL, '2026-07-28 09:00:00', NULL, 1, '2026-07-22 01:22:27.648738', '2026-07-22 01:22:27.648738');
-INSERT INTO public.events (id, title, description, location, category, color, start_at, end_at, created_by, created_at, updated_at) VALUES (4, '원우회 정기총회', '2026학년도 원우회 정기총회.', '학생회관 대회의실', 'council', NULL, '2026-07-25 18:30:00', '2026-07-25 20:00:00', 1, '2026-07-22 01:22:27.648738', '2026-07-22 01:22:27.648738');
-INSERT INTO public.events (id, title, description, location, category, color, start_at, end_at, created_by, created_at, updated_at) VALUES (5, '등록금 납부 마감', '2026-2학기 등록금 납부 마감일입니다.', NULL, 'academic', NULL, '2026-07-31 17:00:00', NULL, 1, '2026-07-22 01:22:27.648738', '2026-07-22 01:22:27.648738');
+INSERT INTO public.events (id, title, category, color, start_at, end_at, created_by, created_at, updated_at) VALUES (1, '2학기 수강신청 마감', 'academic', NULL, '2026-07-22 18:00:00', NULL, 1, '2026-07-22 01:22:27.648738', '2026-07-22 01:22:27.648738');
+INSERT INTO public.events (id, title, category, color, start_at, end_at, created_by, created_at, updated_at) VALUES (2, '신입생 환영회', 'event', NULL, '2026-07-24 19:00:00', '2026-07-24 21:00:00', 1, '2026-07-22 01:22:27.648738', '2026-07-22 01:22:27.648738');
+INSERT INTO public.events (id, title, category, color, start_at, end_at, created_by, created_at, updated_at) VALUES (3, '중간고사 시작', 'exam', NULL, '2026-07-28 09:00:00', NULL, 1, '2026-07-22 01:22:27.648738', '2026-07-22 01:22:27.648738');
+INSERT INTO public.events (id, title, category, color, start_at, end_at, created_by, created_at, updated_at) VALUES (4, '원우회 정기총회', 'council', NULL, '2026-07-25 18:30:00', '2026-07-25 20:00:00', 1, '2026-07-22 01:22:27.648738', '2026-07-22 01:22:27.648738');
+INSERT INTO public.events (id, title, category, color, start_at, end_at, created_by, created_at, updated_at) VALUES (5, '등록금 납부 마감', 'academic', NULL, '2026-07-31 17:00:00', NULL, 1, '2026-07-22 01:22:27.648738', '2026-07-22 01:22:27.648738');
 
 
 --

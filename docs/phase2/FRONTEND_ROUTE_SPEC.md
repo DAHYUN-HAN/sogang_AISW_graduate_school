@@ -213,6 +213,14 @@ Club, study, and networking activity certification remains available to every au
 
 The admin console exposes one Board Management entry. It groups every board as All, Notices, Community/Resources, Participation, or Council, then selects an actual board and either Content or Settings. Board-type content editors stay in the selected board instead of navigating to separate notice, suggestion, mutual-aid, council-introduction, FAQ, or calendar sections. Existing slugs, categories, board types, privacy policies, and server-side admin authorization remain unchanged. `club-promo` and `networking-programs` cards additionally show the current representative-image thumbnail and allow an administrator to replace the first image attachment in place while preserving the post body, participation URL metadata, deadline, anonymity, and every other attachment. The administrator uploads through the existing media flow and submits only the resulting media ID to the dedicated representative-image endpoint; the operation never resubmits or revalidates unrelated post fields and requires no database schema change.
 
+2026-12-06 WP5/WP8. In the web `club-promo` list, each row shows the
+current representative thumbnail and an image change or registration action.
+The image dialog previews the current and selected images. The web editor
+lazily loads heic-to for an in-browser JPEG preview of HEIC/HEIF. The Nginx
+worker policy allows the local preview worker. Saving uploads the original
+selection and applies it via the existing representative-image endpoint.
+[heic-to source and license](https://github.com/hoppergee/heic-to)
+
 The admin console includes separate top-level `원우 명부` and `원우회비` tabs. `원우 명부` is a dense, paginated table searchable by name, student number, or major. Its headerless `이름, 전공, 학번` XLSX upserts identities by student number, overwrites changed name/major, inserts new students, retains omitted alumni, and never displays or changes payment state. `원우회비` shows every roster member with the derived current-term state. Its upload warning states that upload replaces the whole term; after full validation, all prior `ALL` and `ONCE` rows are cleared and the uploaded name/student-number matches become `ALL`. `납부 설정` keeps identity read-only and chooses `전체 납부`, one active activity-certification board for `1회 납부`, or `미납`; switching the board replaces the previous `ONCE`, and `미납` removes the payment row. Member-account cards do not display or mutate dues state. Visual evidence: `docs/qa/evidence/roster-dues-separation/admin-roster-table.png`, `admin-dues-payments.png`, and `activity-participant-colors.png`; verification matrix: [`ROSTER_DUES_SEPARATION_2026-09-23.md`](https://github.com/JinSan-RM/sogang_AISW_graduate_school/blob/85f6e8bf94b9d319804fc0e00a2c3f00aac706e3/docs/qa/ROSTER_DUES_SEPARATION_2026-09-23.md).
 
 Council content is managed by admins except suggestion and mutual-aid submissions. The current-council route opens its single introduction directly, while cohort leaders and past councils use an admin-created summary list followed by a selected detail screen. All three member-facing detail views share an ordered organization-introduction photo gallery, greeting, and introduction; individual member profile cards are hidden because they have no detail action and duplicate the introduction. Cohort and past-council list summaries still use member data for the first name and `외 N명` count. The first `photo_urls[]` image is the representative image and mirrors `banner_image_url`; member rendering resolves `photo_urls[]`, then legacy `attachment_urls[]`, then `banner_image_url`. Admins can select multiple images, add images, delete an individual image, and move each image up or down; saving preserves the resulting order and mirrors its first image. Admins edit the single current-council introduction and can add, edit, reorder through list order, and delete cohort/past organization cards and all member cards; each member includes name, cohort, role, and an optional profile image. Notice create/edit can opt into council activity-history linkage; linked notices reuse their title, body, date, and image attachments in the council list and detail screens.
@@ -420,6 +428,17 @@ the share route opens the existing `/board/post/<id>` detail or starts sign-in
 with that ID. Android App Links and iOS Universal Links match the share path.
 The share entry and link preview use common campus information without loading
 the post. Existing member routes still use the existing authorization rules.
+
+2026-12-01 WP7/WP8 usability follow-up, updated 2026-12-06. The standalone
+web `일정` page opens the list with title search and filters for upcoming
+and past events. The list shows 10 matching events per page. Search and period
+changes open page one. Deleting an event clamps the current page to the available results. `새 일정` and row edit actions open the editor. The editor uses compact
+date and minute-precision time controls in KST, shows errors beside the related
+field, allows clearing the optional end, and blocks repeat saves while a
+request is pending. The optional `연결 공지` picker searches published
+member-readable notices and supports replace and unlink. The saved link opens
+the post from Home or a schedule notification while the notice is readable.
+Administrators use the linked notice for location or detailed instructions.
 
 2026-10-07 WP8/WP9 member management: `/admin/accounts` is labeled `회원 관리`
 and uses the main console's white table, compact buttons and underline filters.

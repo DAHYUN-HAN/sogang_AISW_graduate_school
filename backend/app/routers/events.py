@@ -13,6 +13,7 @@ from app.models.post import Post
 from app.models.user import User
 from app.notifications import create_notification, event_message
 from app.audit import log_admin_action
+from app.post_access import published_member_post_filter
 from app.response import success_response
 from app.schemas.event import EventCreate, EventUpdate
 
@@ -38,6 +39,10 @@ def _event_write_payload(payload: EventCreate | EventUpdate) -> dict:
     data = payload.model_dump()
     data["start_at"] = _utc_naive(data["start_at"])
     data["end_at"] = _utc_naive(data["end_at"])
+    if data["end_at"] is not None and data["end_at"] < data["start_at"]:
+        raise AppException(status_code=422, message="Event end must not precede its start.", code="VALIDATION_ERROR")
+    if "notice_post_id" not in payload.model_fields_set:
+        data.pop("notice_post_id")
     return data
 
 
@@ -83,34 +88,45 @@ def openable_notice_post_ids(db: Session, events) -> set[int]:
         db.scalars(
             select(Post.id)
             .join(Board, Board.id == Post.board_id)
-            .where(
-                Post.id.in_(candidates),
-                Post.status == "published",
-                Post.deleted_at.is_(None),
-                Board.is_active.is_(True),
-            )
+            .where(Post.id.in_(candidates), published_member_post_filter())
         ).all()
     )
 
 
-def _event_payload(event: Event, openable_notice_ids: set[int] | None = None) -> dict:
-    notice_post_id = event.notice_post_id
-    if notice_post_id is not None and openable_notice_ids is not None and notice_post_id not in openable_notice_ids:
-        notice_post_id = None
-    return {
+def _validate_event_notice(db: Session, notice_post_id: int | None) -> None:
+    if notice_post_id is None:
+        return
+    # Keep the target post and its board unchanged until the event is saved.
+    target = db.scalar(
+        select(Post.id)
+        .join(Board, Board.id == Post.board_id)
+        .where(Post.id == notice_post_id, Board.board_type == "notice", published_member_post_filter())
+        .with_for_update(read=True, of=(Post, Board))
+    )
+    if target is None:
+        raise AppException(
+            status_code=422,
+            message="Select a published notice that members can read.",
+            code="INVALID_EVENT_NOTICE",
+        )
+
+
+def _event_payload(event: Event, openable_notice_ids: set[int], *, include_configured_notice: bool = False) -> dict:
+    data = {
         "id": event.id,
         "title": event.title,
-        "description": event.description,
-        "location": event.location,
         "category": event.category,
         "color": event.color,
         "start_at": event.start_at,
         "end_at": event.end_at,
-        "notice_post_id": notice_post_id,
+        "notice_post_id": event.notice_post_id if event.notice_post_id in openable_notice_ids else None,
         "created_by": event.created_by,
         "created_at": event.created_at,
         "updated_at": event.updated_at,
     }
+    if include_configured_notice:
+        data["configured_notice_post_id"] = event.notice_post_id
+    return data
 
 
 @router.get("")
@@ -155,22 +171,26 @@ def dispatch_event_reminders(
 
 
 @router.get("/{event_id}")
-def get_event(event_id: int, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+def get_event(event_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     event = db.get(Event, event_id)
     if event is None:
         raise AppException(status_code=404, message="Event not found.", code="NOT_FOUND")
-    return success_response(_event_payload(event, openable_notice_post_ids(db, [event])))
+    return success_response(
+        _event_payload(event, openable_notice_post_ids(db, [event]), include_configured_notice=current_user.role == "admin")
+    )
 
 
 @router.post("")
 def create_event(payload: EventCreate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
-    event = Event(**_event_write_payload(payload), created_by=admin.id)
+    data = _event_write_payload(payload)
+    _validate_event_notice(db, payload.notice_post_id)
+    event = Event(**data, created_by=admin.id)
     db.add(event)
     db.flush()
     log_admin_action(db, actor_id=admin.id, action="event.create", target_type="event", target_id=event.id)
     db.commit()
     db.refresh(event)
-    return success_response(_event_payload(event, openable_notice_post_ids(db, [event])))
+    return success_response(_event_payload(event, openable_notice_post_ids(db, [event]), include_configured_notice=True))
 
 
 @router.put("/{event_id}")
@@ -180,16 +200,19 @@ def update_event(
     db: Session = Depends(get_db),
     admin: User = Depends(require_admin),
 ):
-    event = db.get(Event, event_id)
+    event = db.get(Event, event_id, with_for_update=True)
     if event is None:
         raise AppException(status_code=404, message="Event not found.", code="NOT_FOUND")
 
-    for key, value in _event_write_payload(payload).items():
+    data = _event_write_payload(payload)
+    if "notice_post_id" in data and data["notice_post_id"] != event.notice_post_id:
+        _validate_event_notice(db, data["notice_post_id"])
+    for key, value in data.items():
         setattr(event, key, value)
     log_admin_action(db, actor_id=admin.id, action="event.update", target_type="event", target_id=event.id)
     db.commit()
     db.refresh(event)
-    return success_response(_event_payload(event, openable_notice_post_ids(db, [event])))
+    return success_response(_event_payload(event, openable_notice_post_ids(db, [event]), include_configured_notice=True))
 
 
 @router.delete("/{event_id}")

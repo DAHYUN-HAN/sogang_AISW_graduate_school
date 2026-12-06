@@ -565,6 +565,8 @@ Definition of done:
 
 ## Work Package 7: Phase 4 Schedule and Events
 
+- 2026-12-06 WP5/WP7/WP8: web administrators can preview and update club representative images from the list. The schedule list uses 10-row pagination with title search and period filters. The editor manages optional notice links and no longer accepts location or description. Migration 0040_remove_event_details extends the deployed 0039_android_fcm_push revision and drops the two unused columns.
+
 Source: Notion `Core feature C: schedule/events`.
 
 Scope:

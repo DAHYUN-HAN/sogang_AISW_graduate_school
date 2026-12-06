@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router as expoRouter, useGlobalSearchParams, usePathname } from "expo-router";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, type FieldErrors } from "react-hook-form";
 import { Keyboard, Platform, Pressable, ScrollView, View } from "react-native";
 import { AdminBoardContentQueryState, NoticeImageUploadFeedback, adminBoardContentQueryPolicy, beginNoticeEditorOperation, mergeNoticeAttachments, noticeEditorBoardTransition, noticeEditorOperationResult, noticeImageUploadIssueMessage, noticeUploadButtonLabel, publicNoticeBoardSelection, replaceNoticeAttachment, type NoticeEditorOperation } from "../../components/admin/AdminBoardContentPanel";
 import { adminBoardContentTarget, adminBoardCreateCancelTransition, adminBoardCreateTransition, adminBoardCreationResult, adminBoardNavigationIntentResolution, adminBoardScopeTransition, adminBoardSelectionTransition, adminBoardsWithCreatedBoard, boardSettingsSaveResult, shouldClearOptimisticCreatedBoard, type AdminBoardNavigationIntent } from "../../components/admin/AdminBoardManagementNavigator";
@@ -14,19 +14,21 @@ import MediaImage from "../../components/MediaImage";
 import { invalidatePostMutationCaches, postMutationCacheTargets } from "../../hooks/usePosts";
 import { adminApi, bannerApi, boardApi, commentApi, eventApi, faqApi, postApi, registrationApi, reportApi } from "../../services/api";
 import { useUserStore } from "../../stores/userStore";
-import type { AdminAuditLog, AdminReportItem, AdminUserItem, BannerItem, Board, EventItem, FAQItem, MajorOption, MediaAsset, MutualAidStatus, PostListItem, PrivacyPolicyVersion, ReportStatus } from "../../types";
+import { requestWriteLeave, setWriteLeaveGuard } from "../../stores/writeLeaveGuard";
+import type { AdminAuditLog, AdminReportItem, AdminUserItem, BannerItem, Board, EventItem, EventPayload, FAQItem, MajorOption, MediaAsset, MutualAidStatus, PostListItem, PrivacyPolicyVersion, ReportStatus } from "../../types";
 import { adminBoardSettingsDraft, adminBoardSettingsPayload, externalLinkMetadata, validateExternalHttpUrl, type AdminBoardSettingsDraft } from "../../utils/adminBoardSettings";
 import { adminBoardCapability, adminBoardContentControl, adminBoardDestinationForLegacySection, adminBoardDestinationForSlug, adminBoardNavigationTransition, adminCalendarQueryEnabled, adminDeferredEventGateInitialState, adminDeferredEventGateTransition, adminFaqQueryEnabled, adminPostListQueryParams, adminPostPageForContext, runAdminPostDelete, type AdminBoardContentKind, type AdminBoardDestination, type AdminBoardManagementTab, type AdminContentScope } from "../../utils/adminContentManagement";
-import { adminEventFormRouteTransition } from "../../utils/adminEventForm";
+import { adminEventFormRouteTransition, adminEventNoticeChange, emptyEvent, eventSchema, type EventForm } from "../../utils/adminEventForm";
+import { apiErrorCode, apiErrorStatus } from "../../utils/authValidation";
 import { runAdminMutation } from "../../utils/adminMutationCoordinator";
 import { adminEventDestination, adminSectionFromPath, adminSectionPath, resolveAdminSection } from "../../utils/adminNavigation";
 import { adminSaveFeedback, type AdminSaveFeedbackPresentation } from "../../utils/adminSaveFeedback";
 import { canSaveCohortLeaderCards, canSaveCurrentCouncilCards, canSavePastCouncilCards, cohortLeaderFormsFromMetadata, councilGalleryFields, currentCouncilFormsFromMetadata, moveCouncilIntroductionItem, pastCouncilFormsFromMetadata, withCohortLeaderMetadata, withCurrentCouncilMetadata, withPastCouncilMetadata, type CurrentCouncilFormData } from "../../utils/councilIntroductions";
-import { koreaDateTimeInputToUtcISOString, utcApiDateTimeToKoreaInput } from "../../utils/dateFormat";
+import { formatBoardDateTime, koreaDateTimeInputToUtcISOString, utcApiDateTimeToKoreaInput } from "../../utils/dateFormat";
 import { EVENT_CATEGORY_OPTIONS, eventCategoryValueForSubmit, eventDisplayCategory } from "../../utils/eventCategoryPresentation";
 import { pickAndUploadBannerImage, pickAndUploadContentImage, pickAndUploadImages } from "../../utils/mediaPicker";
 import { formatPastCouncilActivitiesForEditing, parsePastCouncilActivitiesForStorage } from "../../utils/pastCouncil";
-import { ADMIN_POST_MODE_FILTERS, ActionButton, AdminBoardsQueryData, AdminPostCard, AdminPostMode, AdminSection, BOARD_TYPE_LABELS, BannerForm, BannerImageSlot, BannerSaveMessage, BoardForm, COLORS, Chip, CohortLeaderForm, EventCard, EventDateTimePicker, EventForm, ExecutiveFormMember, ExternalLinkDraftState, FAQCard, FAQForm, Field, IntroImageTarget, IntroMemberEditor, IntroPhotoGalleryEditor, MutualAidAdminCard, NOTICE_CATEGORY_OPTIONS, NoticeCard, NoticeForm, OptimisticManagedBoard, Panel, PastCouncilForm, RADIUS, SuggestionAdminCard, SuggestionAdminFilter, USER_ROLE_LABELS, UnsupportedBoardContent, appendedIntroGalleryPatch, bannerFormFromItem, bannerPosition, cleanNullable, cleanOptional, emptyBanner, emptyBoard, emptyCohortLeader, emptyCurrentCouncil, emptyEvent, emptyExecutiveMember, emptyFAQ, emptyNotice, emptyPastCouncil, eventSchema, externalLinkBoardTransition, externalLinkNavigationTransition, externalLinkSaveTransition, firstParam, introGalleryPatch, mediaUrl, nextBannerOrder, normalizeNoticeCategoryValue, parseSort } from "./AdminControls";
+import { ADMIN_POST_MODE_FILTERS, ActionButton, AdminBoardsQueryData, AdminPostCard, AdminPostMode, AdminSection, BOARD_TYPE_LABELS, BannerForm, BannerImageSlot, BannerSaveMessage, BoardForm, COLORS, Chip, CohortLeaderForm, EventCard, EventDateTimePicker, ExecutiveFormMember, ExternalLinkDraftState, FAQCard, FAQForm, Field, IntroImageTarget, IntroMemberEditor, IntroPhotoGalleryEditor, MutualAidAdminCard, NOTICE_CATEGORY_OPTIONS, NoticeCard, NoticeForm, OptimisticManagedBoard, Panel, PastCouncilForm, RADIUS, SuggestionAdminCard, SuggestionAdminFilter, USER_ROLE_LABELS, UnsupportedBoardContent, appendedIntroGalleryPatch, bannerFormFromItem, bannerPosition, cleanNullable, cleanOptional, emptyBanner, emptyBoard, emptyCohortLeader, emptyCurrentCouncil, emptyExecutiveMember, emptyFAQ, emptyNotice, emptyPastCouncil, externalLinkBoardTransition, externalLinkNavigationTransition, externalLinkSaveTransition, firstParam, introGalleryPatch, mediaUrl, nextBannerOrder, normalizeNoticeCategoryValue, parseSort } from "./AdminControls";
 
 import { useAdminAlert } from "../../utils/adminAlert";
 import AdminNoticePollEditor from "./AdminNoticePollEditor";
@@ -36,6 +38,7 @@ import { insertNoticeBodyImage, noticeBodyBlocks, noticeBodyDraft, removeNoticeB
 import { noticePollDraft, noticePollPayload } from "../../utils/noticePoll";
 import { noticeSaveIssue } from "../../utils/noticePollUsability";
 import AdminNoticePreview from "./AdminNoticePreview";
+import { ScheduleEditor, ScheduleList } from "./AdminScheduleWeb";
 
 import { adminPostRouter } from "../../utils/adminPostRouter";
 import { BoardFilterRow, BoardSectionTitle } from "./AdminBoardTheme";
@@ -43,18 +46,23 @@ import { BoardFilterRow, BoardSectionTitle } from "./AdminBoardTheme";
 export function useAdminController() {
   const Alert = useAdminAlert();
 
-  const params = useGlobalSearchParams<{ editEventId?: string; section?: string; scope?: string }>();
+  const params = useGlobalSearchParams<{ createEvent?: string; editEventId?: string; section?: string; scope?: string }>();
   const pathname = usePathname();
   const router = useMemo(() => adminPostRouter(expoRouter, Platform.OS === "web"), []);
   const eventPage = adminSectionFromPath(pathname) === "schedule" ? "schedule" : "boardManagement";
 
   const editEventIdParam = firstParam(params.editEventId);
 
-  const editEventId = editEventIdParam ? Number(editEventIdParam) : null;
+  const requestedEditEventId = Number(editEventIdParam);
+  const editEventId = Number.isSafeInteger(requestedEditEventId) && requestedEditEventId > 0 ? requestedEditEventId : null;
 
+  const webSchedule = eventPage === "schedule" && Platform.OS === "web";
+  const createEventOpen = webSchedule && firstParam(params.createEvent) === "1";
+  const scheduleEditorOpen = webSchedule && (createEventOpen || Boolean(editEventId));
+  const eventRequestOptions = webSchedule ? { skipAppErrorOverlay: true } : undefined;
   const rawAdminSection = eventPage === "schedule" ? undefined : firstParam(params.section);
 
-  const rawAdminLinkKey = [pathname, rawAdminSection ?? "", firstParam(params.scope) ?? "", editEventIdParam ?? ""].join(":");
+  const rawAdminLinkKey = [pathname, rawAdminSection ?? "", firstParam(params.scope) ?? "", editEventIdParam ?? "", createEventOpen ? "create" : ""].join(":");
 
   const user = useUserStore((state) => state.user);
 
@@ -97,6 +105,11 @@ export function useAdminController() {
   const deferredEventNavigationRef = useRef(adminDeferredEventGateInitialState(rawAdminLinkKey));
 
   const eventFormEditIdRef = useRef(editEventId);
+  const scheduleNoticeBaselineRef = useRef<number | null>(null);
+  const eventMutationRef = useRef(false);
+  const [eventMutationPending, setEventMutationPending] = useState(false);
+  const [hydratedScheduleEdit, setHydratedScheduleEdit] = useState<number | null>(null);
+  const [scheduleFeedback, setScheduleFeedback] = useState<string | null>(null);
 
   const [postSearch, setPostSearch] = useState("");
 
@@ -322,7 +335,7 @@ export function useAdminController() {
 
   const eventsQuery = useQuery({
     queryKey: ["admin-events"],
-    queryFn: () => eventApi.getEvents(),
+    queryFn: () => eventApi.getEvents(undefined, eventRequestOptions),
     enabled: isAdmin && adminCalendarQueryEnabled(
       section,
       Boolean(editEventId),
@@ -335,12 +348,12 @@ export function useAdminController() {
 
   const editEventExists = Boolean(editEventId) && adminEventList.some((event) => event.id === editEventId);
 
-  const editEventMissing = eventsQuery.isSuccess && Boolean(editEventId) && !editEventExists;
+  const editEventMissing = !webSchedule && eventsQuery.isSuccess && Boolean(editEventId) && !editEventExists;
 
   const editEventQuery = useQuery({
     queryKey: ["event", editEventId],
-    queryFn: () => eventApi.getEvent(editEventId ?? 0),
-    enabled: isAdmin && editEventExists,
+    queryFn: () => eventApi.getEvent(editEventId ?? 0, eventRequestOptions),
+    enabled: isAdmin && (webSchedule ? editEventId !== null : editEventExists),
     retry: false,
   });
 
@@ -459,10 +472,21 @@ export function useAdminController() {
     [boardsQuery.data?.data]
   );
 
-  const { control, handleSubmit, reset } = useForm<EventForm>({
+  const { control, handleSubmit, reset, setError: setEventError, formState: { errors: eventErrors, isDirty: eventDirty } } = useForm<EventForm>({
     resolver: zodResolver(eventSchema),
     defaultValues: emptyEvent,
   });
+
+  useEffect(() => {
+    if (!scheduleEditorOpen || !eventDirty) return;
+    setWriteLeaveGuard((proceed) => Alert.alert("작성 중인 일정", "저장하지 않은 변경 사항을 버리고 나갈까요?", [
+      { text: "계속 편집", style: "cancel" },
+      { text: "나가기", style: "destructive", onPress: () => { reset(emptyEvent); setWriteLeaveGuard(null); proceed(); } },
+    ]));
+    const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", beforeUnload);
+    return () => { setWriteLeaveGuard(null); window.removeEventListener("beforeunload", beforeUnload); };
+  }, [Alert, eventDirty, reset, scheduleEditorOpen]);
 
   useEffect(() => {
     const nextPublicBoardId = publicNoticeBoardSelection(noticeBoards, selectedNoticeBoardId);
@@ -588,6 +612,10 @@ export function useAdminController() {
   }, [editEventId, reset]);
 
   useEffect(() => {
+    if (!editEventId || !webSchedule) setHydratedScheduleEdit(null);
+  }, [editEventId, webSchedule]);
+
+  useEffect(() => {
     const transition = adminBoardNavigationTransition(handledLegacySection.current, {
       type: "legacy",
       rawSection: rawAdminSection,
@@ -637,6 +665,7 @@ export function useAdminController() {
     if (!event) {
       return;
     }
+    if (webSchedule && (editEventQuery.isFetching || editEventQuery.isError || hydratedScheduleEdit === event.id)) return;
     const gate = adminDeferredEventGateTransition(deferredEventNavigationRef.current, {
       type: "apply",
       rawLinkKey: rawAdminLinkKey,
@@ -651,15 +680,17 @@ export function useAdminController() {
       setBoardManagementBoardId(destination.boardId);
       setBoardManagementTab(destination.tab);
     }
+    const configuredNoticeId = event.configured_notice_post_id ?? event.notice_post_id ?? null;
+    scheduleNoticeBaselineRef.current = configuredNoticeId;
     reset({
       title: event.title,
       category: eventDisplayCategory(event.category),
       start_at: utcApiDateTimeToKoreaInput(event.start_at),
       end_at: utcApiDateTimeToKoreaInput(event.end_at),
-      location: event.location ?? "",
-      description: event.description ?? "",
+      notice_post_id: configuredNoticeId,
     });
-  }, [boards, editEventQuery.data?.data, eventPage, rawAdminLinkKey, reset]);
+    if (webSchedule) setHydratedScheduleEdit(event.id);
+  }, [boards, editEventQuery.data?.data, editEventQuery.isError, editEventQuery.isFetching, eventPage, hydratedScheduleEdit, rawAdminLinkKey, reset, webSchedule]);
 
   useEffect(() => {
     const currentBanners = bannersQuery.data?.data ?? [];
@@ -796,7 +827,8 @@ export function useAdminController() {
     if (boardSettingsSavingRef.current || externalLinkSavingRef.current || noticeOperationRef.current) return;
     beginExplicitAdminNavigation();
     if (Platform.OS === "web") {
-      if (nextSection === "schedule" && eventPage === "schedule" && editEventIdParam) {
+      if (nextSection === "schedule" && scheduleEditorOpen) {
+        reset(emptyEvent);
         router.replace(adminEventDestination("schedule", Platform.OS) as never);
       } else {
         setSection(nextSection);
@@ -2132,6 +2164,7 @@ export function useAdminController() {
   };
 
   const onSubmitEvent = async (values: EventForm) => {
+    if (eventMutationRef.current) return;
     const eventUpdateId = editEventQuery.data?.data?.id ?? null;
     if (editEventId && !eventUpdateId) {
       Alert.alert("일정 확인", "이미 삭제되었거나 없는 일정입니다. 목록에서 다시 선택해주세요.");
@@ -2148,43 +2181,80 @@ export function useAdminController() {
       return;
     }
 
-    const payload = {
+    const payload: EventPayload = {
       title: values.title,
       category: eventCategoryValueForSubmit(eventDisplayCategory(values.category)),
       start_at: startAt,
       end_at: endAt ?? undefined,
-      location: cleanOptional(values.location ?? ""),
-      description: cleanOptional(values.description ?? ""),
+      ...(webSchedule ? adminEventNoticeChange(values.notice_post_id ?? null, eventUpdateId ? scheduleNoticeBaselineRef.current : null) : {}),
     };
 
     const navigationAtSubmit = deferredEventNavigationRef.current;
+    eventMutationRef.current = true;
+    setEventMutationPending(true);
     try {
       if (eventUpdateId) {
-        await eventApi.updateEvent(eventUpdateId, payload);
+        await eventApi.updateEvent(eventUpdateId, payload, eventRequestOptions);
       } else {
-        await eventApi.createEvent(payload);
+        await eventApi.createEvent(payload, eventRequestOptions);
       }
       if (deferredEventNavigationRef.current === navigationAtSubmit) {
-        if (eventUpdateId) router.replace(adminEventDestination(eventPage, Platform.OS) as never);
         reset(emptyEvent);
+        if (eventUpdateId || webSchedule) router.replace(adminEventDestination(eventPage, Platform.OS) as never);
+        if (webSchedule) setScheduleFeedback(eventUpdateId ? "일정이 수정되었습니다." : "일정이 등록되었습니다.");
       }
+      if (eventUpdateId) queryClient.invalidateQueries({ queryKey: ["event", eventUpdateId] });
       queryClient.invalidateQueries({ queryKey: ["admin-events"] });
       queryClient.invalidateQueries({ queryKey: ["events"] });
       queryClient.invalidateQueries({ queryKey: ["home", "events"] });
-    } catch {
-      Alert.alert("저장 실패", "일정 입력 정보를 확인하세요.");
+    } catch (error) {
+      if (!webSchedule) {
+        Alert.alert("저장 실패", "일정 입력 정보를 확인하세요.");
+      } else if (deferredEventNavigationRef.current === navigationAtSubmit) {
+        if (apiErrorCode(error) === "INVALID_EVENT_NOTICE") {
+          setEventError("notice_post_id", { message: "회원이 볼 수 있는 게시 중인 공지를 다시 선택하세요." });
+        } else {
+          setEventError("root", { message: "일정을 저장하지 못했어요. 입력 내용을 확인하고 다시 시도해 주세요." });
+        }
+      }
+    } finally {
+      eventMutationRef.current = false;
+      setEventMutationPending(false);
     }
   };
 
+  const openNewEvent = () => {
+    if (eventMutationRef.current) return;
+    beginExplicitAdminNavigation();
+    reset(emptyEvent);
+    setScheduleFeedback(null);
+    router.push({ pathname: adminSectionPath("schedule"), params: { createEvent: "1" } } as never);
+  };
+
+  const closeScheduleEditor = () => {
+    if (eventMutationRef.current) return;
+    const close = () => {
+      beginExplicitAdminNavigation();
+      reset(emptyEvent);
+      router.replace(adminEventDestination("schedule", Platform.OS) as never);
+    };
+    if (!requestWriteLeave(close)) close();
+  };
+
   const handleEditEvent = (event: EventItem) => {
+    if (eventMutationRef.current) return;
+    if (webSchedule) setScheduleFeedback(null);
     if (eventPage === "boardManagement") openManagedBoard("academic-calendar");
     router.push(adminEventDestination(eventPage, Platform.OS, event.id) as never);
   };
 
   const deleteEventFromList = async (event: EventItem) => {
+    if (eventMutationRef.current) return;
     const navigationAtDelete = deferredEventNavigationRef.current;
+    eventMutationRef.current = true;
+    setEventMutationPending(true);
     try {
-      await eventApi.deleteEvent(event.id);
+      await eventApi.deleteEvent(event.id, eventRequestOptions);
       if (editEventId === event.id && deferredEventNavigationRef.current === navigationAtDelete) {
         reset(emptyEvent);
         router.replace(adminEventDestination(eventPage, Platform.OS) as never);
@@ -2192,22 +2262,20 @@ export function useAdminController() {
       queryClient.invalidateQueries({ queryKey: ["admin-events"] });
       queryClient.invalidateQueries({ queryKey: ["events"] });
       queryClient.invalidateQueries({ queryKey: ["home", "events"] });
-      Alert.alert("삭제 완료", "일정이 삭제되었습니다.");
+      queryClient.removeQueries({ queryKey: ["event", event.id] });
+      if (webSchedule && deferredEventNavigationRef.current === navigationAtDelete) setScheduleFeedback("일정이 삭제되었습니다.");
+      else if (!webSchedule) Alert.alert("삭제 완료", "일정이 삭제되었습니다.");
     } catch {
       Alert.alert("삭제 실패", "이미 삭제되었거나 일정을 삭제할 수 없습니다.");
+    } finally {
+      eventMutationRef.current = false;
+      setEventMutationPending(false);
     }
   };
 
   const handleDeleteEventFromList = (event: EventItem) => {
-    if (Platform.OS === "web") {
-      const ok = window.confirm(`"${event.title}" 일정을 삭제할까요?`);
-      if (ok) {
-        void deleteEventFromList(event);
-      }
-      return;
-    }
-
-    Alert.alert("일정 삭제", `"${event.title}" 일정을 삭제할까요?`, [
+    if (eventMutationRef.current) return;
+    Alert.alert("일정 삭제", `“${event.title}” (${formatBoardDateTime(event.start_at)}) 일정을 삭제할까요?`, [
       { text: "취소", style: "cancel" },
       {
         text: "삭제",
@@ -2215,6 +2283,11 @@ export function useAdminController() {
         onPress: () => void deleteEventFromList(event),
       },
     ]);
+  };
+
+  const onInvalidScheduleEvent = (errors: FieldErrors<EventForm>) => {
+    const field = (["title", "start_at", "end_at"] as const).find((name) => errors[name]);
+    if (field) setTimeout(() => document.getElementById(`schedule-${field}`)?.focus(), 0);
   };
 
   const handleEditActivityHistoryNotice = (item: PostListItem) => {
@@ -2825,7 +2898,25 @@ export function useAdminController() {
     </View>
   );
 
-  const renderCalendarContent = () => (
+  const renderCalendarContent = () => {
+    if (webSchedule) {
+      const editingEvent = editEventQuery.data?.data;
+      const unavailableNoticeId = editingEvent?.notice_post_id ? null : editingEvent?.configured_notice_post_id ?? null;
+      return <View style={{ gap: 16 }}>
+        <View style={{ display: scheduleEditorOpen ? "none" : "flex" }}>
+          <ScheduleList events={events} loading={eventsQuery.isLoading} error={eventsQuery.isError} busy={eventMutationPending}
+            feedback={scheduleFeedback} onRetry={() => void eventsQuery.refetch()}
+            onCreate={openNewEvent} onEdit={handleEditEvent} onDelete={handleDeleteEventFromList} />
+        </View>
+        {scheduleEditorOpen ? <ScheduleEditor key={editEventId ?? "new"} control={control} errors={eventErrors} boards={boards}
+          editing={Boolean(editEventId)} ready={!editEventId || hydratedScheduleEdit === editEventId}
+          error={editEventQuery.isError} missing={apiErrorStatus(editEventQuery.error) === 404}
+          saving={eventMutationPending} unavailableNoticeId={unavailableNoticeId}
+          onRetry={() => void editEventQuery.refetch()}
+          onClose={closeScheduleEditor} onSave={() => void handleSubmit(onSubmitEvent, onInvalidScheduleEvent)()} /> : null}
+      </View>;
+    }
+    return (
     <View style={{ gap: 12 }}>
       <Panel>
         <View style={{ gap: 10 }}>
@@ -2847,15 +2938,15 @@ export function useAdminController() {
           )} />
           <Controller control={control} name="start_at" render={({ field }) => <EventDateTimePicker label="시작일시" value={field.value ?? ""} onChange={field.onChange} fallbackTime="09:00" />} />
           <Controller control={control} name="end_at" render={({ field }) => <EventDateTimePicker label="종료일시" value={field.value ?? ""} onChange={field.onChange} fallbackTime="11:00" />} />
-          <Controller control={control} name="location" render={({ field }) => <Field onChangeText={field.onChange} placeholder="장소" value={field.value ?? ""} />} />
-          <Controller control={control} name="description" render={({ field }) => <Field multiline onChangeText={field.onChange} placeholder="상세 설명" value={field.value ?? ""} />} />
-          <ActionButton icon="save-outline" label={editEventId ? "일정 저장" : "일정 등록"} onPress={() => { Keyboard.dismiss(); handleSubmit(onSubmitEvent)(); }} />
+          {Object.values(eventErrors).map((error, index) => error?.message ? <Text key={index} accessibilityRole="alert" style={{ color: COLORS.error }}>{error.message}</Text> : null)}
+          <ActionButton icon="save-outline" label={eventMutationPending ? "저장 중…" : editEventId ? "일정 저장" : "일정 등록"} disabled={eventMutationPending} onPress={() => { Keyboard.dismiss(); void handleSubmit(onSubmitEvent)(); }} />
         </View>
       </Panel>
       <AdminBoardContentQueryState isLoading={eventsQuery.isLoading} isError={eventsQuery.isError} isEmpty={events.length === 0} emptyMessage="등록된 일정이 없습니다." onRetry={() => void eventsQuery.refetch()} />
-      {events.map((event) => <View key={event.id} style={{ gap: 8 }}><EventCard event={event} onEdit={handleEditEvent} /><ActionButton icon="trash-outline" label="일정 삭제" onPress={() => handleDeleteEventFromList(event)} tone="danger" /></View>)}
+      {events.map((event) => <View key={event.id} style={{ gap: 8 }}><EventCard event={event} onEdit={handleEditEvent} /><ActionButton icon="trash-outline" label="일정 삭제" onPress={() => handleDeleteEventFromList(event)} tone="danger" disabled={eventMutationPending} /></View>)}
     </View>
-  );
+    );
+  };
 
   const renderExternalLinkContent = () => (
     <View style={{ gap: 12 }}>

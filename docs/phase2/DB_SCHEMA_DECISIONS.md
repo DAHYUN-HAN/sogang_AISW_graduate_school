@@ -378,13 +378,12 @@ Columns:
 
 - `id`
 - `title VARCHAR(200) NOT NULL`
-- `description TEXT NULL`
-- `location VARCHAR(200) NULL`
 - `category VARCHAR(30) NOT NULL`
 - `color VARCHAR(20) NULL`
 - `start_at DATETIME NOT NULL`
 - `end_at DATETIME NULL`
 - `created_by FK users.id`
+- `notice_post_id FK posts.id NULL` (indexed, `ON DELETE SET NULL`)
 - `created_at DATETIME NOT NULL`
 - `updated_at DATETIME NOT NULL`
 
@@ -715,7 +714,9 @@ board-delete behavior on SQLite. A live PostgreSQL `0029` rehearsal is pending b
 was unavailable; the exact environmental limitation is recorded in the roster/payment QA report.
 
 - 2026-09-17 WP5/WP9: club operational lifecycle uses the existing `posts.metadata` JSONB field on `club-promo` guides: `club_operation_status` is `active` or `ended`, independent of recruitment category/status. Missing legacy values mean active; no table, column, migration, or bulk backfill is required. The API validates explicit writes and preserves the value when older clients omit the key. Existing `activity_source_post_id` links retain historical certification access after operation ends.
-- 2026-09-29: `events.notice_post_id` (nullable integer, FK to `posts.id` with `ON DELETE SET NULL`, indexed) links an event to the notice that explains it. Migration `0030_event_notice_link` adds the column only; every existing event starts empty. Administrators fill it directly in the database because the event write schema deliberately omits the field, which also means an app-side event edit cannot wipe it. Deleting the linked post nulls the column rather than blocking the delete, and reads additionally hide links whose target is no longer openable.
+- 2026-09-29: `events.notice_post_id` (nullable integer, FK to `posts.id` with `ON DELETE SET NULL`, indexed) links an event to the notice that explains it. Migration `0030_event_notice_link` added the column only, with existing events starting empty. Administrators initially configured it directly in the database. Hard-deleting a linked post clears the column. Event and notification reads suppress links that members can no longer open.
+- 2026-12-01 WP7/WP8: administrators can set, replace, or clear `events.notice_post_id` through the event write API. Legacy updates that omit the field preserve the saved value. The existing foreign key and index support the editor without a schema migration or backfill.
+- 2026-12-06 WP7/WP8: migration `0040_remove_event_details` drops `events.location` and `events.description`. Scheduled dates and notice links are preserved. Verify a backup containing the existing values before live rollout. Stop old backend processes that still query the columns before the drop, and start the updated processes after the migration. Downgrade recreates both columns as nullable. Recover their previous values from the backup if needed.
 - 2026-09-28: the operational lifecycle now covers `study-recruit` and `networking-programs` as well, and the key is renamed to `metadata.operation_status`. Still JSONB only — no table, column, or Alembic migration. `club_operation_status` remains readable so unmigrated rows keep working, and any update through the API rewrites the row to the new key, so a bulk backfill is optional rather than required. Study and networking statuses are written directly in the database by an administrator; because the app never sends the key for those boards, the update path explicitly carries the stored value over, otherwise an ordinary edit by the post author would erase it.
 - 2026-09-30 WP5/WP9 override: migration `0031_operation_status_only` moves any stored `club_operation_status` into `operation_status` and removes the old key. When both keys exist, the new key wins; only the exact `ended` value remains ended. Missing status still means active. The API and mobile app now read only `operation_status`, and source-guide writes reject the old key. Omitted status on update still preserves a stored new-key value.
 

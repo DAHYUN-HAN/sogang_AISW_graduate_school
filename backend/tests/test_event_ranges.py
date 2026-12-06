@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
+import pytest
 from sqlalchemy import select
 
 from app.models.event import Event
@@ -130,6 +131,31 @@ def test_admin_event_update_normalizes_korea_offset_to_utc_storage(api) -> None:
     assert response.json()["data"]["start_at"] == "2026-08-31T15:00:00Z"
     with api.session() as db:
         assert db.get(Event, event_id).start_at == datetime(2026, 8, 31, 15, 0)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"title": "　 \t"},
+        {"title": "한" * 201},
+        {"end_at": "2026-09-01T05:59:00+06:00"},
+    ],
+)
+def test_admin_event_write_rejects_invalid_fields(api, changes) -> None:
+    with api.session() as db:
+        event = _event("기존 일정", _kst(2026, 9, 1, 9))
+        db.add(event)
+        db.commit()
+        event_id = event.id
+
+    headers = api.headers["admin"]
+    payload = {"title": "개강", "category": "academic", "start_at": "2026-09-01T09:00:00+09:00", **changes}
+    for response in (
+        api.client.post("/api/events", headers=headers, json=payload),
+        api.client.put(f"/api/events/{event_id}", headers=headers, json=payload),
+    ):
+        assert response.status_code == 422
+        assert response.json()["code"] == "VALIDATION_ERROR"
 
 
 def test_event_reminders_use_the_full_korea_calendar_day(api) -> None:
