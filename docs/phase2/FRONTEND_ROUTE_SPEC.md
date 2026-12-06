@@ -77,6 +77,11 @@ lists side by side on desktop and stack on narrow screens. Review unlinked
 voters in `명부 확인 필요`, where the administrator can search and confirm by
 student number. Show the activity board with each `1회 납부` entry.
 
+The administrator can review eligible paid roster matches together under
+`일괄 연결 후보`. The review follows the selected response filter. Saving
+links the reviewed matches and refreshes the report. Other respondents
+continue through individual `명부 확인`.
+
 Kakao parity follow-up: option rows always expose a separate count button, including
 before voting; opening people does not change the local selection. Whole-card
 status has 항목별 / 회원별 / 미참여 tabs, using the shared Council person cards.

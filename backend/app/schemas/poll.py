@@ -80,3 +80,8 @@ class PollRosterLinkWrite(BaseModel):
 class PollRosterCandidateSearch(BaseModel):
     model_config = ConfigDict(extra="forbid")
     q: str | None = Field(default=None, max_length=100)
+
+
+class PollBulkRosterLinkWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    snapshot: str = Field(pattern=r"^[0-9a-f]{64}$")

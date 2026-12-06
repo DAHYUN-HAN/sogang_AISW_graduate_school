@@ -1,16 +1,25 @@
 """Administrator-only attendance report and confirmed roster linkage."""
 
+from collections import Counter
+from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
+from hashlib import sha256
 from io import BytesIO
+import json
+import re
 
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.utils import get_column_letter
-from sqlalchemy import and_, case, false, func, or_, select
+from sqlalchemy import and_, case, false, func, or_, select, text
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app.audit import log_admin_action
+from app.deps import require_admin
+from app.dues_payer_import import STUDENT_NUMBER_PATTERN
+from app.dues_payment_service import lock_dues_mutation
 from app.models.board import Board
 from app.models.dues_payment import DuesPayment
 from app.models.poll import PollBallot, PollOption, PollQuestion, PollSelection
@@ -246,6 +255,178 @@ def set_roster_link(
             "roster_member_id": roster_member_id,
         },
     )
+
+
+@dataclass(frozen=True)
+class BulkRosterCandidate:
+    user_id: int
+    nickname: str
+    cohort: str
+    major: str
+    roster_member_id: int
+    student_number: str
+    payment_scope: str
+    once_board_id: int | None
+    once_board_name: str | None
+
+    def display_item(self) -> dict:
+        return {
+            "user_id": self.user_id,
+            "nickname": self.nickname,
+            "cohort": self.cohort,
+            "major": self.major,
+            "student_number": self.student_number,
+            "payment_scope": self.payment_scope,
+            "once_board_name": self.once_board_name,
+        }
+
+
+def _identity_key(name: str, cohort: str, major: str | None) -> tuple[str, int, str] | None:
+    name_key = "".join(name.lower().split())
+    major_key = "".join((major or "").lower().split())
+    if name_key and major_key and re.fullmatch(r"\d{1,3}", cohort):
+        return name_key, int(cohort), major_key
+    return None
+
+
+def _bulk_candidates(db: Session, question: PollQuestion, option: PollOption | None) -> list[BulkRosterCandidate]:
+    responses = _question_responses(question.id).with_only_columns(PollSelection.ballot_id)
+    if option is not None:
+        responses = responses.where(PollOption.id == option.id)
+    respondent_ids = select(PollBallot.user_id).where(
+        PollBallot.poll_id == question.poll_id, PollBallot.id.in_(responses),
+    )
+    accounts = select(
+        User.id, User.nickname, User.cohort, User.major,
+        User.id.in_(respondent_ids).label("voted"),
+        PollRosterLink.user_id.is_not(None).label("linked"),
+    ).outerjoin(PollRosterLink, PollRosterLink.user_id == User.id).order_by(User.cohort, User.nickname, User.id)
+    account_counts = Counter()
+    unlinked_voters = []
+    for account in db.execute(accounts):
+        key = _identity_key(account.nickname, (account.cohort or "").strip(" "), account.major)
+        if key is None:
+            continue
+        account_counts[key] += 1
+        if account.voted and not account.linked:
+            unlinked_voters.append((key, account))
+    if not unlinked_voters:
+        return []
+
+    roster = select(
+        StudentRosterMember.id, StudentRosterMember.name, StudentRosterMember.major, StudentRosterMember.student_number,
+        DuesPayment.scope, DuesPayment.once_board_id, Board.name.label("once_board_name"),
+        PollRosterLink.user_id.is_not(None).label("linked"),
+    ).outerjoin(DuesPayment, DuesPayment.roster_member_id == StudentRosterMember.id).outerjoin(
+        Board, Board.id == DuesPayment.once_board_id
+    ).outerjoin(PollRosterLink, PollRosterLink.roster_member_id == StudentRosterMember.id)
+    unique_roster = {}
+    for row in db.execute(roster):
+        if not STUDENT_NUMBER_PATTERN.fullmatch(row.student_number):
+            continue
+        key = _identity_key(row.name, row.student_number[1:3], row.major)
+        if key is not None:
+            # Count every roster record, even one without a current payment.
+            unique_roster[key] = row if key not in unique_roster else None
+
+    candidates = []
+    for key, account in unlinked_voters:
+        row = unique_roster.get(key)
+        if account_counts[key] != 1 or row is None or row.linked or row.scope not in {"ALL", "ONCE"}:
+            continue
+        candidates.append(BulkRosterCandidate(
+            user_id=account.id,
+            nickname=account.nickname,
+            cohort=account.cohort,
+            major=account.major,
+            roster_member_id=row.id,
+            student_number=row.student_number,
+            payment_scope=row.scope,
+            once_board_id=row.once_board_id,
+            once_board_name=row.once_board_name,
+        ))
+    return candidates
+
+
+def _bulk_snapshot(question: PollQuestion, option: PollOption | None, candidates: list[BulkRosterCandidate]) -> str:
+    reviewed = json.dumps(
+        [question.id, option.id if option else None, [asdict(candidate) for candidate in candidates]],
+        sort_keys=True, separators=(",", ":"),
+    )
+    return sha256(reviewed.encode()).hexdigest()
+
+
+def bulk_roster_preview(db: Session, question: PollQuestion, option: PollOption | None) -> dict:
+    candidates = _bulk_candidates(db, question, option)
+    return {
+        "items": [candidate.display_item() for candidate in candidates],
+        "snapshot": _bulk_snapshot(question, option, candidates),
+    }
+
+
+def _bulk_candidates_changed():
+    fail("POLL_BULK_CANDIDATES_CHANGED", "일괄 연결 후보가 변경되었습니다. 최신 후보를 다시 확인해 주세요.", 409)
+
+
+def confirm_bulk_roster_links(
+    db: Session, post_id: int, question_id: int, option_id: int | None, snapshot: str, admin: User,
+) -> int:
+    post, question = report_question(db, post_id, question_id, admin)
+    option = report_option(db, question, option_id)
+    initial = _bulk_candidates(db, question, option)
+    if _bulk_snapshot(question, option, initial) != snapshot:
+        _bulk_candidates_changed()
+    if not initial:
+        return 0
+
+    try:
+        postgres = db.get_bind().dialect.name == "postgresql"
+        if postgres:
+            db.execute(text("SET LOCAL lock_timeout = '500ms'"))
+
+        # Take the dues advisory lock before anything an import's audit FK might need.
+        lock_dues_mutation(db)
+        # Follow the account-before-post order of individual confirmation and voting.
+        user_ids = [candidate.user_id for candidate in initial]
+        locked_users = db.scalars(select(User.id).where(User.id.in_(user_ids))
+                                 .order_by(User.id).with_for_update(key_share=True)).all()
+        if len(locked_users) != len(user_ids):
+            _bulk_candidates_changed()
+        db.expire(post)
+        _, question = report_question(db, post_id, question_id, admin, lock=True)
+        option = report_option(db, question, option_id)
+
+        roster_ids = [candidate.roster_member_id for candidate in initial]
+        locked_roster = db.scalars(select(StudentRosterMember.id).where(StudentRosterMember.id.in_(roster_ids))
+                                  .order_by(StudentRosterMember.id).with_for_update(key_share=True)).all()
+        if len(locked_roster) != len(roster_ids):
+            _bulk_candidates_changed()
+
+        if postgres:
+            # A different account can become a duplicate by being inserted or edited.
+            # Freeze identity writes only after taking the post and roster locks, as
+            # those transactions may need Users FK access for their audit records.
+            db.execute(text("LOCK TABLE users IN EXCLUSIVE MODE NOWAIT"))
+        current_admin = db.get(User, admin.id, populate_existing=True)
+        if current_admin is None or not current_admin.is_active:
+            fail("UNAUTHORIZED", "Invalid access token.", 401)
+        require_admin(current_admin)
+        current = _bulk_candidates(db, question, option)
+        if _bulk_snapshot(question, option, current) != snapshot:
+            _bulk_candidates_changed()
+
+        for candidate in current:
+            set_roster_link(
+                db, candidate.user_id, candidate.roster_member_id,
+                expected_roster_member_id=None, admin_id=current_admin.id, post_id=post_id, question_id=question_id,
+            )
+        db.commit()
+    except DBAPIError as error:
+        if isinstance(error, IntegrityError) or getattr(error.orig, "sqlstate", None) in {"55P03", "40P01"}:
+            db.rollback()
+            _bulk_candidates_changed()
+        raise
+    return len(current)
 
 
 def build_workbook(report: dict, *, title: str, question: str, option: str) -> bytes:

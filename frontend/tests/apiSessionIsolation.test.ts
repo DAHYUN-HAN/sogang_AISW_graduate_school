@@ -45,12 +45,40 @@ function harness(adapter:(config:any,helpers:{success:(config:any,data?:unknown)
   store=useUserStore;
   const login=(id=1,access="access-A",refresh="refresh-A")=>store.getState().setSession({user:{id,role:"admin",email:`admin${id}@example.test`,nickname:`Admin ${id}`},access_token:access,refresh_token:refresh});
   login();
-  const {api,notificationApi}=load(resolve("services/api.ts"));
+  const {adminPollDuesApi,api,notificationApi}=load(resolve("services/api.ts"));
   const dispatchAuthStorageEvent = (newValue: string | null) => {
     browserWindow.dispatchEvent(Object.assign(new Event("storage"), {key: "aisw-auth-session", newValue}));
   };
-  return {store,api,notificationApi,calls,login,matchesWebSessionPrincipal,dispatchAuthStorageEvent,localStorage};
+  return {store,adminPollDuesApi,api,notificationApi,calls,login,matchesWebSessionPrincipal,dispatchAuthStorageEvent,localStorage};
 }
+
+test("poll dues bulk confirmation sends the reviewed snapshot and keeps the answer filter", async () => {
+  const snapshot = "a".repeat(64);
+  const view = harness(async (config, {success}) => {
+    assert.equal(config.url, "/posts/40/poll/questions/6/dues/bulk-roster-candidates");
+    assert.deepEqual(config.params, {option_id: 12});
+    assert.equal(config.skipAppErrorOverlay, true);
+    if (config.method === "get") return success(config, {items: [], snapshot});
+    assert.equal(config.method, "post");
+    assert.deepEqual(JSON.parse(config.data), {snapshot});
+    return success(config, {linked_count: 1});
+  });
+  const generation = view.store.getState().sessionGeneration;
+  const preview = await view.adminPollDuesApi.bulkCandidates(40, 6, generation, 12, new AbortController().signal);
+  assert.equal(view.calls.length, 1);
+  const saved = await view.adminPollDuesApi.linkBulkCandidates(40, 6, generation, 12, preview.data.snapshot);
+  assert.deepEqual(saved.data, {linked_count: 1});
+  assert.equal(view.calls.length, 2);
+});
+
+test("poll dues bulk confirmation cannot use a replacement administrator login", async () => {
+  const view = harness(async (config, {success}) => success(config));
+  const generation = view.store.getState().sessionGeneration;
+  const pending = view.adminPollDuesApi.linkBulkCandidates(40, 6, generation, undefined, "a".repeat(64));
+  view.login(2);
+  await assert.rejects(pending, /Session changed before the API request/);
+  assert.deepEqual(view.calls, []);
+});
 
 test("an old tab cannot regain private poll access when a late refresh follows cross-tab logout", () => {
   const view = harness(async (config, {success}) => success(config));

@@ -49,6 +49,7 @@ import type {
   NotificationItem,
   NotificationSettings,
   NoticePoll,
+  NoticePollBulkRosterPreview,
   NoticePollDuesReport,
   NoticePollPayload,
   NoticePollParticipant,
@@ -436,6 +437,14 @@ export const adminPollDuesApi = {
   }, signal: AbortSignal) => (await api.get<ApiSuccess<NoticePollDuesReport>>(adminPollDuesPath(postId, questionId), {
     params, signal, skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration,
   })).data,
+  bulkCandidates: async (postId: number, questionId: number, sessionGeneration: number, optionId: number | undefined, signal: AbortSignal) =>
+    (await api.get<ApiSuccess<NoticePollBulkRosterPreview>>(`${adminPollDuesPath(postId, questionId)}/bulk-roster-candidates`, {
+      params: {option_id: optionId}, signal, skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration,
+    })).data,
+  linkBulkCandidates: async (postId: number, questionId: number, sessionGeneration: number, optionId: number | undefined, snapshot: string) =>
+    (await api.post<ApiSuccess<{linked_count: number}>>(`${adminPollDuesPath(postId, questionId)}/bulk-roster-candidates`, {snapshot}, {
+      params: {option_id: optionId}, skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration,
+    })).data,
   candidates: async (postId: number, questionId: number, userId: number, sessionGeneration: number, search: string, signal: AbortSignal) =>
     (await api.post<ApiSuccess<NoticePollRosterCandidate[]>>(`${adminPollDuesPath(postId, questionId)}/participants/${userId}/roster-candidates`, {
       q: search || undefined,

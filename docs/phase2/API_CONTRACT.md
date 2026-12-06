@@ -104,6 +104,17 @@ sent as timezone-aware UTC and displayed/edited in Asia/Seoul time.
   - `GET /export` accepts the same optional option filter and returns the
     complete matching report as XLSX, with `납부자`, `미납자`, and
     `명부 확인 필요` sheets.
+  - `GET /bulk-roster-candidates` accepts the same optional option filter.
+    It returns `items` and a `snapshot` for administrator review. Eligible
+    rows have an exact normalized name, cohort, and major match unique among
+    accounts and roster entries, a current `ALL` or `ONCE` payment, and
+    no prior link for either identity.
+  - `POST /bulk-roster-candidates` takes the same option filter and
+    `{snapshot}`. It validates the same set against current roster and
+    payment records before atomically creating the reviewed links. It
+    returns `{linked_count}`. If the reviewed set changed, it returns
+    `409 POLL_BULK_CANDIDATES_CHANGED` so the administrator can review it
+    again. It does not change any payment record.
 - `POST /posts/{id}/poll/close?question_id=...` closes only that card; omitted ID
   retains the legacy close-all operation. A card already past its deadline keeps
   that deadline as its close time. Explicit administrator dependency and

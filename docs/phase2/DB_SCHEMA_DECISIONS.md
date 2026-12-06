@@ -161,6 +161,10 @@ confirmation. Status resolves from the current `dues_payments`
 row at read/export time, with separate results for an unlinked account and a
 linked roster row with no payment.
 
+Bulk confirmation uses the same link table. The review requires a unique
+match in both the account and roster data and a current payment record.
+Only rows in the confirmed candidate set are eligible for new links.
+
 ### `dues_payments`
 
 The current-term payment table is a sparse child of the permanent roster. No row means `UNPAID`.

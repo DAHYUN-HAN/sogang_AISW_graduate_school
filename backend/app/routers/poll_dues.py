@@ -4,7 +4,9 @@ from sqlalchemy.orm import Session
 from app.deps import get_db, require_admin
 from app.models.user import User
 from app.poll_dues import (
+    bulk_roster_preview,
     build_workbook,
+    confirm_bulk_roster_links,
     dues_report,
     lock_voter_account,
     report_option,
@@ -14,7 +16,7 @@ from app.poll_dues import (
     set_roster_link,
 )
 from app.response import success_response
-from app.schemas.poll import PollRosterCandidateSearch, PollRosterLinkWrite
+from app.schemas.poll import PollBulkRosterLinkWrite, PollRosterCandidateSearch, PollRosterLinkWrite
 
 router = APIRouter(prefix="/posts/{post_id}/poll/questions/{question_id}/dues")
 
@@ -42,6 +44,36 @@ def list_dues(
     )
     response.headers["Cache-Control"] = PRIVATE_CACHE_CONTROL
     return success_response(report)
+
+
+@router.get("/bulk-roster-candidates")
+def preview_bulk_roster_links(
+    post_id: int,
+    question_id: int,
+    response: Response,
+    option_id: int | None = Query(None, ge=1),
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    _, question = report_question(db, post_id, question_id, admin)
+    option = report_option(db, question, option_id)
+    response.headers["Cache-Control"] = PRIVATE_CACHE_CONTROL
+    return success_response(bulk_roster_preview(db, question, option))
+
+
+@router.post("/bulk-roster-candidates")
+def apply_bulk_roster_links(
+    post_id: int,
+    question_id: int,
+    payload: PollBulkRosterLinkWrite,
+    response: Response,
+    option_id: int | None = Query(None, ge=1),
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    linked_count = confirm_bulk_roster_links(db, post_id, question_id, option_id, payload.snapshot, admin)
+    response.headers["Cache-Control"] = PRIVATE_CACHE_CONTROL
+    return success_response({"linked_count": linked_count})
 
 
 @router.post("/participants/{user_id}/roster-candidates")

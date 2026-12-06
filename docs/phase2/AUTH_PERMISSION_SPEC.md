@@ -38,6 +38,11 @@ the verified roster link and current payment records. The candidate lookup
 includes student numbers for confirmation, while the report and workbook
 contain only the display fields and payment classification needed for the task.
 
+Bulk preview and confirmation use the same administrator and parent-notice
+checks. The preview is private and includes student numbers for review.
+Only an explicit confirmation of a valid preview creates links. A stale
+preview cannot change identities or payment records.
+
 P0 attendance correction: only one choice per card, independent revoting until
 that card's administrator closure. First vote permanently freezes that card's
 structure, including after all voters delete their accounts; other cards remain

@@ -259,6 +259,19 @@ export type NoticePollRosterCandidate = {
   major: string | null;
   student_number: string;
 };
+export type NoticePollBulkRosterCandidate = {
+  user_id: number;
+  nickname: string;
+  cohort: string | null;
+  major: string | null;
+  student_number: string;
+  payment_scope: "ALL" | "ONCE";
+  once_board_name: string | null;
+};
+export type NoticePollBulkRosterPreview = {
+  items: NoticePollBulkRosterCandidate[];
+  snapshot: string;
+};
 
 export type SuggestionDetail = {
   category?: string;
