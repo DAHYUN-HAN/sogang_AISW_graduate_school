@@ -169,7 +169,9 @@ test("switching account sort fields preserves the applied search and status and 
   view = page.render();
   assert.deepEqual(view.params, { q: "홍", is_active: true, page: 1, size: 20, sort_by: "email", sort_direction: "asc" });
   assert.match(view.sortButton("이메일").label, /현재 오름차순/);
-  for (const header of ["이름", "기수", "전공", "재학 상태", "계정 상태", "가입일", "최근 접속"]) view.sortButton(header);
+  for (const header of ["이름", "기수", "전공", "계정 상태", "가입일", "최근 접속"]) view.sortButton(header);
+  assert.ok(!view.elements.some(element => element.accessibilityLabel?.startsWith("재학 상태 정렬")));
+  assert.ok(!view.elements.some(element => element.children === "재학 상태" || element.children === "재학"));
   assert.ok(!view.elements.some(element => element.onPress && element.accessibilityLabel?.startsWith("관리 정렬")));
 });
 

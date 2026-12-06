@@ -1376,15 +1376,10 @@ export function UserCard({
   item,
   onRoleToggle,
   onActiveToggle,
-  onEligibilityChange,
 }: {
   item: AdminUserItem;
   onRoleToggle: (item: AdminUserItem) => void;
   onActiveToggle: (item: AdminUserItem) => void;
-  onEligibilityChange: (
-    item: AdminUserItem,
-    payload: Partial<Pick<AdminUserItem, "enrollment_status">>
-  ) => void;
 }) {
   return (
     <View style={{ borderRadius: RADIUS.card, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.surface, padding: 14, gap: 8 }}>
@@ -1403,23 +1398,6 @@ export function UserCard({
       ) : (
         <Text style={{ color: COLORS.subtle, fontSize: 12 }}>개인정보 동의 기록: 없음(기존 계정)</Text>
       )}
-      <View style={{ gap: 6 }}>
-        <Text style={{ color: COLORS.muted, fontSize: 12 }}>재학 상태</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {([
-            ["active", "재학"],
-            ["leave", "휴학"],
-            ["graduated", "졸업"],
-          ] as const).map(([value, label]) => (
-            <Chip
-              key={value}
-              active={item.enrollment_status === value}
-              label={label}
-              onPress={() => onEligibilityChange(item, { enrollment_status: value })}
-            />
-          ))}
-        </View>
-      </View>
       <Text style={{ color: COLORS.muted, fontSize: 12 }}>가입 {formatDate(item.created_at)} / 최근 {formatDate(item.last_login_at)}</Text>
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}>

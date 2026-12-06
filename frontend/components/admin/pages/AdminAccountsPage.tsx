@@ -15,7 +15,6 @@ import AdminColumns from "../AdminColumns";
 import { ActionButton, COLORS, Field, Panel, UserCard } from "../AdminControls";
 import { useAdminWorkspace } from "../AdminWorkspace";
 
-const ENROLLMENT = { active: "재학", leave: "휴학", graduated: "졸업" };
 const FILTERS = [["all", "전체"], ["active", "활성"], ["inactive", "비활성"]] as const;
 
 export default function AdminAccountsPage() {
@@ -52,17 +51,15 @@ function AccountsWebPage() {
     </View>
     <View style={styles.tabs}>{FILTERS.map(([value, label]) => <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: filter === value }} onPress={() => { setFilter(value); setPage(1); }} style={[styles.tab, filter === value && styles.selectedTab]}><Text style={{ color: filter === value ? "#2761FF" : "#6B7280", fontSize: 13, fontWeight: filter === value ? "600" : "400" }}>{label}</Text></Pressable>)}</View>
     <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}><Text style={styles.sectionTitle}>회원 목록 <Text style={styles.muted}>{pagination ? `${pagination.total}명` : ""}</Text></Text><Text style={styles.muted}>20명씩 표시</Text></View>
-    <AdminTable minimumWidth={945} sorting={{ order, onChange: sortBy }} columns={[
+    <AdminTable minimumWidth={860} sorting={{ order, onChange: sortBy }} columns={[
       { flex: 2.1, sortFields: [{ label: "이름", sortKey: "nickname" }, { label: "이메일", sortKey: "email" }] },
       { flex: 1.4, sortFields: [{ label: "기수", sortKey: "cohort" }, { label: "전공", sortKey: "major" }] },
-      { label: "재학 상태", width: 70, sortKey: "enrollment_status" },
       { label: "계정 상태", width: 72, sortKey: "is_active" },
       { flex: 1.2, sortFields: [{ label: "가입일", sortKey: "created_at" }, { label: "최근 접속", sortKey: "last_login_at" }] },
       { label: "관리", width: 172 },
     ]} rows={(query.isError ? [] : members).map((item) => ({ key: item.id, cells: [
       <View key="member" style={{ gap: 6 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><Text style={{ ...styles.text, fontWeight: "600" }}>{item.nickname}</Text>{item.role === "admin" && <Text style={styles.adminBadge}>관리자</Text>}</View><Text style={styles.muted}>{item.email}</Text></View>,
       <View key="cohort" style={{ gap: 6 }}><Text style={styles.text}>{formatCohortName(item.cohort) || "—"}</Text><Text style={styles.muted}>{item.major || "—"}</Text></View>,
-      <Text key="enrollment" style={styles.text}>{ENROLLMENT[item.enrollment_status]}</Text>,
       <Text key="state" style={[styles.badge, { color: item.is_active ? "#168A72" : "#6B7280", backgroundColor: item.is_active ? "#EDF8F4" : "#F3F4F6" }]}>{item.is_active ? "활성" : "비활성"}</Text>,
       <View key="dates" style={{ gap: 6 }}><Text style={styles.muted}>{formatBoardDateTime(item.created_at)}</Text><Text style={styles.muted}>{item.last_login_at ? formatBoardDateTime(item.last_login_at) : "접속 기록 없음"}</Text></View>,
       <View key="manage" style={{ gap: 6 }}>
@@ -82,13 +79,13 @@ function AccountsWebPage() {
 }
 
 function AccountsNativePage() {
-  const { handleUserActiveToggle, handleUserEligibilityChange, handleUserRoleToggle, setAppliedUserSearch, setUserSearch, userSearch, users, usersQuery } = useAdminWorkspace();
+  const { handleUserActiveToggle, handleUserRoleToggle, setAppliedUserSearch, setUserSearch, userSearch, users, usersQuery } = useAdminWorkspace();
   return <View style={{ gap: 12 }}>
     <Panel><View style={{ gap: 10 }}><Text style={{ color: COLORS.primary900, fontSize: 18, fontWeight: "600" }}>계정 컨트롤</Text><Text style={{ color: COLORS.muted, lineHeight: 20 }}>`sogang.ac.kr` 메일 인증을 완료한 계정의 권한과 활성 상태를 관리합니다.</Text><Field value={userSearch} onChangeText={setUserSearch} placeholder="이메일, 닉네임, 기수 검색" /><ActionButton icon="search-outline" label="검색" onPress={() => setAppliedUserSearch(userSearch)} /></View></Panel>
     {usersQuery.isError && <Panel><Text style={{ color: COLORS.error }}>목록을 불러오지 못했습니다.</Text><ActionButton label="다시 시도" onPress={() => void usersQuery.refetch()} /></Panel>}
     {usersQuery.isLoading && <ActivityIndicator />}
     {!usersQuery.isLoading && users.length === 0 && <Panel><Text style={{ color: COLORS.muted }}>표시할 회원이 없습니다.</Text></Panel>}
-    <AdminColumns>{users.map(member => <UserCard key={member.id} item={member} onRoleToggle={handleUserRoleToggle} onActiveToggle={handleUserActiveToggle} onEligibilityChange={handleUserEligibilityChange} />)}</AdminColumns>
+    <AdminColumns>{users.map(member => <UserCard key={member.id} item={member} onRoleToggle={handleUserRoleToggle} onActiveToggle={handleUserActiveToggle} />)}</AdminColumns>
   </View>;
 }
 

@@ -7,8 +7,8 @@ export function adminMemberPasswordError(newPassword: string, confirmation: stri
 }
 
 export const MEMBER_TEXT_FIELDS = ["nickname", "cohort", "major", "phone", "company", "job_title", "position"] as const;
-export type MemberDraft = Record<(typeof MEMBER_TEXT_FIELDS)[number], string> & Pick<AdminUserItem, "enrollment_status" | "is_active">;
-export type MemberUpdate = Partial<Pick<AdminUserItem, (typeof MEMBER_TEXT_FIELDS)[number] | "enrollment_status" | "is_active">>;
+export type MemberDraft = Record<(typeof MEMBER_TEXT_FIELDS)[number], string> & Pick<AdminUserItem, "is_active">;
+export type MemberUpdate = Partial<Pick<AdminUserItem, (typeof MEMBER_TEXT_FIELDS)[number] | "is_active">>;
 
 export function memberPageAfterRefresh(page: number, totalPages?: number): number {
   return totalPages === undefined ? page : Math.min(page, Math.max(1, totalPages));
@@ -18,7 +18,7 @@ export function memberDraft(item: AdminUserItem): MemberDraft {
   return {
     nickname: item.nickname, cohort: item.cohort ?? "", major: item.major ?? "",
     phone: item.phone ?? "", company: item.company ?? "", job_title: item.job_title ?? "",
-    position: item.position ?? "", enrollment_status: item.enrollment_status, is_active: item.is_active,
+    position: item.position ?? "", is_active: item.is_active,
   };
 }
 
@@ -31,7 +31,6 @@ export function memberUpdatePayload(item: AdminUserItem, draft: MemberDraft): Me
     const value = draft[key].trim() || null;
     if (value !== (item[key] ?? null)) payload[key] = value;
   }
-  if (draft.enrollment_status !== item.enrollment_status) payload.enrollment_status = draft.enrollment_status;
   if (draft.is_active !== item.is_active) payload.is_active = draft.is_active;
   return payload;
 }

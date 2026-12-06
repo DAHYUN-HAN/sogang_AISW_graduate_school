@@ -444,8 +444,9 @@ Administrators use the linked notice for location or detailed instructions.
 and uses the main console's white table, compact buttons and underline filters.
 Name/email/cohort search and active/inactive filtering use server pagination (20
 per page). A right-side editor updates name, cohort, active registration major,
-contact and existing enrollment/account status together. Per the follow-up,
-company/affiliation, job and position inputs are absent from the web editor;
+contact and account activation status together. The web member list and editor
+and legacy member cards omit enrollment status. Member-management saves omit
+enrollment status. Company/affiliation, job and position inputs are absent from the web editor;
 their existing stored values and backend fields remain intact.
 Email is read-only; role-switching is removed from this web screen. Consent and
 recent-login records remain readable. Failed saves retain drafts; close/sidebar/

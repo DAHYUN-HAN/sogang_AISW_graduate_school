@@ -13,8 +13,12 @@ test("member edits normalize names, clear optional fields, and exclude role/emai
   const draft = { ...memberDraft(baseline), nickname: " New   Name ", phone: " ", cohort: " 73 ", email: "other@sogang.ac.kr", role: "admin" };
   assert.deepEqual(memberUpdatePayload(baseline, draft), { nickname: "New Name", cohort: "73", phone: null });
 });
-test("status changes stay in the same pending save as profile changes", () => {
-  assert.deepEqual(memberUpdatePayload(member, { ...memberDraft(member), is_active: false, enrollment_status: "leave" }), { enrollment_status: "leave", is_active: false });
+test("member editing omits enrollment status and still saves profile and activation changes", () => {
+  const baseline: AdminUserItem = { ...member, enrollment_status: "leave" };
+  const draft = memberDraft(baseline);
+  const edited = { ...draft, nickname: "Updated Name", is_active: false, enrollment_status: "active" as const };
+  assert.deepEqual(memberUpdatePayload(baseline, edited), { nickname: "Updated Name", is_active: false });
+  assert.ok(!("enrollment_status" in draft));
 });
 test("removing the final match from page two returns to the remaining page", () => {
   assert.equal(memberPageAfterRefresh(2, 2), 2);

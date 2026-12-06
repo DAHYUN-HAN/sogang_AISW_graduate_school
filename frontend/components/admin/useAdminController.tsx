@@ -2086,18 +2086,6 @@ export function useAdminController() {
     ]);
   };
 
-  const handleUserEligibilityChange = async (
-    item: AdminUserItem,
-    payload: Partial<Pick<AdminUserItem, "enrollment_status">>
-  ) => {
-    try {
-      await adminApi.updateUser(item.id, payload);
-      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
-    } catch {
-      Alert.alert("변경 실패", "회원의 재학 상태를 변경할 수 없습니다.");
-    }
-  };
-
   const resetFAQForm = () => {
     setEditingFAQId(null);
     setFAQForm(emptyFAQ);
@@ -3045,7 +3033,6 @@ export function useAdminController() {
     handleSelectNoticeBoard,
     handleUploadBannerImage,
     handleUserActiveToggle,
-    handleUserEligibilityChange,
     handleUserRoleToggle,
     hasManagedContentTarget,
     isAdmin,

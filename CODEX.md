@@ -594,6 +594,8 @@ Definition of done:
 
 ## Work Package 8: Phase 4 Admin Surface
 
+- 2026-12-06 WP8: member management omits enrollment status from the account list, editor, and legacy cards.
+
 2026-11-23 P0 board management: the web management rail follows the member
 tabs and their submenus, sharing the member notice, resource, and participation
 filters. Legacy, custom, and inactive boards remain accessible through the

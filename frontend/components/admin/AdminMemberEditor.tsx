@@ -169,7 +169,28 @@ export default function AdminMemberEditor({ item, onClose }: { item: AdminUserIt
               <Pressable accessibilityRole="button" disabled={saving} accessibilityState={{ disabled: saving }} onPress={confirmPasswordReset} style={[styles.button, { alignSelf: "flex-start", borderColor: "#2761FF", opacity: saving ? 0.5 : 1 }]}>{passwordSaving ? <ActivityIndicator color="#2761FF" /> : <Text style={{ color: "#2761FF", fontSize: 13, fontWeight: "600" }}>비밀번호 변경</Text>}</Pressable>
             </View> : <Text style={styles.muted}>회원의 비밀번호를 새로 지정할 수 있습니다.</Text>}
           </View>
-          <View style={styles.section}><Text style={styles.sectionTitle}>회원 상태</Text><Text style={styles.label}>재학 상태</Text><View style={styles.row}>{([["active", "재학"], ["leave", "휴학"], ["graduated", "졸업"]] as const).map(([value, label]) => <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: draft.enrollment_status === value }} disabled={saving} onPress={() => change("enrollment_status", value)} style={[styles.choice, draft.enrollment_status === value && styles.selected]}><Text style={{ color: draft.enrollment_status === value ? "#2761FF" : "#6B7280", fontSize: 13 }}>{label}</Text></Pressable>)}</View><Text style={styles.label}>계정 상태</Text><View style={styles.row}>{([[true, "활성"], [false, "비활성"]] as const).map(([value, label]) => <Pressable key={label} accessibilityRole="button" disabled={saving || (!value && currentUserId === item.id)} accessibilityState={{ selected: draft.is_active === value, disabled: saving || (!value && currentUserId === item.id) }} onPress={() => change("is_active", value)} style={[styles.choice, draft.is_active === value && styles.selected, !value && currentUserId === item.id && { opacity: 0.4 }]}><Text style={{ color: draft.is_active === value ? "#2761FF" : "#6B7280", fontSize: 13 }}>{label}</Text></Pressable>)}</View></View>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>계정 상태</Text>
+            <View style={styles.row}>
+              {([[true, "활성"], [false, "비활성"]] as const).map(([value, label]) => {
+                const selected = draft.is_active === value;
+                const ownAccountDeactivation = !value && currentUserId === item.id;
+                const disabled = saving || ownAccountDeactivation;
+                return (
+                  <Pressable
+                    key={label}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected, disabled }}
+                    disabled={disabled}
+                    onPress={() => change("is_active", value)}
+                    style={[styles.choice, selected && styles.selected, ownAccountDeactivation && { opacity: 0.4 }]}
+                  >
+                    <Text style={{ color: selected ? "#2761FF" : "#6B7280", fontSize: 13 }}>{label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
           <View style={styles.section}><Text style={styles.sectionTitle}>개인정보 동의 기록</Text><Text style={styles.muted}>{item.privacy_policy_version && item.privacy_consented_at ? `v${item.privacy_policy_version} · ${formatBoardDateTime(item.privacy_consented_at)}` : "동의 기록 없음 (기존 계정)"}</Text><Text style={styles.muted}>최근 접속 {item.last_login_at ? formatBoardDateTime(item.last_login_at) : "기록 없음"}</Text></View>
         </ScrollView>
         <View style={{ padding: 24, gap: 12, borderTopWidth: 1, borderColor: "#E1E4E9" }}>
