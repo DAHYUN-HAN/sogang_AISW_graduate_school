@@ -87,7 +87,8 @@ with paid, unpaid, and unresolved counts in one view. It opens the
 `참석` or default `YES` detail when the card has that option. Select another option to view
 that option's names or choose `전체 응답` to view and export all respondents.
 Resolved automatic matches show their source in the detail. Accounts that
-still need review use the existing individual roster confirmation flow.
+still need review appear in `명부 확인 필요` with the individual roster
+confirmation action. This section appears when there is an unresolved row.
 
 Kakao parity follow-up: option rows always expose a separate count button, including
 before voting; opening people does not change the local selection. Whole-card

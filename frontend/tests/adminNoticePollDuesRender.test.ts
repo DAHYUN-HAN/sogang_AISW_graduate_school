@@ -24,7 +24,7 @@ const summaries = [
 
 type Node = {type: unknown; props: Record<string, any>};
 
-function harness(pollQuestion: NoticePollQuestion = question, bulkCandidateCount = 0) {
+function harness(pollQuestion: NoticePollQuestion = question, bulkCandidateCount = 0, withUnmatched = false) {
   const path = join(process.cwd(), "components/admin/AdminNoticePollDues.tsx");
   const nativeRequire = createRequire(path);
   const react = nativeRequire("react");
@@ -65,15 +65,23 @@ function harness(pollQuestion: NoticePollQuestion = question, bulkCandidateCount
         reportFilters.push(option_id);
         const data: NoticePollDuesReport = {
           paid: {total: 1, items: [{user_id: 1, nickname: option_id === 10 ? "참석자A" : "다른응답자A", cohort: null,
-            major: null, answers: [], payment_scope: "ALL", once_board_name: null, roster_member_id: null}]},
-          unpaid: {total: 0, items: []}, unmatched: {total: 0, items: []},
+            major: null, answers: [], payment_scope: "ALL", once_board_name: null, roster_member_id: null, match_source: "automatic"}]},
+          unpaid: {total: 0, items: []},
+          unmatched: withUnmatched ? {total: 1, items: [{user_id: 2, nickname: "확인대상A", cohort: null,
+            major: null, answers: [], payment_scope: null, once_board_name: null, roster_member_id: null, match_source: null}]}
+            : {total: 0, items: []},
         };
         return {data};
       },
       responseSummary: () => ({data: summaries}),
-      bulkCandidates: () => ({data: {items: Array.from({length: bulkCandidateCount}, () => ({})), snapshot: "a".repeat(64)}}),
+      bulkCandidates: () => ({data: {items: Array.from({length: bulkCandidateCount}, (_, index) => ({
+        user_id: index + 9, nickname: "일괄 후보", student_number: `A9900${index}`, payment_scope: "ALL",
+      })), snapshot: "a".repeat(64)}}),
     }};
-    if (id.endsWith("/stores/userStore")) return {};
+    if (id.endsWith("/stores/userStore")) return {
+      useUserStore: {getState: () => ({isAuthenticated: true, userId: 1, sessionGeneration: 3, user: {role: "admin"}})},
+      matchesWebSessionPrincipal: () => true,
+    };
     return nativeRequire(id);
   };
   const compiled = ts.transpileModule(readFileSync(path, "utf8"), {compilerOptions: {
@@ -119,9 +127,18 @@ test("관리자 회비 보고서는 두 응답의 회비 현황을 함께 보여
   assert.equal(view.reportFilters.at(-1), undefined);
 });
 
-test("자동 대조된 응답자는 확정된 명부 연결이 생길 때까지 개별 확인을 유지한다", () => {
-  const view = harness();
-  buttonWithLabel(view.render(), /^참석자A 명부 확인$/);
+test("회비 상태가 분류된 응답자는 명부 변경을 표시하고 빈 확인 목록을 숨긴다", () => {
+  const nodes = harness().render();
+  buttonWithLabel(nodes, /^참석자A 명부 변경$/);
+  assert.ok(!nodes.some(({props}) => props.accessibilityRole === "header" && props.children === "명부 확인 필요"));
+});
+
+test("분류되지 않은 응답자만 명부 확인 필요 목록에서 개별 확인한다", () => {
+  const nodes = harness(question, 0, true).render();
+  assert.ok(nodes.some(({props}) => props.accessibilityRole === "header" && props.children === "명부 확인 필요"));
+  buttonWithLabel(nodes, /^확인대상A 명부 확인$/);
+  assert.deepEqual(nodes.filter(({props}) => typeof props.accessibilityLabel === "string" && / 명부 확인$/.test(props.accessibilityLabel))
+    .map(({props}) => props.accessibilityLabel), ["확인대상A 명부 확인"]);
 });
 
 test("참석 선택지가 없으면 편집기의 YES 응답 명단을 먼저 연다", () => {
@@ -135,6 +152,11 @@ test("참석 선택지가 없으면 편집기의 YES 응답 명단을 먼저 연
 
 test("확인 필요 인원이 없어도 저장 가능한 후보가 있으면 일괄 연결을 표시한다", () => {
   const view = harness(question, 2);
-  assert.equal(view.render().find(({props}) => props.label === "일괄 연결 후보 2명")?.props.tone, "outline");
+  const bulkButton = view.render().find(({props}) => props.label === "일괄 연결 후보 2명");
+  assert.ok(bulkButton);
+  assert.equal(bulkButton.props.tone, "outline");
   assert.ok(!harness().render().some(({props}) => /^일괄 연결 후보/.test(props.label)));
+  bulkButton.props.onPress();
+  assert.ok(view.render().some(({props}) => typeof props.children === "string" &&
+    props.children.includes("이름과 학교 이메일의 전체 학번이 원우 명부와 일치")));
 });

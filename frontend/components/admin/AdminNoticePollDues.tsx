@@ -214,7 +214,7 @@ export default function AdminNoticePollDues({postId, question, userId, sessionGe
         {renderGroup("paid", data.paid)}
         {renderGroup("unpaid", data.unpaid)}
       </View>
-      {renderGroup("unmatched", data.unmatched)}
+      {data.unmatched.total > 0 ? renderGroup("unmatched", data.unmatched) : null}
     </> : <ActivityIndicator accessibilityLabel="회비 현황 불러오는 중" color={colors.primary} style={styles.loader} />}
   </ScrollView>;
 }
@@ -269,7 +269,7 @@ function DuesList({group, data, page, onPageChange, onVerify, kind, sideBySide}:
       const detail = [participant.major, ...participant.answers.map(answer => pollOptionLabel(answer, kind)),
         participant.match_source === "automatic" ? "자동 대조" : null].filter(Boolean).join(" · ");
       const payment = paymentLabel(participant.payment_scope, participant.once_board_name);
-      const action = participant.roster_member_id === null ? "명부 확인" : "명부 변경";
+      const action = group === "unmatched" ? "명부 확인" : "명부 변경";
       return <View key={participant.user_id} style={styles.row}>
         <View style={styles.rowContent}>
           <Text style={styles.personName}>{name}</Text>
@@ -344,7 +344,7 @@ function PollBulkRosterReview({postId, questionId, userId, sessionGeneration, op
       </View>
       <DuesAdminButton label="참여자 목록으로" tone="outline" disabled={saving} onPress={onBack} />
     </View>
-    <Text style={styles.summary}>현재 등록된 납부 기록과 이름·기수·전공이 모두 일치하는 응답자입니다. 학번을 확인한 뒤 연결해 주세요.</Text>
+    <Text style={styles.summary}>이름과 학교 이메일의 전체 학번이 원우 명부와 일치하고, 현재 납부 기록이 있는 응답자입니다. 명단을 확인한 뒤 연결해 주세요.</Text>
     <ScrollView style={styles.scroll} contentContainerStyle={styles.reviewRows}>
       <View style={styles.list}>
         {preview.items.map(candidate => (
@@ -425,7 +425,7 @@ function PollRosterVerification({postId, questionId, userId, sessionGeneration, 
   return <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
     <View style={styles.toolbar}>
       <View style={styles.toolbarText}>
-        <Text accessibilityRole="header" style={styles.heading}>명부 확인</Text>
+        <Text accessibilityRole="header" style={styles.heading}>{participant.payment_scope === null ? "명부 확인" : "명부 변경"}</Text>
         <Text style={styles.summary}>{[name, participant.major].filter(Boolean).join(" · ")}</Text>
       </View>
       <DuesAdminButton label="참여자 목록으로" tone="outline" disabled={saving} onPress={onBack} />

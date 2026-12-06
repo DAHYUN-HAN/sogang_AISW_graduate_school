@@ -166,10 +166,10 @@ match in both the account and roster data and a current payment record.
 Only rows in the confirmed candidate set are eligible for new links.
 
 The automatic poll report gives saved links precedence. For unlinked
-accounts it derives a unique name, numeric cohort, and major match from the
-current roster, with a spelling normalization for the two middle-dot
-representations of the same Data Science and AI major. An existing link to
-another account takes that roster identity out of automatic matching.
+accounts it matches the normalized name and the full academic number
+in the local part of the account's `sogang.ac.kr` email to the roster.
+Multiple accounts or roster identities for that number require manual
+confirmation, as does a roster identity linked to a different account.
 The report and Excel derive payment status from the current payment record.
 
 ### `dues_payments`

@@ -1,5 +1,6 @@
 from io import BytesIO
 
+import pytest
 from openpyxl import load_workbook
 from sqlalchemy import select
 
@@ -18,21 +19,21 @@ def setup_automatic_dues(api):
     assert choose(api, post_id, poll, option=1, who="other").status_code == 200
     assert choose(api, post_id, poll, who="admin").status_code == 200
     with api.session() as db:
-        for user_id, name, major in (
-            (1, "Owner", "데이터사이언스ㆍ인공지능"),
-            (2, "Other", "소프트웨어공학"),
-            (3, "Admin", "인공지능"),
+        for user_id, name, major, email in (
+            (1, "Owner", "데이터사이언스ㆍ인공지능", "a74001@sogang.ac.kr"),
+            (2, "Other", "소프트웨어공학", "other@sogang.ac.kr"),
+            (3, "Admin", "인공지능", "A74003@SoGanG.ac.kr"),
         ):
             user = db.get(User, user_id)
-            user.nickname, user.cohort, user.major = name, " 074 기 " if user_id == 1 else "074", major
-        owner_id = add_roster(db, "OWNER", "데이터사이언스·인공지능", "A74001", "ALL")
-        add_roster(db, "OTHER", "소프트웨어공학 및 컴퓨터시스템", "A74002", "ALL")
+            user.nickname, user.cohort, user.major, user.email = name, "099" if user_id == 1 else "074", major, email
+        owner_id = add_roster(db, "OWNER", "컴퓨터시스템", "A74001", "ALL")
+        add_roster(db, "OTHER", "소프트웨어공학", "A74002", "ALL")
         admin_id = add_roster(db, "ADMIN", "인공지능", "A74003")
         db.commit()
     return post_id, question, other_question, owner_id, admin_id
 
 
-def test_automatic_report_normalizes_known_major_alias_and_keeps_unrelated_major_unmatched(api):
+def test_automatic_report_matches_full_school_email_number_regardless_of_major_or_cohort(api):
     post_id, question, _, _, _ = setup_automatic_dues(api)
     path = dues_path(post_id, question["id"])
     headers = api.headers["admin"]
@@ -52,6 +53,8 @@ def test_automatic_report_normalizes_known_major_alias_and_keeps_unrelated_major
     assert dues["unpaid"]["items"][0]["match_source"] == "automatic"
     assert dues["unmatched"]["items"][0]["nickname"] == "Other"
     assert dues["unmatched"]["items"][0]["match_source"] is None
+    assert "a74001@sogang.ac.kr" not in response.text
+    assert "A74001" not in response.text
     with api.session() as db:
         assert db.scalars(select(PollRosterLink)).all() == []
 
@@ -106,14 +109,46 @@ def test_automatic_report_prioritizes_confirmed_links_and_never_reuses_occupied_
     assert {item["nickname"] for item in report["unmatched"]["items"]} == {"Other", "Admin"}
 
 
-def test_automatic_report_checks_uniqueness_across_accounts_and_aliases(api):
+@pytest.mark.parametrize(("email", "name"), [
+    ("other@sogang.ac.kr", "Other"),
+    ("a74002@sogang.ac.kr.example.com", "Other"),
+    ("a74002@example.com", "Other"),
+    ("prea74002@sogang.ac.kr", "Other"),
+    ("a74002+alias@sogang.ac.kr", "Other"),
+    ("a74017@sogang.ac.kr", "Other"),
+    ("a74002@sogang.ac.kr", "Somebody else"),
+])
+def test_automatic_report_rejects_unverified_email_identifier_or_name(api, email, name):
+    post_id, question, _, _, _ = setup_automatic_dues(api)
+    path = dues_path(post_id, question["id"])
+    with api.session() as db:
+        user = db.get(User, 2)
+        user.username, user.email, user.nickname = "A74002", email, name
+        db.commit()
+    response = api.client.get(path, headers=api.headers["admin"], params={"auto_match": True})
+    assert response.status_code == 200, response.text
+    assert [item["user_id"] for item in response.json()["data"]["unmatched"]["items"]] == [2]
+
+
+def test_automatic_report_matches_unique_normalized_decimal_digits(api):
+    post_id, question, _, _, _ = setup_automatic_dues(api)
+    path = dues_path(post_id, question["id"])
+    with api.session() as db:
+        db.get(User, 2).email = "a７４００２@SOGANG.AC.KR"
+        db.commit()
+    response = api.client.get(path, headers=api.headers["admin"], params={"auto_match": True})
+    assert response.status_code == 200, response.text
+    assert {item["user_id"] for item in response.json()["data"]["paid"]["items"]} == {1, 2}
+
+
+def test_automatic_report_rejects_duplicate_normalized_numbers_across_accounts_and_roster(api):
     post_id, question, _, _, _ = setup_automatic_dues(api)
     path = dues_path(post_id, question["id"])
     headers = api.headers["admin"]
     with api.session() as db:
-        add_roster(db, "Owner", "데이터사이언스ㆍ인공지능", "A74004")
-        db.add(User(username="duplicate", nickname="ADMIN", cohort=" ７４기 ", major="인공지능",
-                    email="duplicate@sogang.ac.kr", password_hash="unused", is_active=False))
+        add_roster(db, "Another roster name", "인공지능", "A７４００１")
+        db.add(User(username="duplicate", nickname="Another account name",
+                    email="a７４００３@sogang.ac.kr", password_hash="unused", is_active=False))
         db.commit()
     report = api.client.get(path, headers=headers, params={"auto_match": True}).json()["data"]
     assert report["unmatched"]["total"] == 3

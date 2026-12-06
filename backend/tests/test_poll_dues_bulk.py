@@ -31,6 +31,7 @@ def setup_bulk_candidates(api):
         for user_id, nickname in ((1, "Ow ner"), (2, "Other"), (3, "Admin")):
             user = db.get(User, user_id)
             user.nickname, user.cohort, user.major = nickname, "074", "AI 전공"
+            user.email = f"a7400{user_id}@sogang.ac.kr"
         board = Board(name="한 번 참여", slug="bulk-once", board_type="activity_certification", category="participation")
         db.add(board)
         db.flush()
@@ -109,9 +110,9 @@ def test_bulk_confirmation_rejects_stale_payment_for_entire_review(api):
 def test_bulk_matching_disqualifies_duplicates_even_if_unpaid_or_outside_poll(api):
     _, path, _, _, _, _ = setup_bulk_candidates(api)
     with api.session() as db:
-        add_roster(db, "OWNER", "ai 전공", "A７４００４")
-        db.add(User(username="off-poll", nickname="Other ", cohort="７４", major="ai전공",
-                    email="off-poll@sogang.ac.kr", password_hash="unused", is_active=False))
+        add_roster(db, "Another roster name", "ai 전공", "A７４００１")
+        db.add(User(username="off-poll", nickname="Another account name",
+                    email="a７４００２@sogang.ac.kr", password_hash="unused", is_active=False))
         db.commit()
 
     response = api.client.get(path, headers=api.headers["admin"])
@@ -130,7 +131,7 @@ def test_bulk_confirmation_rejects_concurrent_uncommitted_duplicate_account(api)
 
     with api.session() as pending:
         pending.add(User(username="future-duplicate", nickname="Owner", cohort="74", major="ai전공",
-                         email="future-duplicate@sogang.ac.kr", password_hash="unused"))
+                         email="A74001@sogang.ac.kr", password_hash="unused"))
         pending.flush()
         result = api.client.post(path, headers=admin, json={"snapshot": reviewed["snapshot"]})
         assert result.status_code == 409, result.text

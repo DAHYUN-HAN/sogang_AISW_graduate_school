@@ -106,9 +106,9 @@ sent as timezone-aware UTC and displayed/edited in Asia/Seoul time.
     `명부 확인 필요` sheets.
   - `GET /bulk-roster-candidates` accepts the same optional option filter.
     It returns `items` and a `snapshot` for administrator review. Eligible
-    rows have an exact normalized name, cohort, and major match unique among
-    accounts and roster entries, a current `ALL` or `ONCE` payment, and
-    no prior link for either identity.
+    rows have a matching name and full academic number from the school
+    email, with unique account and roster identities, a current `ALL` or
+    `ONCE` payment, and no prior link for either identity.
   - `POST /bulk-roster-candidates` takes the same option filter and
     `{snapshot}`. It validates the same set against current roster and
     payment records before atomically creating the reviewed links. It
@@ -119,7 +119,9 @@ sent as timezone-aware UTC and displayed/edited in Asia/Seoul time.
     `option_id`, `paid`, `unpaid`, `unmatched`, and `total`. This uses
     automatic matching and counts each respondent once per selected option.
   - Report and export accept optional `auto_match=true`. The report uses
-    confirmed roster links first, then unambiguous current roster matches.
+    confirmed roster links first, then the same unambiguous name and
+    school-email academic number match. Known identities without a
+    current payment are reported as unpaid.
     It returns `match_source` (`confirmed`, `automatic`, or null) in this
     mode. `roster_member_id` represents the saved link for use in manual
     confirmation. The XLSX keeps the same sheets and columns and follows

@@ -16,6 +16,7 @@ from app.errors import AppException
 PBKDF2_ITERATIONS = 120_000
 ARGON2_HASHER = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=2)
 VERIFICATION_CODE_HASH_PREFIX = "hmac-sha256:v1:"
+SCHOOL_EMAIL_DOMAIN = "sogang.ac.kr"
 
 
 def utc_now() -> datetime:
@@ -159,5 +160,5 @@ def ensure_password_policy(password: str) -> None:
 
 def ensure_school_email(email: str) -> None:
     domain = email.rsplit("@", 1)[-1].lower()
-    if domain != "sogang.ac.kr":
-        raise AppException(status_code=422, message="Only sogang.ac.kr emails are allowed.", code="VALIDATION_ERROR")
+    if domain != SCHOOL_EMAIL_DOMAIN:
+        raise AppException(status_code=422, message=f"Only {SCHOOL_EMAIL_DOMAIN} emails are allowed.", code="VALIDATION_ERROR")

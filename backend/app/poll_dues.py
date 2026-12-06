@@ -6,7 +6,6 @@ from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from io import BytesIO
 import json
-import re
 
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
@@ -27,6 +26,7 @@ from app.models.poll_roster_link import PollRosterLink
 from app.models.student_roster import StudentRosterMember
 from app.models.user import User
 from app.polls import fail, readable_poll
+from app.security import SCHOOL_EMAIL_DOMAIN
 from app.text_search import contains, search_pattern
 
 GROUP_LABELS = {
@@ -120,7 +120,7 @@ def _dues_voters(
     if auto_match:
         pairs = [
             (account.id, member.id)
-            for account, member in _unique_roster_matches(db, question, option, normalize_legacy_labels=True)
+            for account, member in _unique_roster_matches(db, question, option)
         ]
         if pairs:
             matched = values(
@@ -331,8 +331,8 @@ def set_roster_link(
 class BulkRosterCandidate:
     user_id: int
     nickname: str
-    cohort: str
-    major: str
+    cohort: str | None
+    major: str | None
     roster_member_id: int
     student_number: str
     payment_scope: str
@@ -351,23 +351,25 @@ class BulkRosterCandidate:
         }
 
 
-def _identity_key(
-    name: str, cohort: str, major: str | None, *, normalize_legacy_labels: bool,
-) -> tuple[str, int, str] | None:
-    name_key = "".join(name.lower().split())
-    major_key = "".join((major or "").lower().split())
-    if normalize_legacy_labels:
-        cohort = cohort.strip().removesuffix("기").rstrip()
-        if major_key == "데이터사이언스ㆍ인공지능":
-            major_key = "데이터사이언스·인공지능"
-    if name_key and major_key and re.fullmatch(r"\d{1,3}", cohort):
-        return name_key, int(cohort), major_key
-    return None
+def _normalized_roster_name(name: str) -> str:
+    return "".join(name.lower().split())
 
 
-def _unique_roster_matches(
-    db: Session, question: PollQuestion, option: PollOption | None, *, normalize_legacy_labels: bool = False,
-):
+def _normalized_student_number(value: str) -> str | None:
+    value = value.upper()
+    if not STUDENT_NUMBER_PATTERN.fullmatch(value):
+        return None
+    return "A" + "".join(str(int(digit)) for digit in value[1:])
+
+
+def _student_number_from_school_email(email: str) -> str | None:
+    local, _, domain = email.strip().rpartition("@")
+    if domain.lower() != SCHOOL_EMAIL_DOMAIN:
+        return None
+    return _normalized_student_number(local)
+
+
+def _unique_roster_matches(db: Session, question: PollQuestion, option: PollOption | None):
     responses = _question_responses(question.id).with_only_columns(PollSelection.ballot_id)
     if option is not None:
         responses = responses.where(PollOption.id == option.id)
@@ -375,22 +377,19 @@ def _unique_roster_matches(
         PollBallot.poll_id == question.poll_id, PollBallot.id.in_(responses),
     )
     accounts = select(
-        User.id, User.nickname, User.cohort, User.major,
+        User.id, User.nickname, User.cohort, User.major, User.email,
         User.id.in_(respondent_ids).label("voted"),
         PollRosterLink.user_id.is_not(None).label("linked"),
     ).outerjoin(PollRosterLink, PollRosterLink.user_id == User.id).order_by(User.cohort, User.nickname, User.id)
     account_counts = Counter()
     unlinked_voters = []
     for account in db.execute(accounts):
-        key = _identity_key(
-            account.nickname, (account.cohort or "").strip(" "), account.major,
-            normalize_legacy_labels=normalize_legacy_labels,
-        )
-        if key is None:
+        number = _student_number_from_school_email(account.email)
+        if number is None:
             continue
-        account_counts[key] += 1
+        account_counts[number] += 1
         if account.voted and not account.linked:
-            unlinked_voters.append((key, account))
+            unlinked_voters.append((number, account))
     if not unlinked_voters:
         return
 
@@ -403,18 +402,15 @@ def _unique_roster_matches(
     ).outerjoin(PollRosterLink, PollRosterLink.roster_member_id == StudentRosterMember.id)
     unique_roster = {}
     for row in db.execute(roster):
-        if not STUDENT_NUMBER_PATTERN.fullmatch(row.student_number):
-            continue
-        key = _identity_key(
-            row.name, row.student_number[1:3], row.major, normalize_legacy_labels=normalize_legacy_labels,
-        )
-        if key is not None:
-            # Count every roster record, even one without a current payment.
-            unique_roster[key] = row if key not in unique_roster else None
+        number = _normalized_student_number(row.student_number)
+        if number is not None:
+            # Different names and Unicode spellings still compete for the same full number.
+            unique_roster[number] = row if number not in unique_roster else None
 
-    for key, account in unlinked_voters:
-        row = unique_roster.get(key)
-        if account_counts[key] == 1 and row is not None and not row.linked:
+    for number, account in unlinked_voters:
+        row = unique_roster.get(number)
+        name = _normalized_roster_name(account.nickname)
+        if account_counts[number] == 1 and row is not None and not row.linked and name and name == _normalized_roster_name(row.name):
             yield account, row
 
 
