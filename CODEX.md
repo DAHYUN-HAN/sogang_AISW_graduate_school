@@ -643,6 +643,10 @@ name, order, and activation changes use their existing controller handlers.
 the effect on the original post or comment and its replies in the confirmation.
 The confirmation also explains that the report remains under completed cases.
 
+2026-12-06 WP8 signup options: show positions starting at 1 in the desktop
+list, move options one row at a time, and append new options. Consolidate the
+duplicate combined Data Science and AI signup choice into the active option.
+
 Source: Notion `Admin page development`.
 
 2026-10-07 participation link deferral (WP8/WP9 P0): per the user's follow-up,

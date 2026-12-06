@@ -35,8 +35,8 @@ function AdminRegistrationNativePage() {
           활성 전공만 회원가입 선택 목록에 노출됩니다. 기존 회원이 사용 중인 전공은 비활성화해도 기록이 유지됩니다.
         </Text>
         <Field value={newMajorName} onChangeText={setNewMajorName} placeholder="전공명" />
-        <Field value={newMajorOrder} onChangeText={(value) => setNewMajorOrder(value.replace(/\D/g, ""))} placeholder="정렬 순서" />
-        <ActionButton icon="add-outline" label="전공 추가" onPress={() => void handleCreateMajor()} />
+        <Field value={newMajorOrder} onChangeText={(value) => setNewMajorOrder(value.replace(/\D/g, ""))} placeholder="표시 순서 (생략 시 맨 아래)" />
+        <ActionButton icon="add-outline" label="전공 추가" onPress={() => void handleCreateMajor(newMajorOrder ? Number(newMajorOrder) : undefined)} />
       </View>
     </Panel></AdminColumns>{adminMajorsQuery.isLoading || adminPrivacyPolicyQuery.isLoading ? <ActivityIndicator /> : null}
     {adminMajorsQuery.isError || adminPrivacyPolicyQuery.isError ? (

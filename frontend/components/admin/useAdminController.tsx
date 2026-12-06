@@ -43,6 +43,8 @@ import { ScheduleEditor, ScheduleList } from "./AdminScheduleWeb";
 import { adminPostRouter } from "../../utils/adminPostRouter";
 import { BoardFilterRow, BoardSectionTitle } from "./AdminBoardTheme";
 
+const adminMajorOptionsKey = ["admin-registration-majors"] as const;
+
 export function useAdminController() {
   const Alert = useAdminAlert();
 
@@ -241,7 +243,9 @@ export function useAdminController() {
 
   const [newMajorName, setNewMajorName] = useState("");
 
-  const [newMajorOrder, setNewMajorOrder] = useState("50");
+  const [newMajorOrder, setNewMajorOrder] = useState("");
+  const [majorOrderSaving, setMajorOrderSaving] = useState(false);
+  const majorOrderSavingRef = useRef(false);
 
   const [policyVersion, setPolicyVersion] = useState("");
 
@@ -376,7 +380,7 @@ export function useAdminController() {
   });
 
   const adminMajorsQuery = useQuery({
-    queryKey: ["admin-registration-majors"],
+    queryKey: adminMajorOptionsKey,
     queryFn: registrationApi.getAdminMajors,
     enabled: isAdmin && section === "registration",
   });
@@ -855,20 +859,22 @@ export function useAdminController() {
     }
   };
 
-  const handleCreateMajor = async () => {
+  const invalidateMajorOptions = (refetchType: "active" | "none" = "active") => Promise.all([
+    queryClient.invalidateQueries({ queryKey: adminMajorOptionsKey, refetchType }),
+    queryClient.invalidateQueries({ queryKey: ["registration-options"] }),
+    queryClient.invalidateQueries({ queryKey: ["admin-audit-logs"] }),
+  ]);
+
+  const handleCreateMajor = async (sortOrder?: number) => {
     if (!newMajorName.trim()) {
       Alert.alert("입력 확인", "전공명을 입력해주세요.");
       return;
     }
     try {
-      await registrationApi.createMajor({ name: newMajorName.trim(), sort_order: Number(newMajorOrder || 0) });
+      await registrationApi.createMajor({ name: newMajorName.trim(), sort_order: sortOrder });
       setNewMajorName("");
-      setNewMajorOrder(String((adminMajors.length + 2) * 10));
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["admin-registration-majors"] }),
-        queryClient.invalidateQueries({ queryKey: ["registration-options"] }),
-        queryClient.invalidateQueries({ queryKey: ["admin-audit-logs"] }),
-      ]);
+      setNewMajorOrder("");
+      await invalidateMajorOptions();
     } catch {
       Alert.alert("저장 실패", "같은 이름의 전공이 있는지 확인해주세요.");
     }
@@ -876,7 +882,7 @@ export function useAdminController() {
 
   const handleSaveMajor = async (
     majorId: number,
-    payload: { name: string; sort_order: number; is_active: boolean }
+    payload: { name: string; sort_order?: number; is_active: boolean }
   ) => {
     if (!payload.name) {
       Alert.alert("입력 확인", "전공명을 입력해주세요.");
@@ -884,13 +890,39 @@ export function useAdminController() {
     }
     try {
       await registrationApi.updateMajor(majorId, payload);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["admin-registration-majors"] }),
-        queryClient.invalidateQueries({ queryKey: ["registration-options"] }),
-        queryClient.invalidateQueries({ queryKey: ["admin-audit-logs"] }),
-      ]);
+      await invalidateMajorOptions();
     } catch {
       Alert.alert("저장 실패", "중복 전공명 또는 최소 1개의 활성 전공 조건을 확인해주세요.");
+    }
+  };
+
+  const handleMoveMajor = async (majorId: number, offset: -1 | 1) => {
+    if (majorOrderSavingRef.current) return;
+    const position = adminMajors.findIndex(item => item.id === majorId);
+    const nextPosition = position + offset;
+    if (position < 0 || nextPosition < 0 || nextPosition >= adminMajors.length) return;
+
+    const orderedIds = adminMajors.map(item => item.id);
+    [orderedIds[position], orderedIds[nextPosition]] = [orderedIds[nextPosition], orderedIds[position]];
+    const sessionGeneration = useUserStore.getState().sessionGeneration;
+    majorOrderSavingRef.current = true;
+    setMajorOrderSaving(true);
+    try {
+      const result = await registrationApi.reorderMajors(orderedIds, sessionGeneration);
+      if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
+      await queryClient.cancelQueries({ queryKey: adminMajorOptionsKey });
+      if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
+      queryClient.setQueryData(adminMajorOptionsKey, result);
+      await invalidateMajorOptions("none");
+    } catch (error) {
+      if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
+      await queryClient.invalidateQueries({ queryKey: adminMajorOptionsKey });
+      Alert.alert("순서 변경 실패", apiErrorCode(error) === "MAJOR_ORDER_CHANGED"
+        ? "전공 목록이 바뀌었습니다. 갱신된 목록에서 다시 시도해주세요."
+        : "표시 순서를 저장할 수 없습니다. 다시 시도해주세요.");
+    } finally {
+      majorOrderSavingRef.current = false;
+      setMajorOrderSaving(false);
     }
   };
 
@@ -3028,6 +3060,7 @@ export function useAdminController() {
     handleEditBanner,
     handleEditNotice,
     handleHideBanner,
+    handleMoveMajor,
     handlePinAdminPost,
     handleReplacePostRepresentativeImage,
     handleReportStatus,
@@ -3041,6 +3074,7 @@ export function useAdminController() {
     handleUserRoleToggle,
     hasManagedContentTarget,
     isAdmin,
+    majorOrderSaving,
     managedContentRenderers,
     managedContentTarget,
     managedNavigationLocked,

@@ -328,12 +328,19 @@ export const registrationApi = {
     const response = await api.get<ApiSuccess<MajorOption[]>>("/registration/admin/majors");
     return response.data;
   },
-  createMajor: async (payload: { name: string; sort_order: number }) => {
+  createMajor: async (payload: { name: string; sort_order?: number }) => {
     const response = await api.post<ApiSuccess<MajorOption>>("/registration/admin/majors", payload);
     return response.data;
   },
-  updateMajor: async (majorId: number, payload: { name: string; sort_order: number; is_active: boolean }) => {
+  updateMajor: async (majorId: number, payload: { name: string; sort_order?: number; is_active: boolean }) => {
     const response = await api.put<ApiSuccess<MajorOption>>(`/registration/admin/majors/${majorId}`, payload);
+    return response.data;
+  },
+  reorderMajors: async (majorIds: number[], sessionGeneration: number) => {
+    const response = await api.put<ApiSuccess<MajorOption[]>>(
+      "/registration/admin/majors/order", { major_ids: majorIds },
+      { skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration },
+    );
     return response.data;
   },
   getAdminPrivacyPolicy: async () => {

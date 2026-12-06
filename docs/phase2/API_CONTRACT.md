@@ -380,12 +380,22 @@ Returns active major options and the current privacy-policy version required for
 Auth: admin
 
 - `GET /registration/admin/majors`: list active and inactive options
-- `POST /registration/admin/majors`: create an active option
-- `PUT /registration/admin/majors/{major_id}`: rename, reorder, activate, or deactivate
+- Create an active option with `POST /registration/admin/majors`. Omit
+  `sort_order` to append it.
+- Update an option with `PUT /registration/admin/majors/{major_id}`. Omit
+  `sort_order` to keep its position. Existing clients can still send a
+  numeric `sort_order`.
+- Reorder the entire list with `PUT /registration/admin/majors/order`.
+  Send `{major_ids: [...]}` in display order, including active and inactive
+  options. The server assigns consecutive positions starting at 1 and returns
+  the ordered options. A missing, duplicate or unknown ID in the list returns
+  `409 MAJOR_ORDER_CHANGED`.
 - `GET /registration/admin/privacy-policy`: get the active version
 - `PUT /registration/admin/privacy-policy`: activate a version and effective timestamp
 
-At least one major option must remain active. All changes are recorded in operational audit logs.
+At least one major option must remain active. Duplicate checks treat the two
+middle-dot spellings and spacing around them as equivalent. All changes are
+recorded in operational audit logs.
 
 ### POST `/auth/refresh`
 

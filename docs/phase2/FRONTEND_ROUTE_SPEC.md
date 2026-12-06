@@ -500,9 +500,10 @@ first for members and name ascending for roster and dues.
 white admin console theme, with underline tabs for major management and privacy
 policy. The major tab opens by default and shows a labeled add form and the
 shared admin table. Each row opens a right-side editor with a persistent footer
-for saving the name, display order, and signup visibility. Both tabs reuse the
-existing registration queries and save handlers. The native screen retains its
-original forms.
+for saving the name and signup visibility. The list shows positions starting
+at 1, with controls to move each option up or down. New options appear at the
+end. Both tabs reuse the registration queries and save handlers. The native
+editor accepts a numeric display order.
 
 2026-10-07 roster theme continuation (WP8/WP9 P0): web `/admin/roster` follows the
 main/member-management white theme. Search and workbook upload share a wrapping

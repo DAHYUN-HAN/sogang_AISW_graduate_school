@@ -22,18 +22,22 @@ function LabeledField({ label, ...field }: LabeledFieldProps) {
   );
 }
 
-function FormButton({ label, onPress, primary = false, accessibilityLabel }: {
+function FormButton({ label, onPress, primary = false, accessibilityLabel, disabled = false, compact = false }: {
   label: string;
   onPress: () => void;
   primary?: boolean;
   accessibilityLabel?: string;
+  disabled?: boolean;
+  compact?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={[styles.button, primary && styles.primaryButton]}
+      style={[styles.button, primary && styles.primaryButton, compact && styles.orderButton, disabled && styles.disabledButton]}
     >
       <Text style={primary ? styles.primaryText : styles.text}>{label}</Text>
     </Pressable>
@@ -43,14 +47,12 @@ function FormButton({ label, onPress, primary = false, accessibilityLabel }: {
 function MajorEditor({ item, onClose }: { item: MajorOption; onClose: () => void }) {
   const { handleSaveMajor } = useAdminWorkspace();
   const [name, setName] = useState(item.name);
-  const [order, setOrder] = useState(String(item.sort_order));
   const [visible, setVisible] = useState(item.is_active);
 
   useEffect(() => {
     setName(item.name);
-    setOrder(String(item.sort_order));
     setVisible(item.is_active);
-  }, [item.name, item.sort_order, item.is_active]);
+  }, [item.name, item.is_active]);
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
@@ -61,7 +63,6 @@ function MajorEditor({ item, onClose }: { item: MajorOption; onClose: () => void
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.editorContent}>
             <LabeledField label="전공명" value={name} onChangeText={setName} placeholder="전공명" />
-            <LabeledField label="표시 순서" value={order} onChangeText={value => setOrder(value.replace(/\D/g, ""))} placeholder="정렬 순서" inputMode="numeric" />
             <View style={styles.field}>
               <Text style={styles.label}>회원가입 노출</Text>
               <View style={styles.choices}>
@@ -85,7 +86,7 @@ function MajorEditor({ item, onClose }: { item: MajorOption; onClose: () => void
             <FormButton
               label="전공 저장"
               primary
-              onPress={() => void handleSaveMajor(item.id, { name: name.trim(), sort_order: Number(order || 0), is_active: visible })}
+              onPress={() => void handleSaveMajor(item.id, { name: name.trim(), is_active: visible })}
             />
           </View>
         </View>
@@ -97,9 +98,9 @@ function MajorEditor({ item, onClose }: { item: MajorOption; onClose: () => void
 export default function AdminRegistrationWebPage() {
   const {
     adminMajors, adminMajorsQuery, adminPrivacyPolicy, adminPrivacyPolicyQuery,
-    handleCreateMajor, handleSavePrivacyPolicy,
-    newMajorName, newMajorOrder, policyEffectiveAt, policyVersion,
-    setNewMajorName, setNewMajorOrder, setPolicyEffectiveAt, setPolicyVersion,
+    handleCreateMajor, handleMoveMajor, handleSavePrivacyPolicy, majorOrderSaving,
+    newMajorName, policyEffectiveAt, policyVersion,
+    setNewMajorName, setPolicyEffectiveAt, setPolicyVersion,
   } = useAdminWorkspace();
   const [section, setSection] = useState<typeof sections[number][0]>("majors");
   const [editingMajorId, setEditingMajorId] = useState<number | null>(null);
@@ -138,30 +139,34 @@ export default function AdminRegistrationWebPage() {
               <View style={styles.majorName}>
                 <LabeledField label="전공명" value={newMajorName} onChangeText={setNewMajorName} placeholder="전공명" />
               </View>
-              <View style={styles.majorOrder}>
-                <LabeledField label="표시 순서" inputMode="numeric" value={newMajorOrder} onChangeText={value => setNewMajorOrder(value.replace(/\D/g, ""))} placeholder="정렬 순서" />
-              </View>
-              <FormButton label="전공 추가" primary onPress={() => void handleCreateMajor()} />
+              <FormButton label="전공 추가" primary disabled={majorOrderSaving} onPress={() => void handleCreateMajor()} />
             </View>
-            <Text style={styles.muted}>노출 상태인 전공이 회원가입 선택 목록에 표시됩니다.</Text>
+            <Text style={styles.muted}>새 전공은 목록 맨 아래에 추가됩니다. 노출 상태인 전공이 회원가입 목록에 표시됩니다.</Text>
           </View>
           <View style={styles.group}>
             <Text accessibilityRole="header" style={styles.heading}>전공 목록</Text>
             <AdminTable
-              minimumWidth={410}
+              minimumWidth={455}
               columns={[
                 { label: "전공명", flex: 2 },
-                { label: "표시 순서", width: 72 },
+                { label: "표시 순서", width: 116 },
                 { label: "회원가입 노출", width: 100 },
                 { label: "관리", width: 68 },
               ]}
-              rows={(adminMajorsQuery.isError ? [] : adminMajors).map(item => ({
+              rows={(adminMajorsQuery.isError ? [] : adminMajors).map((item, index) => ({
                 key: item.id,
                 cells: [
                   <Text key="name" style={styles.text}>{item.name}</Text>,
-                  <Text key="order" style={styles.text}>{item.sort_order}</Text>,
+                  <View key="order" style={styles.orderCell}>
+                    <Text style={[styles.text, styles.position]}>{index + 1}</Text>
+                    <FormButton label="↑" compact accessibilityLabel={`${item.name} 위로 이동`}
+                      disabled={majorOrderSaving || index === 0} onPress={() => void handleMoveMajor(item.id, -1)} />
+                    <FormButton label="↓" compact accessibilityLabel={`${item.name} 아래로 이동`}
+                      disabled={majorOrderSaving || index === adminMajors.length - 1} onPress={() => void handleMoveMajor(item.id, 1)} />
+                  </View>,
                   <Text key="status" style={[styles.badge, item.is_active && styles.visibleBadge]}>{item.is_active ? "노출" : "숨김"}</Text>,
-                  <FormButton key="edit" label="수정" accessibilityLabel={`${item.name} 전공 수정`} onPress={() => setEditingMajorId(item.id)} />,
+                  <FormButton key="edit" label="수정" accessibilityLabel={`${item.name} 전공 수정`}
+                    disabled={majorOrderSaving} onPress={() => setEditingMajorId(item.id)} />,
                 ],
               }))}
               emptyContent={majorListFeedback}
@@ -210,7 +215,6 @@ const styles = StyleSheet.create({
   selectedTab: { borderBottomColor: colors.primary },
   toolbar: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", gap: 8 },
   majorName: { width: 260, maxWidth: "100%" },
-  majorOrder: { width: 110, maxWidth: "100%" },
   policyField: { width: 190, maxWidth: "100%" },
   field: { gap: 7 },
   input: {
@@ -224,6 +228,10 @@ const styles = StyleSheet.create({
   },
   primaryButton: { alignSelf: "auto", minHeight: 42, borderColor: colors.primary, backgroundColor: colors.primary },
   primaryText: { color: colors.surface, fontSize: 13, fontWeight: "600" },
+  orderCell: { flexDirection: "row", alignItems: "center", gap: 6 },
+  orderButton: { minWidth: 36, paddingHorizontal: 0 },
+  position: { minWidth: 20, textAlign: "center" },
+  disabledButton: { opacity: 0.45 },
   heading: { color: colors.text, fontSize: 15, fontWeight: "600" },
   label: { color: colors.muted, fontSize: 13 },
   text: { color: colors.text, fontSize: 13, lineHeight: 20 },
