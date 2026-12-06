@@ -529,8 +529,10 @@ Definition of done:
 
 - 2026-12-06 WP6/WP8/WP9 attendance-poll dues identity: use the full academic
   number in the school email together with the respondent's name to match
-  the permanent roster. Report and Excel read the current payment status.
-  Unresolved voters appear separately for individual review.
+  the permanent roster after checking saved links. When the account has no
+  full number in its school email, reuse the unique name, cohort and major
+  match for the report and Excel. Both use the current payment status.
+  Conflicting and ambiguous identities are listed for individual review.
 
 - 2026-10-08 WP6/WP8/WP9 P0 poll visual alignment: user requested closer
   KakaoTalk styling. Compact flat option rows, 2px result bars, subdued

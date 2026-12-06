@@ -119,9 +119,13 @@ sent as timezone-aware UTC and displayed/edited in Asia/Seoul time.
     `option_id`, `paid`, `unpaid`, `unmatched`, and `total`. This uses
     automatic matching and counts each respondent once per selected option.
   - Report and export accept optional `auto_match=true`. The report uses
-    confirmed roster links first, then the same unambiguous name and
-    school-email academic number match. Known identities without a
-    current payment are reported as unpaid.
+    confirmed roster links first. If the respondent's school email supplies
+    a full academic number, the normalized name and number must identify a
+    unique account-to-roster match. For accounts without a usable number in
+    the school email, this mode also resolves a unique match on normalized
+    name, numeric cohort and major. Ambiguous or claimed roster identities
+    require review. Known identities without a current payment are reported
+    as unpaid.
     It returns `match_source` (`confirmed`, `automatic`, or null) in this
     mode. `roster_member_id` represents the saved link for use in manual
     confirmation. The XLSX keeps the same sheets and columns and follows

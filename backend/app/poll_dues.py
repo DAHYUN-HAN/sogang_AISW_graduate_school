@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from io import BytesIO
 import json
+import re
 
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
@@ -120,7 +121,7 @@ def _dues_voters(
     if auto_match:
         pairs = [
             (account.id, member.id)
-            for account, member in _unique_roster_matches(db, question, option)
+            for account, member in _unique_roster_matches(db, question, option, allow_legacy_match=True)
         ]
         if pairs:
             matched = values(
@@ -369,7 +370,20 @@ def _student_number_from_school_email(email: str) -> str | None:
     return _normalized_student_number(local)
 
 
-def _unique_roster_matches(db: Session, question: PollQuestion, option: PollOption | None):
+def _legacy_identity_key(name: str, cohort: str | None, major: str | None) -> tuple[str, int, str] | None:
+    name_key = _normalized_roster_name(name)
+    cohort_key = (cohort or "").strip().removesuffix("기").rstrip()
+    major_key = "".join((major or "").lower().split())
+    if major_key == "데이터사이언스ㆍ인공지능":
+        major_key = "데이터사이언스·인공지능"
+    if name_key and major_key and re.fullmatch(r"\d{1,3}", cohort_key):
+        return name_key, int(cohort_key), major_key
+    return None
+
+
+def _unique_roster_matches(
+    db: Session, question: PollQuestion, option: PollOption | None, *, allow_legacy_match: bool = False,
+):
     responses = _question_responses(question.id).with_only_columns(PollSelection.ballot_id)
     if option is not None:
         responses = responses.where(PollOption.id == option.id)
@@ -381,15 +395,20 @@ def _unique_roster_matches(db: Session, question: PollQuestion, option: PollOpti
         User.id.in_(respondent_ids).label("voted"),
         PollRosterLink.user_id.is_not(None).label("linked"),
     ).outerjoin(PollRosterLink, PollRosterLink.user_id == User.id).order_by(User.cohort, User.nickname, User.id)
-    account_counts = Counter()
+    account_number_counts = Counter()
+    account_legacy_counts = Counter()
     unlinked_voters = []
     for account in db.execute(accounts):
         number = _student_number_from_school_email(account.email)
-        if number is None:
-            continue
-        account_counts[number] += 1
-        if account.voted and not account.linked:
-            unlinked_voters.append((number, account))
+        legacy_key = (
+            _legacy_identity_key(account.nickname, account.cohort, account.major) if allow_legacy_match else None
+        )
+        if number is not None:
+            account_number_counts[number] += 1
+        if legacy_key is not None:
+            account_legacy_counts[legacy_key] += 1
+        if account.voted and not account.linked and (number is not None or legacy_key is not None):
+            unlinked_voters.append((account, number, legacy_key))
     if not unlinked_voters:
         return
 
@@ -400,17 +419,41 @@ def _unique_roster_matches(db: Session, question: PollQuestion, option: PollOpti
     ).outerjoin(DuesPayment, DuesPayment.roster_member_id == StudentRosterMember.id).outerjoin(
         Board, Board.id == DuesPayment.once_board_id
     ).outerjoin(PollRosterLink, PollRosterLink.roster_member_id == StudentRosterMember.id)
-    unique_roster = {}
+    roster_by_number = {}
+    roster_by_legacy_key = {}
     for row in db.execute(roster):
         number = _normalized_student_number(row.student_number)
-        if number is not None:
-            # Different names and Unicode spellings still compete for the same full number.
-            unique_roster[number] = row if number not in unique_roster else None
+        if number is None:
+            continue
+        # Different names and Unicode spellings still compete for the same full number.
+        roster_by_number[number] = row if number not in roster_by_number else None
+        if allow_legacy_match:
+            legacy_key = _legacy_identity_key(row.name, number[1:3], row.major)
+            if legacy_key is not None:
+                roster_by_legacy_key[legacy_key] = number if legacy_key not in roster_by_legacy_key else None
 
-    for number, account in unlinked_voters:
-        row = unique_roster.get(number)
-        name = _normalized_roster_name(account.nickname)
-        if account_counts[number] == 1 and row is not None and not row.linked and name and name == _normalized_roster_name(row.name):
+    for account, number, legacy_key in unlinked_voters:
+        if number is not None:
+            row = roster_by_number.get(number)
+            name = _normalized_roster_name(account.nickname)
+            if (
+                account_number_counts[number] == 1
+                and row is not None
+                and not row.linked
+                and name
+                and name == _normalized_roster_name(row.name)
+            ):
+                yield account, row
+            continue
+
+        # Reserve a roster number for any account that supplies it through school email.
+        if legacy_key is None or account_legacy_counts[legacy_key] != 1:
+            continue
+        roster_number = roster_by_legacy_key.get(legacy_key)
+        if roster_number is None or account_number_counts[roster_number] != 0:
+            continue
+        row = roster_by_number.get(roster_number)
+        if row is not None and not row.linked:
             yield account, row
 
 
