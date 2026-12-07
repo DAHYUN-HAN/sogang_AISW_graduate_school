@@ -11,7 +11,7 @@ export function passwordResetResendControl(options: PasswordResetResendControlOp
   return {
     visible: !options.verificationExpired && !options.verificationAttemptsLocked,
     disabled: options.isSubmitting || options.resendCooldown > 0,
-    label: options.isSubmitting ? "발송 중" : resendCountdownLabel(options.resendCooldown),
+    label: resendCountdownLabel(options.resendCooldown),
   };
 }
 

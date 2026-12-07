@@ -21,6 +21,7 @@ import { BackIcon, DefaultAvatarIcon } from "../../../../components/icons";
 import { backToMyPage } from "../../../../utils/tabNavigation";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
 import { DIM_BACKDROP } from "../../../../utils/dimBackdrop";
+import BusyOverlay from "../../../../components/BusyOverlay";
 const COLORS = {
   primary: "#2761FF",
   primary50: "#E6F1FB",
@@ -236,8 +237,8 @@ export default function ProfileSettingsScreen() {
 
         {fieldError ? <Text style={styles.errorText}>{fieldError}</Text> : null}
 
-        <Pressable disabled={saveDisabled} onPress={save} style={[styles.primaryButton, saveDisabled ? styles.disabledButton : null]}>
-          <Text style={styles.primaryButtonText}>{isSubmitting ? "저장 중" : "완료"}</Text>
+        <Pressable disabled={saveDisabled} onPress={save} style={styles.primaryButton}>
+          <Text style={styles.primaryButtonText}>완료</Text>
         </Pressable>
         </ScrollView>
       )}
@@ -293,6 +294,7 @@ export default function ProfileSettingsScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+      <BusyOverlay busy={isSubmitting || isUploadingImage} />
       <Toast toast={toast} onHide={hideToast} />
     </View>
   );
@@ -482,9 +484,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: COLORS.primary,
     marginTop: 12,
-  },
-  disabledButton: {
-    opacity: 0.55,
   },
   primaryButtonText: {
     ...BUTTON_TEXT,

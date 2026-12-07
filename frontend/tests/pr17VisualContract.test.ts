@@ -39,7 +39,7 @@ test("활동 인증 폼은 PR 원본 문구를 표시한다", () => {
   assert.match(create, /placeholder="이름으로 검색"/);
   assert.doesNotMatch(create, /이름 또는 학번으로 검색/);
   assert.match(create, /attachExtensionHint:[\s\S]*fontSize: 12[\s\S]*lineHeight: 15/);
-  assert.match(create, /<Text style=\{styles\.activityPhotoText\}>\s*\{isUploading \? "업로드 중" : "활동 사진을 추가해주세요"\}\s*<\/Text>/);
+  assert.match(create, /<Text style=\{styles\.activityPhotoText\}>\s*활동 사진을 추가해주세요\s*<\/Text>/);
   assert.match(create, /activityPhotoText:[\s\S]*color: "#A6ACB7",[\s\S]*fontSize: 13,[\s\S]*fontWeight: "400",[\s\S]*lineHeight: 16/);
   assert.match(create, /!isAdminParticipationPost \? \(\s*<>\s*<View style=\{styles\.compactAttachActions\}>[\s\S]*?<\/View>\s*<Text style=\{styles\.attachExtensionHint\}>이미지: JPG, PNG \| 파일: PDF, DOCX<\/Text>/);
   assert.match(create, /input:[\s\S]*fontSize: 14[\s\S]*lineHeight: 17/);

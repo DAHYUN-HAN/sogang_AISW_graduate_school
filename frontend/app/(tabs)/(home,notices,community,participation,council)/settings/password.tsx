@@ -18,6 +18,7 @@ import { TOAST_ERROR_MESSAGES } from "../../../../utils/toast";
 import { BackIcon } from "../../../../components/icons";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
 import { DISABLED_BUTTON } from "../../../../utils/disabledButton";
+import BusyOverlay from "../../../../components/BusyOverlay";
 const COLORS = {
   primary: "#2761FF",
   text: "#15171C",
@@ -167,10 +168,11 @@ export default function PasswordChangeScreen() {
           {confirmError ? <ErrorRow message={confirmError} /> : null}
         </View>
 
-        <Pressable disabled={!canSubmit} onPress={changePassword} style={[styles.primaryButton, canSubmit ? null : styles.primaryButtonDisabled]}>
-          <Text style={[styles.primaryButtonText, canSubmit ? null : styles.primaryButtonTextDisabled]}>{isSubmitting ? "변경 중" : "변경 완료"}</Text>
+        <Pressable disabled={!canSubmit} onPress={changePassword} style={[styles.primaryButton, canSubmit || isSubmitting ? null : styles.primaryButtonDisabled]}>
+          <Text style={[styles.primaryButtonText, canSubmit || isSubmitting ? null : styles.primaryButtonTextDisabled]}>변경 완료</Text>
         </Pressable>
       </ScrollView>
+      <BusyOverlay busy={isSubmitting} />
       <Toast toast={toast} onHide={hideToast} />
       {/* Figma Screen/MyPage/PasswordChanged-ReloginModal */}
       <NoticeModal

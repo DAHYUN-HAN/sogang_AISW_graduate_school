@@ -85,6 +85,7 @@ import { BUTTON_TEXT } from "../../../../../utils/buttonText";
 import { RADIO_BORDER } from "../../../../../utils/radioBorder";
 import { DIM_BACKDROP } from "../../../../../utils/dimBackdrop";
 import { CLOSED_CHIP } from "../../../../../utils/closedChip";
+import BusyOverlay from "../../../../../components/BusyOverlay";
 
 const COLORS = {
   primary: "#2761FF",
@@ -1398,7 +1399,7 @@ export default function PostDetailScreen() {
                   }}
                   style={styles.replySaveButton}
                 >
-                  <Text style={styles.replySaveText}>{updateSuggestionMutation.isPending ? "저장 중" : "답변 저장"}</Text>
+                  <Text style={styles.replySaveText}>답변 저장</Text>
                 </Pressable>
             </View>
           </View>
@@ -1470,7 +1471,7 @@ export default function PostDetailScreen() {
                   }}
                   style={styles.replySaveButton}
                 >
-                  <Text style={styles.replySaveText}>{updateMutualAidMutation.isPending ? "저장 중" : "상태 저장"}</Text>
+                  <Text style={styles.replySaveText}>상태 저장</Text>
                 </Pressable>
               </View>
             ) : null}
@@ -1687,9 +1688,9 @@ export default function PostDetailScreen() {
               <Pressable
                 disabled={isReporting || !canSubmitReport}
                 onPress={submitReport}
-                style={[styles.reportPrimaryButton, isReporting || !canSubmitReport ? styles.buttonDisabled : null]}
+                style={[styles.reportPrimaryButton, !canSubmitReport ? styles.buttonDisabled : null]}
               >
-                <Text style={styles.reportPrimaryButtonText}>{isReporting ? "제출 중" : "제출"}</Text>
+                <Text style={styles.reportPrimaryButtonText}>제출</Text>
               </Pressable>
             </ScrollView>
           </Pressable>
@@ -1717,8 +1718,8 @@ export default function PostDetailScreen() {
               >
                 <Text style={styles.confirmCancelText}>취소</Text>
               </Pressable>
-              <Pressable disabled={deletePostMutation.isPending} onPress={confirmDeletePost} style={[styles.confirmDeleteButton, deletePostMutation.isPending ? styles.buttonDisabled : null]}>
-                <Text style={styles.confirmDeleteText}>{deletePostMutation.isPending ? "삭제 중" : "삭제"}</Text>
+              <Pressable disabled={deletePostMutation.isPending} onPress={confirmDeletePost} style={styles.confirmDeleteButton}>
+                <Text style={styles.confirmDeleteText}>삭제</Text>
               </Pressable>
             </View>
           </Pressable>
@@ -1737,14 +1738,15 @@ export default function PostDetailScreen() {
               <Pressable
                 disabled={deleteCommentMutation.isPending}
                 onPress={confirmDeleteComment}
-                style={[styles.confirmDeleteButton, deleteCommentMutation.isPending ? styles.buttonDisabled : null]}
+                style={styles.confirmDeleteButton}
               >
-                <Text style={styles.confirmDeleteText}>{deleteCommentMutation.isPending ? "삭제 중" : "삭제"}</Text>
+                <Text style={styles.confirmDeleteText}>삭제</Text>
               </Pressable>
             </View>
           </Pressable>
         </Pressable>
       ) : null}
+      <BusyOverlay busy={isReporting || deletePostMutation.isPending || deleteCommentMutation.isPending || updateSuggestionMutation.isPending || updateMutualAidMutation.isPending} />
       <Toast toast={toast} onHide={hideToast} />
     </EdgeSwipeBack>
   );

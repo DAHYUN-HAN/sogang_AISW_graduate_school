@@ -87,6 +87,7 @@ import {
 import { resourcePostEditBoards } from "../../../../../utils/resourceBoards";
 import { adminPostRouter } from "../../../../../utils/adminPostRouter";
 import { BUTTON_TEXT } from "../../../../../utils/buttonText";
+import BusyOverlay from "../../../../../components/BusyOverlay";
 
 const COLORS = {
   primary: "#2761FF",
@@ -1087,7 +1088,7 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
             />
 
             <View style={styles.activityFieldGroup}>
-              <Pressable disabled={isUploading} onPress={selectFile} style={[styles.activityPhotoBox, isUploading ? styles.attachButtonDisabled : null, missingRequiredAttachment ? styles.borderOnlyError : null]}>
+              <Pressable disabled={isUploading} onPress={selectFile} style={[styles.activityPhotoBox, missingRequiredAttachment ? styles.borderOnlyError : null]}>
                 {imageAttachments.length > 0 ? (
                   <View style={styles.activityPhotoGrid}>
                     {imageAttachments.map((attachment) => {
@@ -1112,7 +1113,7 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
                   <>
                     <CameraAddIcon size={26} />
                     <Text style={styles.activityPhotoText}>
-                      {isUploading ? "업로드 중" : "활동 사진을 추가해주세요"}
+                      활동 사진을 추가해주세요
                     </Text>
                   </>
                 )}
@@ -1784,7 +1785,7 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
                     disabled={isUploading || (isAlbum && action.picker === "images" && isAlbumImageLimitReached)}
                     key={action.picker}
                     onPress={action.onPress}
-                    style={[styles.compactAttachButton, isUploading || (isAlbum && action.picker === "images" && isAlbumImageLimitReached) ? styles.attachButtonDisabled : null]}
+                    style={[styles.compactAttachButton, isAlbum && action.picker === "images" && isAlbumImageLimitReached ? styles.attachButtonDisabled : null]}
                   >
                     {action.picker === "images" ? (
                       <AttachImageIcon size={16} color={COLORS.muted} />
@@ -1792,7 +1793,7 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
                       <AttachFileIcon size={16} color={COLORS.muted} />
                     )}
                     <Text style={styles.compactAttachText}>
-                      {isUploading ? "업로드 중" : isAlbum && action.picker === "images" && isAlbumImageLimitReached ? "20장 완료" : action.label}
+                      {isAlbum && action.picker === "images" && isAlbumImageLimitReached ? "20장 완료" : action.label}
                     </Text>
                   </Pressable>
                 ))}
@@ -1833,11 +1834,11 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
                 <Pressable
                   disabled={isUploading}
                   onPress={selectParticipationRepresentativeImage}
-                  style={[styles.compactAttachButton, isUploading ? styles.attachButtonDisabled : null]}
+                  style={styles.compactAttachButton}
                 >
                   <Ionicons name="image-outline" size={16} color={COLORS.muted} />
                   <Text style={styles.compactAttachText}>
-                    {isUploading ? "업로드 중" : participationRepresentativeImage ? "대표 이미지 변경" : "대표 이미지 등록"}
+                    {participationRepresentativeImage ? "대표 이미지 변경" : "대표 이미지 등록"}
                   </Text>
                 </Pressable>
                 {participationRepresentativeImage ? (
@@ -1861,10 +1862,10 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
                 <Pressable
                   disabled={isUploading || !participationRepresentativeImage}
                   onPress={selectParticipationDetailImages}
-                  style={[styles.compactAttachButton, isUploading || !participationRepresentativeImage ? styles.attachButtonDisabled : null]}
+                  style={[styles.compactAttachButton, !participationRepresentativeImage ? styles.attachButtonDisabled : null]}
                 >
                   <Ionicons name="images-outline" size={16} color={COLORS.muted} />
-                  <Text style={styles.compactAttachText}>{isUploading ? "업로드 중" : "상세 이미지 추가"}</Text>
+                  <Text style={styles.compactAttachText}>상세 이미지 추가</Text>
                 </Pressable>
                 {participationDetailImages.length > 0 ? (
                   <View style={styles.writeImageGrid}>
@@ -1921,9 +1922,9 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
               </View>
               <Text style={styles.helperText}>{labels.attachmentHelp}</Text>
             </View>
-            <Pressable disabled={isUploading} onPress={selectFile} style={[styles.attachButton, isUploading ? styles.attachButtonDisabled : null]}>
+            <Pressable disabled={isUploading} onPress={selectFile} style={styles.attachButton}>
               <Ionicons name="attach" size={18} color={COLORS.primary} />
-              <Text style={styles.attachButtonText}>{isUploading ? "업로드 중" : "첨부"}</Text>
+              <Text style={styles.attachButtonText}>첨부</Text>
             </Pressable>
           </View>
           {attachments.length > 0 ? (
@@ -1959,9 +1960,9 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
         disabled={isSubmitting}
         // 제출할 때도 포커스를 놓아 검은 테두리와 키보드를 함께 걷는다.
         onPress={() => { Keyboard.dismiss(); handleSubmit(onSubmit)(); }}
-        style={[styles.submitButton, isActivity ? styles.activitySubmitButton : null, isMutualAid ? styles.submitButtonMutualAid : null, isSubmitting ? styles.submitButtonDisabled : null]}
+        style={[styles.submitButton, isActivity ? styles.activitySubmitButton : null, isMutualAid ? styles.submitButtonMutualAid : null]}
       >
-        <Text style={[styles.submitText, isActivity ? styles.activitySubmitText : null]}>{createMutation.isPending || updateMutation.isPending ? "저장 중" : submitLabel}</Text>
+        <Text style={[styles.submitText, isActivity ? styles.activitySubmitText : null]}>{submitLabel}</Text>
       </Pressable>
       </ScrollView>
 
@@ -2032,6 +2033,7 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
         }}
       />
       <NoticeModal notice={notice} onClose={() => setNotice(null)} />
+      <BusyOverlay busy={isUploading || isSubmitting} />
       <Toast toast={toast} onHide={hideToast} />
     </EdgeSwipeBack>
   );
@@ -3045,9 +3047,6 @@ const styles = StyleSheet.create({
     height: 47, // Figma Verify 인증 등록 버튼 47 (16px 글자 + 위아래 14)
     borderRadius: 8,
     marginTop: 2,
-  },
-  submitButtonDisabled: {
-    backgroundColor: "#AABDFD",
   },
   submitText: {
     ...BUTTON_TEXT,

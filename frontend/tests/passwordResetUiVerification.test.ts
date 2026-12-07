@@ -58,7 +58,7 @@ test("비밀번호 찾기 재전송 상태는 발송 중과 만료·잠금을 �
       isSubmitting: true,
       resendCooldown: 120,
     }),
-    { visible: true, disabled: true, label: "발송 중" }
+    { visible: true, disabled: true, label: "재전송 (02:00)" }
   );
   assert.equal(
     passwordResetUi.passwordResetResendControl({

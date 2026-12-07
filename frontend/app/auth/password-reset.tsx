@@ -30,6 +30,7 @@ import { resendCountdownLabel } from "../../utils/signupVerificationUi";
 import { BUTTON_TEXT } from "../../utils/buttonText";
 import { STEP_DOT_COLORS } from "../../utils/stepDots";
 import { DISABLED_BUTTON } from "../../utils/disabledButton";
+import BusyOverlay from "../../components/BusyOverlay";
 const COLORS = {
   primary: "#2761FF", // primary/500
   text: "#15171C", // gray/900 (Figma)
@@ -322,9 +323,9 @@ export default function PasswordResetScreen() {
               <Pressable
                 disabled={isSubmitting || rateLimited}
                 onPress={() => void requestCode(false)}
-                style={[styles.primaryButton, rateLimited ? styles.disabledButton : isSubmitting ? styles.submittingButton : null]}
+                style={[styles.primaryButton, rateLimited ? styles.disabledButton : null]}
               >
-                <Text style={[styles.primaryButtonText, rateLimited ? styles.disabledButtonText : null]}>{rateLimited ? "다음" : isSubmitting ? "발송 중" : "인증코드 받기"}</Text>
+                <Text style={[styles.primaryButtonText, rateLimited ? styles.disabledButtonText : null]}>{rateLimited ? "다음" : "인증코드 받기"}</Text>
               </Pressable>
             </>
           ) : null}
@@ -394,10 +395,10 @@ export default function PasswordResetScreen() {
                 <Pressable
                   disabled={isSubmitting || resendCooldown > 0}
                   onPress={() => void requestCode(true)}
-                  style={[styles.primaryButton, isSubmitting || resendCooldown > 0 ? styles.submittingButton : null]}
+                  style={[styles.primaryButton, resendCooldown > 0 ? styles.validationDisabledButton : null]}
                 >
-                  <Text style={styles.primaryButtonText}>
-                    {isSubmitting ? "발송 중" : resendCooldown > 0 ? resendCountdownLabel(resendCooldown) : "재전송"}
+                  <Text style={[styles.primaryButtonText, resendCooldown > 0 ? styles.disabledButtonText : null]}>
+                    {resendCooldown > 0 ? resendCountdownLabel(resendCooldown) : "재전송"}
                   </Text>
                 </Pressable>
               ) : (
@@ -406,11 +407,10 @@ export default function PasswordResetScreen() {
                   onPress={() => void verifyCode()}
                   style={[
                     styles.primaryButton,
-                    isSubmitting ? styles.submittingButton : null,
                     verificationAttemptsLocked ? styles.validationDisabledButton : null,
                   ]}
                 >
-                  <Text style={[styles.primaryButtonText, verificationAttemptsLocked ? styles.disabledButtonText : null]}>{isSubmitting ? "확인 중" : "다음"}</Text>
+                  <Text style={[styles.primaryButtonText, verificationAttemptsLocked ? styles.disabledButtonText : null]}>다음</Text>
                 </Pressable>
               )}
             </>
@@ -461,16 +461,16 @@ export default function PasswordResetScreen() {
                 onPress={() => void confirmReset()}
                 style={[
                   styles.primaryButton,
-                  isSubmitting ? styles.submittingButton : null,
                   resetButtonDisabled && !isSubmitting ? styles.validationDisabledButton : null,
                 ]}
               >
-                <Text style={[styles.primaryButtonText, resetButtonDisabled && !isSubmitting ? styles.disabledButtonText : null]}>{isSubmitting ? "변경 중" : "변경 완료"}</Text>
+                <Text style={[styles.primaryButtonText, resetButtonDisabled && !isSubmitting ? styles.disabledButtonText : null]}>변경 완료</Text>
               </Pressable>
             </>
           ) : null}
         </ScrollView>
       )}
+      <BusyOverlay busy={isSubmitting} />
       <Toast toast={toast} onHide={hideToast} />
     </View>
   );
@@ -528,7 +528,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: COLORS.primary,
   },
-  submittingButton: { opacity: 0.55 },
   disabledButton: { backgroundColor: DISABLED_BUTTON.bg },
   validationDisabledButton: { backgroundColor: DISABLED_BUTTON.bg },
   disabledButtonText: { color: DISABLED_BUTTON.fg },

@@ -45,6 +45,7 @@ import { BUTTON_TEXT } from "../../utils/buttonText";
 import { STEP_DOT_COLORS } from "../../utils/stepDots";
 import { DISABLED_BUTTON } from "../../utils/disabledButton";
 import { DIM_BACKDROP } from "../../utils/dimBackdrop";
+import BusyOverlay from "../../components/BusyOverlay";
 const COLORS = {
   primary: "#2761FF", // primary/500
   primary50: "#EDF2FE",
@@ -390,8 +391,8 @@ export default function RegisterScreen() {
                 />
                 <FieldError message={errors.email} style={styles.emailErrorRow} />
               </View>
-              <Pressable disabled={isSubmitting} onPress={() => void requestCode(false)} style={[styles.primaryButton, isSubmitting ? styles.disabledButton : null]}>
-                <Text style={styles.primaryButtonText}>{isSubmitting ? "발송 중" : "인증코드 받기"}</Text>
+              <Pressable disabled={isSubmitting} onPress={() => void requestCode(false)} style={styles.primaryButton}>
+                <Text style={styles.primaryButtonText}>인증코드 받기</Text>
               </Pressable>
             </>
           ) : null}
@@ -449,7 +450,7 @@ export default function RegisterScreen() {
                   >
                     {/* Figma SignUp-Step2: 처음 발송은 파란 "재전송 (04:59)"를 오른쪽에, 재전송 뒤에는 같은 자리에 회색으로 둔다. */}
                     <Text style={[styles.resendLink, codeResent && resendCooldown > 0 ? styles.resendLinkDisabled : null]}>
-                      {isSubmitting ? "발송 중" : resendCountdownLabel(resendCooldown)}
+                      {resendCountdownLabel(resendCooldown)}
                     </Text>
                   </Pressable>
                 )}
@@ -458,19 +459,19 @@ export default function RegisterScreen() {
                 <Pressable
                   disabled={isSubmitting || resendCooldown > 0}
                   onPress={() => void requestCode(true)}
-                  style={[styles.primaryButton, isSubmitting ? styles.disabledButton : null, resendCooldown > 0 ? styles.validationDisabledButton : null]}
+                  style={[styles.primaryButton, resendCooldown > 0 ? styles.validationDisabledButton : null]}
                 >
                   <Text style={[styles.primaryButtonText, resendCooldown > 0 ? styles.validationDisabledButtonText : null]}>
-                    {isSubmitting ? "발송 중" : resendCooldown > 0 ? resendCountdownLabel(resendCooldown) : "재전송"}
+                    {resendCooldown > 0 ? resendCountdownLabel(resendCooldown) : "재전송"}
                   </Text>
                 </Pressable>
               ) : (
                 <Pressable
                   disabled={isSubmitting || verificationAttemptsLocked}
                   onPress={verifyCode}
-                  style={[styles.primaryButton, isSubmitting ? styles.disabledButton : null, verificationAttemptsLocked ? styles.validationDisabledButton : null]}
+                  style={[styles.primaryButton, verificationAttemptsLocked ? styles.validationDisabledButton : null]}
                 >
-                  <Text style={[styles.primaryButtonText, verificationAttemptsLocked ? styles.validationDisabledButtonText : null]}>{isSubmitting ? "확인 중" : "다음"}</Text>
+                  <Text style={[styles.primaryButtonText, verificationAttemptsLocked ? styles.validationDisabledButtonText : null]}>다음</Text>
                 </Pressable>
               )}
             </>
@@ -541,7 +542,7 @@ export default function RegisterScreen() {
               </View>
               <FieldError message={errors.form} />
               <Pressable disabled={isSubmitting} onPress={register} style={[styles.primaryButton, registerBlocked ? styles.validationDisabledButton : null]}>
-                <Text style={[styles.primaryButtonText, registerBlocked ? styles.validationDisabledButtonText : null]}>{isSubmitting ? "가입 중" : "가입하기"}</Text>
+                <Text style={[styles.primaryButtonText, registerBlocked ? styles.validationDisabledButtonText : null]}>가입하기</Text>
               </Pressable>
             </>
           ) : null}
@@ -570,6 +571,7 @@ export default function RegisterScreen() {
         onClose={() => setPrivacyModalVisible(false)}
         body={privacyPolicy?.body}
       />
+      <BusyOverlay busy={isSubmitting} />
       <Toast toast={toast} onHide={hideToast} />
     </View>
   );
@@ -612,7 +614,6 @@ const styles = StyleSheet.create({
   selectText: { color: COLORS.text, fontSize: 14, fontWeight: "400" },
   selectPlaceholder: { color: COLORS.tertiary },
   primaryButton: { height: 48, outlineStyle: "none" as never, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: COLORS.primary }, // Figma: 48h
-  disabledButton: { opacity: 0.55 },
   validationDisabledButton: { backgroundColor: DISABLED_BUTTON.bg },
   validationDisabledButtonText: { color: DISABLED_BUTTON.fg },
   primaryButtonText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "500" }, // Figma: Medium 16 (줄 높이는 버튼 공통 19)
