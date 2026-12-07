@@ -14,6 +14,7 @@ import { clearStoredPushToken } from "../../../../utils/pushTokenStorage";
 
 import { AlertCircleIcon, BackIcon, FieldErrorIcon, NoticeAlertIcon } from "../../../../components/icons";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
+import { DISABLED_BUTTON } from "../../../../utils/disabledButton";
 import { DIM_BACKDROP } from "../../../../utils/dimBackdrop";
 const COLORS = {
   primary: "#2761FF",
@@ -313,9 +314,9 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.danger,
     paddingHorizontal: 16,
   },
-  deleteButtonDisabled: { backgroundColor: COLORS.border }, // Figma: 비활성 #E1E4E9
+  deleteButtonDisabled: { backgroundColor: DISABLED_BUTTON.bg },
   deleteButtonText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "500" },
-  deleteButtonTextDisabled: { color: "#8A919C" },
+  deleteButtonTextDisabled: { color: DISABLED_BUTTON.fg },
   modalBackdrop: {
     flex: 1,
     alignItems: "center",

@@ -17,6 +17,7 @@ import { TOAST_ERROR_MESSAGES } from "../../../../utils/toast";
 
 import { BackIcon } from "../../../../components/icons";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
+import { DISABLED_BUTTON } from "../../../../utils/disabledButton";
 const COLORS = {
   primary: "#2761FF",
   text: "#15171C",
@@ -24,7 +25,6 @@ const COLORS = {
   placeholder: "#A6ACB7",
   bg: "#FFFFFF",
   danger: FIELD_ERROR_COLOR,
-  disabled: "#D1D5DB",
 };
 
 function ErrorRow({ message }: { message: string }) {
@@ -168,7 +168,7 @@ export default function PasswordChangeScreen() {
         </View>
 
         <Pressable disabled={!canSubmit} onPress={changePassword} style={[styles.primaryButton, canSubmit ? null : styles.primaryButtonDisabled]}>
-          <Text style={styles.primaryButtonText}>{isSubmitting ? "변경 중" : "변경 완료"}</Text>
+          <Text style={[styles.primaryButtonText, canSubmit ? null : styles.primaryButtonTextDisabled]}>{isSubmitting ? "변경 중" : "변경 완료"}</Text>
         </Pressable>
       </ScrollView>
       <Toast toast={toast} onHide={hideToast} />
@@ -220,6 +220,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     paddingVertical: 14,
   },
-  primaryButtonDisabled: { backgroundColor: COLORS.disabled },
+  primaryButtonDisabled: { backgroundColor: DISABLED_BUTTON.bg },
+  primaryButtonTextDisabled: { color: DISABLED_BUTTON.fg },
   primaryButtonText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "500" },
 });

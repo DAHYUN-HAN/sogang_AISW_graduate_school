@@ -18,6 +18,7 @@ import { formatCohortName } from "../utils/userLabel";
 import { isNetworkError } from "../utils/networkError";
 import { BUTTON_TEXT } from "../utils/buttonText";
 import { isAdminUser } from "../utils/permissions";
+import { DISABLED_BUTTON } from "../utils/disabledButton";
 import { RADIO_BORDER } from "../utils/radioBorder";
 import { DIM_BACKDROP } from "../utils/dimBackdrop";
 import { CLOSED_CHIP } from "../utils/closedChip";
@@ -270,10 +271,10 @@ const styles = StyleSheet.create({
   count: {fontSize: 13, lineHeight: 18, fontWeight: "500", color: "#6B7280"},
   // Every state keeps the same 1px border so all buttons are 41px and switching never moves the card.
   voteButton: {paddingVertical: 11, borderRadius: 8, borderWidth: 1, borderColor: "transparent", alignItems: "center", justifyContent: "center"},
-  voteButtonDisabled: {backgroundColor: "#F4F5F7"},
+  voteButtonDisabled: {backgroundColor: DISABLED_BUTTON.bg},
   voteButtonActive: {backgroundColor: "#2761FF"},
   revoteButton: {backgroundColor: "#FFF", borderColor: "#E7E9EE"},
-  voteLabel: { ...BUTTON_TEXT, fontWeight: "500", color: "#A6ACB7" },
+  voteLabel: { ...BUTTON_TEXT, fontWeight: "500", color: DISABLED_BUTTON.fg },
   voteLabelActive: {fontWeight: "600", color: "#FFF"},
   revoteLabel: { ...BUTTON_TEXT, fontWeight: "500", color: "#000" },
   footer: {flexDirection: "row", justifyContent: "space-between", alignItems: "center"},

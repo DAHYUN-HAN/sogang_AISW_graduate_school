@@ -29,6 +29,7 @@ import { BackIcon } from "../../components/icons";
 import { resendCountdownLabel } from "../../utils/signupVerificationUi";
 import { BUTTON_TEXT } from "../../utils/buttonText";
 import { STEP_DOT_COLORS } from "../../utils/stepDots";
+import { DISABLED_BUTTON } from "../../utils/disabledButton";
 const COLORS = {
   primary: "#2761FF", // primary/500
   text: "#15171C", // gray/900 (Figma)
@@ -40,7 +41,6 @@ const COLORS = {
   successText: "#3B6D11", // Figma 재전송 완료 안내
   success: "#2E9E5B", // success/500 (complete icon)
   bg: "#FFFFFF",
-  disabled: "#D1D5DB",
 };
 
 type Mode = "request" | "code" | "reset" | "complete";
@@ -324,7 +324,7 @@ export default function PasswordResetScreen() {
                 onPress={() => void requestCode(false)}
                 style={[styles.primaryButton, rateLimited ? styles.disabledButton : isSubmitting ? styles.submittingButton : null]}
               >
-                <Text style={styles.primaryButtonText}>{rateLimited ? "다음" : isSubmitting ? "발송 중" : "인증코드 받기"}</Text>
+                <Text style={[styles.primaryButtonText, rateLimited ? styles.disabledButtonText : null]}>{rateLimited ? "다음" : isSubmitting ? "발송 중" : "인증코드 받기"}</Text>
               </Pressable>
             </>
           ) : null}
@@ -410,7 +410,7 @@ export default function PasswordResetScreen() {
                     verificationAttemptsLocked ? styles.validationDisabledButton : null,
                   ]}
                 >
-                  <Text style={styles.primaryButtonText}>{isSubmitting ? "확인 중" : "다음"}</Text>
+                  <Text style={[styles.primaryButtonText, verificationAttemptsLocked ? styles.disabledButtonText : null]}>{isSubmitting ? "확인 중" : "다음"}</Text>
                 </Pressable>
               )}
             </>
@@ -465,7 +465,7 @@ export default function PasswordResetScreen() {
                   resetButtonDisabled && !isSubmitting ? styles.validationDisabledButton : null,
                 ]}
               >
-                <Text style={styles.primaryButtonText}>{isSubmitting ? "변경 중" : "변경 완료"}</Text>
+                <Text style={[styles.primaryButtonText, resetButtonDisabled && !isSubmitting ? styles.disabledButtonText : null]}>{isSubmitting ? "변경 중" : "변경 완료"}</Text>
               </Pressable>
             </>
           ) : null}
@@ -529,8 +529,9 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
   },
   submittingButton: { opacity: 0.55 },
-  disabledButton: { backgroundColor: "#D1D5DB" },
-  validationDisabledButton: { backgroundColor: COLORS.disabled },
+  disabledButton: { backgroundColor: DISABLED_BUTTON.bg },
+  validationDisabledButton: { backgroundColor: DISABLED_BUTTON.bg },
+  disabledButtonText: { color: DISABLED_BUTTON.fg },
   primaryButtonText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "500" }, // Figma: Medium 16 (줄 높이는 버튼 공통 19)
   stepDots: { flexDirection: "row", gap: 6 }, // Figma: 36w = 8x3 + 6x2
   stepDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: STEP_DOT_COLORS.off },

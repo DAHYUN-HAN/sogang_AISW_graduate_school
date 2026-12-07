@@ -43,6 +43,7 @@ import PrivacyConsentSheet from "../../components/PrivacyConsentSheet";
 import { useLoadErrorOverlay } from "../../components/NetworkErrorState";
 import { BUTTON_TEXT } from "../../utils/buttonText";
 import { STEP_DOT_COLORS } from "../../utils/stepDots";
+import { DISABLED_BUTTON } from "../../utils/disabledButton";
 import { DIM_BACKDROP } from "../../utils/dimBackdrop";
 const COLORS = {
   primary: "#2761FF", // primary/500
@@ -459,7 +460,7 @@ export default function RegisterScreen() {
                   onPress={() => void requestCode(true)}
                   style={[styles.primaryButton, isSubmitting ? styles.disabledButton : null, resendCooldown > 0 ? styles.validationDisabledButton : null]}
                 >
-                  <Text style={styles.primaryButtonText}>
+                  <Text style={[styles.primaryButtonText, resendCooldown > 0 ? styles.validationDisabledButtonText : null]}>
                     {isSubmitting ? "발송 중" : resendCooldown > 0 ? resendCountdownLabel(resendCooldown) : "재전송"}
                   </Text>
                 </Pressable>
@@ -469,7 +470,7 @@ export default function RegisterScreen() {
                   onPress={verifyCode}
                   style={[styles.primaryButton, isSubmitting ? styles.disabledButton : null, verificationAttemptsLocked ? styles.validationDisabledButton : null]}
                 >
-                  <Text style={styles.primaryButtonText}>{isSubmitting ? "확인 중" : "다음"}</Text>
+                  <Text style={[styles.primaryButtonText, verificationAttemptsLocked ? styles.validationDisabledButtonText : null]}>{isSubmitting ? "확인 중" : "다음"}</Text>
                 </Pressable>
               )}
             </>
@@ -540,7 +541,7 @@ export default function RegisterScreen() {
               </View>
               <FieldError message={errors.form} />
               <Pressable disabled={isSubmitting} onPress={register} style={[styles.primaryButton, registerBlocked ? styles.validationDisabledButton : null]}>
-                <Text style={styles.primaryButtonText}>{isSubmitting ? "가입 중" : "가입하기"}</Text>
+                <Text style={[styles.primaryButtonText, registerBlocked ? styles.validationDisabledButtonText : null]}>{isSubmitting ? "가입 중" : "가입하기"}</Text>
               </Pressable>
             </>
           ) : null}
@@ -612,7 +613,8 @@ const styles = StyleSheet.create({
   selectPlaceholder: { color: COLORS.tertiary },
   primaryButton: { height: 48, outlineStyle: "none" as never, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: COLORS.primary }, // Figma: 48h
   disabledButton: { opacity: 0.55 },
-  validationDisabledButton: { backgroundColor: "#D1D5DB" },
+  validationDisabledButton: { backgroundColor: DISABLED_BUTTON.bg },
+  validationDisabledButtonText: { color: DISABLED_BUTTON.fg },
   primaryButtonText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "500" }, // Figma: Medium 16 (줄 높이는 버튼 공통 19)
   resendButton: { alignSelf: "center", paddingVertical: 4, paddingHorizontal: 8 },
   resendText: { color: COLORS.primary, fontSize: 13, fontWeight: "400" }, // Figma: Regular 13, primary/500
