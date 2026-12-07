@@ -3,7 +3,7 @@ import * as Clipboard from "expo-clipboard";
 import { LinearGradient } from "expo-linear-gradient";
 import { router as expoRouter, usePathname, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert as NativeAlert, BackHandler, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, type TextInputKeyPressEvent, type TextStyle, View } from "react-native";
+import { Alert as NativeAlert, BackHandler, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, type TextInputKeyPressEvent, type TextStyle, useWindowDimensions, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../../../../../components/AppTypography";
 import { FieldInput } from "../../../../../components/FieldBorder";
 import { NetworkErrorFallback } from "../../../../../components/NetworkErrorState";
@@ -19,6 +19,9 @@ import Toast from "../../../../../components/Toast";
 import ImageViewerModal from "../../../../../components/ImageViewerModal";
 import MediaImage, { MediaImageBackground } from "../../../../../components/MediaImage";
 import PhotoPager from "../../../../../components/PhotoPager";
+import AlbumPhotoPage from "../../../../../components/AlbumPhotoPage";
+import { albumPhotoAreaHeight } from "../../../../../utils/albumPhotoLayout";
+import AlbumThumbStrip from "../../../../../components/AlbumThumbStrip";
 import NaturalAspectMediaImage from "../../../../../components/NaturalAspectMediaImage";
 import { AttachDocIcon, AttachLinkIcon, BackIcon, BookmarkIcon, CalendarSmallIcon, DownloadIcon, EmptyCalendarIcon, ExternalLinkIcon, FlagIcon, ImagePlaceholderIcon, MoreIcon, PencilIcon, SendIcon, SliderNextIcon, SliderPrevIcon, TrashIcon } from "../../../../../components/icons";
 import { useBoardsQuery } from "../../../../../hooks/useApi";
@@ -345,6 +348,9 @@ export default function PostDetailScreen() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [pendingDeleteCommentId, setPendingDeleteCommentId] = useState<number | null>(null);
   const [galleryIndex, setGalleryIndex] = useState(0);
+  // 사진첩 사진 칸 높이 계산용: 화면 폭과 상단 바 아래 스크롤 영역 높이
+  const { width: windowWidth } = useWindowDimensions();
+  const [scrollerHeight, setScrollerHeight] = useState(0);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   // 사진을 좌우로 쓸어 넘긴다. 제스처를 '움직였을 때만' 가져오므로 그냥 탭하면
@@ -662,6 +668,7 @@ export default function PostDetailScreen() {
       ? imageAttachments[normalizedGalleryIndex]
       : imageAttachments[0];
   const galleryTotal = Math.max(imageAttachments.length, 1);
+  const albumPhotoHeight = albumPhotoAreaHeight(windowWidth, scrollerHeight, imageAttachments.length > 1);
   const hasVisualHero = board?.board_type === "album" || isActivityCertification || hasCouncilGallery;
   // 사진첩·활동인증은 PhotoPager가 네이티브 스크롤로 처리하므로 여기서는 끈다.
   // 원우회 활동만 사진 원래 비율로 보여 주는 디자인이라 아직 PanResponder를 쓴다.
@@ -903,15 +910,15 @@ export default function PostDetailScreen() {
         {...gallerySwipe.panHandlers}
         style={[
           hasNaturalHero ? styles.visualHeroNatural : styles.visualHero,
-          isPhotoAlbum ? styles.visualHeroAlbum : null,
+          isPhotoAlbum ? { height: albumPhotoHeight } : null,
           isActivityCertification && imageAttachments.length > 0 && activityPagerHeight !== undefined
             ? { height: activityPagerHeight }
             : null,
         ]}
       >
         {isPhotoAlbum && imageAttachments.length > 0 ? (
-          // 사진첩은 높이가 240으로 고정이라 페이지마다 높이가 같다. 그래서 네이티브
-          // 가로 스크롤 페이징을 쓸 수 있고, 손가락을 따라 사진이 밀린다.
+          // 사진첩은 모든 장이 같은 칸 높이를 쓴다. 그래서 네이티브 가로 스크롤
+          // 페이징을 쓸 수 있고, 손가락을 따라 사진이 밀린다. "1 / N"도 장마다 그린다.
           <PhotoPager
             index={normalizedGalleryIndex}
             items={imageAttachments}
@@ -924,7 +931,13 @@ export default function PostDetailScreen() {
                 onPress={() => setViewerIndex(itemIndex)}
                 style={styles.albumPage}
               >
-                <MediaImage media={attachment} resizeMode="contain" style={styles.visualHeroImage} />
+                <AlbumPhotoPage
+                  height={albumPhotoHeight}
+                  media={attachment}
+                  position={itemIndex + 1}
+                  total={imageAttachments.length}
+                  width={windowWidth}
+                />
               </Pressable>
             )}
           />
@@ -1001,45 +1014,26 @@ export default function PostDetailScreen() {
           <>
             {imageAttachments.length > 1 ? (
               <>
-                <Pressable accessibilityLabel="이전 사진" onPress={showPreviousImage} style={[styles.galleryArrow, styles.galleryArrowLeft]}>
+                <Pressable accessibilityLabel="이전 사진" onPress={showPreviousImage} style={[styles.galleryArrow, styles.galleryArrowLeft, isPhotoAlbum ? styles.albumArrowLeft : null]}>
                   <SliderPrevIcon size={28} />
                 </Pressable>
-                <Pressable accessibilityLabel="다음 사진" onPress={showNextImage} style={[styles.galleryArrow, styles.galleryArrowRight]}>
+                <Pressable accessibilityLabel="다음 사진" onPress={showNextImage} style={[styles.galleryArrow, styles.galleryArrowRight, isPhotoAlbum ? styles.albumArrowRight : null]}>
                   <SliderNextIcon size={28} />
                 </Pressable>
               </>
             ) : null}
-            {!isPhotoAlbum || imageAttachments.length > 0 ? (
-              <View pointerEvents="none" style={[styles.galleryCount, isPhotoAlbum ? styles.albumGalleryCount : null]}>
-                <Text style={[styles.galleryCountText, isPhotoAlbum ? styles.albumGalleryCountText : null]}>{normalizedGalleryIndex + 1} / {galleryTotal}</Text>
+            {/* 사진첩은 AlbumPhotoPage가 사진 모서리에 직접 그린다. */}
+            {!isPhotoAlbum ? (
+              <View pointerEvents="none" style={styles.galleryCount}>
+                <Text style={styles.galleryCountText}>{normalizedGalleryIndex + 1} / {galleryTotal}</Text>
               </View>
             ) : null}
           </>
         ) : null}
       </View>
       {board?.board_type === "album" && imageAttachments.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.galleryThumbs}>
-          {(imageAttachments.length > 0 ? imageAttachments : [null, null, null, null]).map((attachment, index) => {
-            return (
-              <Pressable
-                key={attachment?.id ?? `fallback-${index}`}
-                accessibilityLabel={`${index + 1}번째 사진`}
-                disabled={!attachment}
-                onPress={() => setGalleryIndex(index)}
-                style={[styles.galleryThumb, index === normalizedGalleryIndex ? styles.galleryThumbActive : null]}
-              >
-                {attachment ? (
-                  <MediaImage media={attachment} style={styles.galleryThumbImage} />
-                ) : (
-                  <LinearGradient
-                    colors={ALBUM_FALLBACK_GRADIENTS[index % ALBUM_FALLBACK_GRADIENTS.length]}
-                    style={styles.galleryThumbFallback}
-                  />
-                )}
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        // 위 사진을 넘기면 썸네일 줄도 따라가 선택된 칸이 가운데에 온다.
+        <AlbumThumbStrip items={imageAttachments} index={normalizedGalleryIndex} onSelect={setGalleryIndex} />
       ) : null}
     </View>
   ) : null;
@@ -1076,7 +1070,10 @@ export default function PostDetailScreen() {
         </View>
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroller} contentContainerStyle={[styles.content, isAdminParticipationGuide || isCouncilActivityEntry || isPhotoAlbum || commentsDisabled ? styles.contentWithoutCommentBar : null]}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        onLayout={(event) => setScrollerHeight(event.nativeEvent.layout.height)}
+        style={styles.scroller} contentContainerStyle={[styles.content, isAdminParticipationGuide || isCouncilActivityEntry || isPhotoAlbum || commentsDisabled ? styles.contentWithoutCommentBar : null]}>
         {!isAdminParticipationGuide ? visualHeroSection : null}
 
         {board?.board_type !== "album" ? (
@@ -2147,9 +2144,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: "#EEF2F7",
   },
-  visualHeroAlbum: {
-    height: 240, // Figma: 사진첩 큰사진 슬라이더 240h
-  },
   visualHeroNatural: {
     position: "relative",
     width: "100%",
@@ -2231,46 +2225,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  albumGalleryCount: {
-    right: 17,
-    bottom: 17,
-    zIndex: 4,
+  // Figma PhotoTab/Detail-v2: 화살표는 좌우 가장자리에서 12
+  albumArrowLeft: {
+    paddingLeft: 12,
   },
-  albumGalleryCountText: {
-    lineHeight: 14,
+  albumArrowRight: {
+    paddingRight: 12,
   },
   galleryCountText: {
     color: "#FFFFFF",
     fontSize: 12,
     fontWeight: "400",
     lineHeight: 15,
-  },
-  galleryThumbs: {
-    // Figma: 썸네일 스트립 52px, gap 8, padding 12/16/16
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 16,
-  },
-  galleryThumb: {
-    width: 52,
-    height: 52,
-    borderRadius: 6,
-    // Keep the width set when deselecting; Android can otherwise clip the image.
-    borderWidth: 2,
-    borderColor: "transparent",
-    overflow: "hidden",
-    backgroundColor: "#E5E7EB",
-  },
-  galleryThumbActive: {
-    borderColor: COLORS.primary,
-  },
-  galleryThumbImage: {
-    width: "100%",
-    height: "100%",
-  },
-  galleryThumbFallback: {
-    flex: 1,
   },
   title: {
     color: COLORS.text,

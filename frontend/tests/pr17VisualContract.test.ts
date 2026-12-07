@@ -65,7 +65,7 @@ test("참여활동 상세는 PR 순서를 유지하고 활동 인증 이미지�
   assert.match(detail, /aspectRatio: aspect !== null && aspect < 1 \? VERTICAL_IMAGE_FRAME_ASPECT_RATIO : 4 \/ 3/);
   assert.match(detail, /activityImageLayoutFromMetadata\(board\?\.metadata\?\.activity_image_layout\)/);
   assert.match(detail, /<ActivityCertificationMediaImage[\s\S]*?layout=\{activityImageLayout\}/);
-  assert.match(detail, /isPhotoAlbum \? styles\.visualHeroAlbum : null/);
+  assert.match(detail, /isPhotoAlbum \? \{ height: albumPhotoHeight \} : null/);
   assert.doesNotMatch(detail, /const hasExpandableHero = isActivityCertification/);
 });
 
