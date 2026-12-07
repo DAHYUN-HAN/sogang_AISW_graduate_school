@@ -2078,7 +2078,7 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   selectionPlaceholder: {
-    color: COLORS.subtle,
+    color: FIELD_PLACEHOLDER_COLOR,
   },
   recruitmentStatusRow: {
     flexDirection: "row",
