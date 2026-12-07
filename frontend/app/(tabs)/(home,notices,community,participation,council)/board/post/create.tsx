@@ -99,7 +99,6 @@ const COLORS = {
   muted: "#6B7280",
   subtle: "#8A919C",
   border: "#E1E4E9",
-  danger: "#B91C1C",
   bg: "#FFFFFF",
   page: "#F7F8FA",
 };
@@ -147,11 +146,10 @@ type FormFieldProps = {
   requiredStar?: boolean;
   optional?: boolean;
   helper?: string;
-  error?: string;
   children: ReactNode;
 };
 
-function FormField({ label, required, requiredStar, optional, helper, error, children }: FormFieldProps) {
+function FormField({ label, required, requiredStar, optional, helper, children }: FormFieldProps) {
   return (
     <View style={styles.field}>
       {label ? (
@@ -169,7 +167,6 @@ function FormField({ label, required, requiredStar, optional, helper, error, chi
       ) : null}
       {children}
       {helper ? <Text style={styles.helperText}>{helper}</Text> : null}
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
     </View>
   );
 }
@@ -548,7 +545,6 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
         : isStudyRecruit
           ? "스터디 내용, 진행 요일/시간 등을 입력하세요"
           : "내용을 입력하세요",
-    attachment: isAlbum ? "사진" : isMutualAid ? "증빙서류" : isActivity ? "활동 사진" : isAdminParticipationPost ? "대표 사진" : "첨부파일",
     attachmentHelp: isAlbum ? `행사 사진 ${attachmentIds.length}/20 · 게시글당 최대 20장 · 장당 10MB 이하` : isMutualAid ? "청첩장, 부고장 등 증빙 파일" : isActivity ? "활동 사진 1장 이상" : isAdminParticipationPost ? "목록 썸네일에 사용할 대표 이미지를 1장 첨부하세요." : "이미지, PDF, 문서 파일",
   };
   const guide = isSuggestion
@@ -1167,7 +1163,6 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
                       }}
                     />
                   ) : null}
-                  {fieldState.error?.message ? <Text style={styles.errorText}>{fieldState.error.message}</Text> : null}
                 </>
               )}
             />
@@ -1365,7 +1360,7 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
           control={control}
           name="title"
           render={({ field, fieldState }) => (
-            <FormField label={compactCreate || isStudyRecruit ? "" : labels.title} required error={fieldState.error?.message}>
+            <FormField label={compactCreate || isStudyRecruit ? "" : labels.title} required>
               <FormTextInput
                 onChangeText={clearOnChange("title", field.onChange)}
                 placeholder={labels.titlePlaceholder}
@@ -1518,63 +1513,13 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
         />
       ) : null}
 
-      {isActivity ? (
-        <>
-          <Controller
-            control={control}
-            name="activityDate"
-            render={({ field }) => (
-              <FormField label="활동일" required>
-                <FormTextInput
-                  onChangeText={field.onChange}
-                  placeholder="YYYY.MM.DD"
-                  placeholderTextColor={FIELD_PLACEHOLDER_COLOR}
-                  style={styles.input}
-                  value={field.value}
-                />
-              </FormField>
-            )}
-          />
-          <Controller
-            control={control}
-            name="participants"
-            render={({ field }) => (
-              <FormField label="참가자" required helper="여러 명이면 쉼표로 구분해 입력하세요.">
-                <FormTextInput
-                  onChangeText={field.onChange}
-                  placeholder="예: 홍길동, 김서강"
-                  placeholderTextColor={FIELD_PLACEHOLDER_COLOR}
-                  style={styles.input}
-                  value={field.value}
-                />
-              </FormField>
-            )}
-          />
-          <Controller
-            control={control}
-            name="bankAccount"
-            render={({ field }) => (
-              <FormField label="입금 계좌" required helper="은행명, 계좌번호, 예금주를 함께 입력하세요.">
-                <FormTextInput
-                  onChangeText={field.onChange}
-                  placeholder="예: 신한 110-000-000000 홍길동"
-                  placeholderTextColor={FIELD_PLACEHOLDER_COLOR}
-                  style={styles.input}
-                  value={field.value}
-                />
-              </FormField>
-            )}
-          />
-        </>
-      ) : null}
-
       {isMutualAid ? (
         <>
           <Controller
             control={control}
             name="eventDate"
             render={({ field, fieldState }) => (
-              <FormField error={fieldState.error?.message} label="날짜" requiredStar>
+              <FormField label="날짜" requiredStar>
                 <Pressable onPress={() => { Keyboard.dismiss(); setDatePickerOpen((open) => !open); }} style={[styles.selectionField, fieldState.error ? styles.inputError : null]}>
                   <Text style={[styles.selectionValue, !field.value ? styles.selectionPlaceholder : null]}>
                     {field.value ? formatBoardDate(field.value) : "경조사 날짜를 선택하세요"}
@@ -1728,7 +1673,7 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
           control={control}
           name="content"
           render={({ field, fieldState }) => (
-            <FormField label={compactCreate || isStudyRecruit ? "" : labels.content} required={!isMutualAid} error={fieldState.error?.message}>
+            <FormField label={compactCreate || isStudyRecruit ? "" : labels.content} required={!isMutualAid}>
               <FormTextInput
                 multiline
                 onBlur={() => { revealTarget.current = null; }}
@@ -1776,7 +1721,7 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
           onLayout={(event) => { attachSectionTop.current = event.nativeEvent.layout.y; }}
           onActionsLayout={(event) => { attachActionsBottom.current = event.nativeEvent.layout.y + event.nativeEvent.layout.height; }}
         />
-      ) : compactCreate ? (
+      ) : (
         <View style={styles.compactAttachWrap}>
           {!isAdminParticipationPost ? (
             <>
@@ -1908,50 +1853,6 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
                 ))}
             </View>
           ) : null}
-        </View>
-      ) : (
-        <View style={styles.attachmentBox}>
-          <View style={styles.attachmentHeader}>
-            <View style={styles.attachmentText}>
-              <View style={styles.labelRow}>
-                <Text style={styles.label}>{labels.attachment}</Text>
-                {requiresAttachment ? (
-                  <View style={styles.requiredPill}>
-                    <Text style={styles.requiredText}>필수</Text>
-                  </View>
-                ) : null}
-              </View>
-              <Text style={styles.helperText}>{labels.attachmentHelp}</Text>
-            </View>
-            <Pressable disabled={isUploading} onPress={selectFile} style={styles.attachButton}>
-              <Ionicons name="attach" size={18} color={COLORS.primary} />
-              <Text style={styles.attachButtonText}>첨부</Text>
-            </Pressable>
-          </View>
-          {attachments.length > 0 ? (
-            <View style={styles.attachmentList}>
-              {attachments.map((attachment) => (
-                <View key={attachment.id} style={styles.attachmentItem}>
-                  <View style={styles.attachmentFile}>
-                    <Ionicons name="document-text-outline" size={18} color={COLORS.primary} />
-                    <View style={styles.attachmentNameWrap}>
-                      <Text style={styles.attachmentName} numberOfLines={1}>
-                        {attachment.original_filename}
-                      </Text>
-                      <Text style={styles.attachmentSize}>{Math.ceil(attachment.file_size / 1024)} KB</Text>
-                    </View>
-                  </View>
-                  <Pressable hitSlop={8} onPress={() => setAttachments((current) => current.filter((item) => item.id !== attachment.id))}>
-                    <Ionicons name="close-circle" size={22} color={COLORS.danger} />
-                  </Pressable>
-                </View>
-              ))}
-            </View>
-          ) : (
-            <View style={styles.attachmentEmpty}>
-              <Text style={styles.attachmentEmptyText}>아직 첨부된 파일이 없습니다.</Text>
-            </View>
-          )}
         </View>
       )}
           </>
@@ -2851,98 +2752,8 @@ const styles = StyleSheet.create({
     fontWeight: "400",
     lineHeight: 17,
   },
-  errorText: {
-    color: COLORS.danger,
-    fontSize: 12,
-    fontWeight: "800",
-  },
-  attachmentBox: {
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.bg,
-    padding: 14,
-  },
-  attachmentHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  attachmentText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 6,
-  },
-  attachButton: {
-    minWidth: 82,
-    height: 42,
-    borderRadius: 8,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-    backgroundColor: COLORS.primary50,
-  },
   attachButtonDisabled: {
     opacity: 0.55,
-  },
-  attachButtonText: {
-    color: COLORS.primary,
-    fontSize: 13,
-    fontWeight: "400",
-  },
-  attachmentList: {
-    gap: 8,
-    marginTop: 12,
-  },
-  attachmentItem: {
-    minHeight: 54,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
-    borderRadius: 8,
-    backgroundColor: "#F8FAFC",
-    padding: 10,
-  },
-  attachmentFile: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 9,
-  },
-  attachmentNameWrap: {
-    flex: 1,
-    minWidth: 0,
-  },
-  attachmentName: {
-    color: COLORS.text,
-    fontSize: 13,
-    fontWeight: "800",
-  },
-  attachmentSize: {
-    color: COLORS.muted,
-    fontSize: 12,
-    fontWeight: "700",
-    marginTop: 2,
-  },
-  attachmentEmpty: {
-    minHeight: 92,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 8,
-    backgroundColor: COLORS.bg,
-    paddingHorizontal: 12,
-    marginTop: 12,
-  },
-  attachmentEmptyText: {
-    color: COLORS.subtle,
-    fontSize: 12,
-    fontWeight: "700",
   },
   compactAttachWrap: {
     alignItems: "flex-start",
