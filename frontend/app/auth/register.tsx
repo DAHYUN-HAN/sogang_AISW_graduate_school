@@ -42,6 +42,7 @@ import { BackIcon } from "../../components/icons";
 import PrivacyConsentSheet from "../../components/PrivacyConsentSheet";
 import { useLoadErrorOverlay } from "../../components/NetworkErrorState";
 import { BUTTON_TEXT } from "../../utils/buttonText";
+import { STEP_DOT_COLORS } from "../../utils/stepDots";
 import { DIM_BACKDROP } from "../../utils/dimBackdrop";
 const COLORS = {
   primary: "#2761FF", // primary/500
@@ -581,8 +582,8 @@ const styles = StyleSheet.create({
   scroller: { flex: 1 },
   content: { gap: 20, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 24 }, // Figma body: px20, py24, gap20
   stepDots: { flexDirection: "row", gap: 6 }, // Figma dots group: 36w = 8x3 + 6x2
-  stepDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#DDE2EA" },
-  stepDotActive: { backgroundColor: COLORS.primary },
+  stepDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: STEP_DOT_COLORS.off },
+  stepDotActive: { backgroundColor: STEP_DOT_COLORS.on },
   heading: { color: COLORS.text, fontSize: 20, fontWeight: "500", lineHeight: 28 }, // Figma: Inter Medium 20/28
   helper: { color: COLORS.tertiary, fontSize: 13, fontWeight: "400", lineHeight: 18 }, // Figma: Inter Regular 13/18
   field: { gap: 6 }, // Figma label→input gap

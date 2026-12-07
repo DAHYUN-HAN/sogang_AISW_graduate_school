@@ -28,6 +28,7 @@ import { passwordResetProgressDotIndex, passwordResetResendControl } from "../..
 import { BackIcon } from "../../components/icons";
 import { resendCountdownLabel } from "../../utils/signupVerificationUi";
 import { BUTTON_TEXT } from "../../utils/buttonText";
+import { STEP_DOT_COLORS } from "../../utils/stepDots";
 const COLORS = {
   primary: "#2761FF", // primary/500
   text: "#15171C", // gray/900 (Figma)
@@ -47,7 +48,7 @@ type Errors = Partial<Record<"email" | "code" | "password" | "passwordConfirm" |
 type VerificationMessage = { type: "success" | "error"; text: string } | null;
 type VerificationFailureState = "expired" | "attempts" | null;
 
-// Figma Body 상단 진행 점: 8px 원 3개, gap 6, 현재 단계만 #2661FF.
+// Figma Body 상단 진행 점: 8px 원 3개, gap 6, 현재 단계만 켜짐 색.
 function StepDots({ mode }: { mode: Mode }) {
   const activeStep = passwordResetProgressDotIndex(mode);
   return (
@@ -532,8 +533,8 @@ const styles = StyleSheet.create({
   validationDisabledButton: { backgroundColor: COLORS.disabled },
   primaryButtonText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "500" }, // Figma: Medium 16 (줄 높이는 버튼 공통 19)
   stepDots: { flexDirection: "row", gap: 6 }, // Figma: 36w = 8x3 + 6x2
-  stepDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#E0E3E8" },
-  stepDotActive: { backgroundColor: "#2661FF" },
+  stepDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: STEP_DOT_COLORS.off },
+  stepDotActive: { backgroundColor: STEP_DOT_COLORS.on },
   completeContent: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24, gap: 16 }, // Figma: gap 16
   completeTitle: { color: COLORS.text, fontSize: 24, fontWeight: "500" }, // Figma: Inter Medium 24
   completeButton: { width: 280, alignSelf: "center" }, // Figma: w-280
