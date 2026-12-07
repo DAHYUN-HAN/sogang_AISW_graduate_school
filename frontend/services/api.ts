@@ -450,16 +450,24 @@ export const bannerApi = {
     const response = await api.get<ApiSuccess<BannerItem[]>>("/banners", { params });
     return response.data;
   },
-  createBanner: async (payload: BannerPayload) => {
-    const response = await api.post<ApiSuccess<BannerItem>>("/banners", payload);
+  createBanner: async (payload: BannerPayload, sessionGeneration: number) => {
+    const response = await api.post<ApiSuccess<BannerItem>>("/banners", payload, { _sessionGeneration: sessionGeneration });
     return response.data;
   },
-  updateBanner: async (bannerId: number, payload: Partial<BannerPayload>) => {
-    const response = await api.put<ApiSuccess<BannerItem>>(`/banners/${bannerId}`, payload);
+  updateBanner: async (bannerId: number, payload: Partial<BannerPayload>, sessionGeneration: number) => {
+    const response = await api.put<ApiSuccess<BannerItem>>(`/banners/${bannerId}`, payload, { _sessionGeneration: sessionGeneration });
     return response.data;
   },
-  deleteBanner: async (bannerId: number) => {
-    const response = await api.delete<ApiSuccess<{ id: number; is_active: boolean }>>(`/banners/${bannerId}`);
+  deleteBanner: async (bannerId: number, sessionGeneration: number) => {
+    const response = await api.delete<ApiSuccess<{ id: number; is_active: boolean }>>(`/banners/${bannerId}`, { _sessionGeneration: sessionGeneration });
+    return response.data;
+  },
+  reorderBanners: async (bannerIds: number[], expectedBannerIds: number[], sessionGeneration: number) => {
+    const response = await api.put<ApiSuccess<BannerItem[]>>(
+      "/banners/reorder",
+      { banner_ids: bannerIds, expected_banner_ids: expectedBannerIds },
+      { skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration },
+    );
     return response.data;
   },
 };

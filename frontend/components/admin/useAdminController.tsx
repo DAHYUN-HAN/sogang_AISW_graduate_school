@@ -29,7 +29,7 @@ import { formatBoardDateTime, koreaDateTimeInputToUtcISOString, utcApiDateTimeTo
 import { EVENT_CATEGORY_OPTIONS, eventCategoryValueForSubmit, eventDisplayCategory } from "../../utils/eventCategoryPresentation";
 import { pickAndUploadBannerImage, pickAndUploadContentImage, pickAndUploadImages } from "../../utils/mediaPicker";
 import { formatPastCouncilActivitiesForEditing, parsePastCouncilActivitiesForStorage } from "../../utils/pastCouncil";
-import { ADMIN_POST_MODE_FILTERS, ActionButton, AdminBoardsQueryData, AdminPostCard, AdminPostMode, AdminSection, BOARD_TYPE_LABELS, BannerForm, BannerImageSlot, BannerSaveMessage, BoardForm, COLORS, Chip, CohortLeaderForm, EventCard, EventDateTimePicker, ExecutiveFormMember, ExternalLinkDraftState, FAQCard, FAQForm, Field, IntroImageTarget, IntroMemberEditor, IntroPhotoGalleryEditor, MutualAidAdminCard, NOTICE_CATEGORY_OPTIONS, NoticeCard, NoticeForm, OptimisticManagedBoard, Panel, PastCouncilForm, RADIUS, SuggestionAdminCard, SuggestionAdminFilter, USER_ROLE_LABELS, UnsupportedBoardContent, appendedIntroGalleryPatch, bannerFormFromItem, bannerPosition, cleanNullable, cleanOptional, emptyBanner, emptyBoard, emptyCohortLeader, emptyCurrentCouncil, emptyExecutiveMember, emptyFAQ, emptyNotice, emptyPastCouncil, externalLinkBoardTransition, externalLinkNavigationTransition, externalLinkSaveTransition, firstParam, introGalleryPatch, mediaUrl, nextBannerOrder, normalizeNoticeCategoryValue, parseSort } from "./AdminControls";
+import { ADMIN_POST_MODE_FILTERS, ActionButton, AdminBoardsQueryData, AdminPostCard, AdminPostMode, AdminSection, BOARD_TYPE_LABELS, BannerForm, BannerImageSlot, BannerSaveMessage, BoardForm, COLORS, Chip, CohortLeaderForm, EventCard, EventDateTimePicker, ExecutiveFormMember, ExternalLinkDraftState, FAQCard, FAQForm, Field, IntroImageTarget, IntroMemberEditor, IntroPhotoGalleryEditor, MutualAidAdminCard, NOTICE_CATEGORY_OPTIONS, NoticeCard, NoticeForm, OptimisticManagedBoard, Panel, PastCouncilForm, RADIUS, SuggestionAdminCard, SuggestionAdminFilter, USER_ROLE_LABELS, UnsupportedBoardContent, appendedIntroGalleryPatch, bannerFormFromItem, bannerPosition, cleanNullable, cleanOptional, emptyBanner, emptyBoard, emptyCohortLeader, emptyCurrentCouncil, emptyExecutiveMember, emptyFAQ, emptyNotice, emptyPastCouncil, externalLinkBoardTransition, externalLinkNavigationTransition, externalLinkSaveTransition, firstParam, introGalleryPatch, mediaUrl, normalizeNoticeCategoryValue, parseSort } from "./AdminControls";
 
 import { useAdminAlert } from "../../utils/adminAlert";
 import AdminNoticePollEditor from "./AdminNoticePollEditor";
@@ -164,7 +164,8 @@ export function useAdminController() {
 
   const [bannerUploadSlot, setBannerUploadSlot] = useState<BannerImageSlot | null>(null);
 
-  const [bannerSaving, setBannerSaving] = useState(false);
+  const [bannerOperation, setBannerOperation] = useState<"save" | "upload" | "hide" | "reorder" | null>(null);
+  const bannerOperationRef = useRef(false);
 
   const [bannerSaveMessage, setBannerSaveMessage] = useState<BannerSaveMessage>(null);
 
@@ -699,14 +700,6 @@ export function useAdminController() {
   }, [boards, editEventQuery.data?.data, editEventQuery.isError, editEventQuery.isFetching, eventPage, hydratedScheduleEdit, rawAdminLinkKey, reset, webSchedule]);
 
   useEffect(() => {
-    const currentBanners = bannersQuery.data?.data ?? [];
-    if (editingBannerId || bannerForm.sort_order !== "0" || currentBanners.length === 0) {
-      return;
-    }
-    setBannerForm((current) => ({ ...current, sort_order: String(nextBannerOrder(currentBanners)) }));
-  }, [bannerForm.sort_order, bannersQuery.data?.data, editingBannerId]);
-
-  useEffect(() => {
     if (!executivesBoard) return;
     setCurrentCouncils([savedCurrentCouncil ?? emptyCurrentCouncil]);
   }, [executivesBoard, savedCurrentCouncil]);
@@ -784,8 +777,6 @@ export function useAdminController() {
   const selectedBannerPosition = bannerPosition(sortedBanners, editingBannerId);
 
   const nextBannerPosition = sortedBanners.length + 1;
-
-  const suggestedBannerOrder = nextBannerOrder(sortedBanners);
 
   const previewBannerPosition = editingBannerId ? selectedBannerPosition ?? 1 : nextBannerPosition;
 
@@ -921,9 +912,55 @@ export function useAdminController() {
     }
   };
 
+  const beginBannerOperation = (operation: NonNullable<typeof bannerOperation>) => {
+    if (bannerOperationRef.current) return false;
+    bannerOperationRef.current = true;
+    setBannerOperation(operation);
+    return true;
+  };
+
+  const finishBannerOperation = () => {
+    bannerOperationRef.current = false;
+    setBannerOperation(null);
+  };
+
+  const refreshBanners = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["admin-banners"] }),
+    queryClient.invalidateQueries({ queryKey: ["banners"] }),
+    queryClient.invalidateQueries({ queryKey: ["admin-audit-logs"] }),
+  ]);
+
+  const handleReorderBanners = async (orderedIds: number[], expectedIds: number[]) => {
+    if (orderedIds.length === expectedIds.length && orderedIds.every((id, index) => id === expectedIds[index])) return;
+    if (!beginBannerOperation("reorder")) return;
+
+    const sessionGeneration = useUserStore.getState().sessionGeneration;
+    setBannerSaveMessage(null);
+    try {
+      const response = await bannerApi.reorderBanners(orderedIds, expectedIds, sessionGeneration);
+      if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
+      await queryClient.cancelQueries({ queryKey: ["admin-banners"] });
+      if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
+      queryClient.setQueryData(["admin-banners"], response);
+      setBannerSaveMessage({ tone: "success", text: "배너 순서를 저장했습니다." });
+      await refreshBanners();
+    } catch (error) {
+      if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
+      setBannerSaveMessage({
+        tone: "error",
+        text: apiErrorCode(error) === "BANNER_ORDER_CONFLICT"
+          ? "다른 변경 사항이 반영되었습니다. 새로 불러온 목록에서 다시 순서를 바꿔 주세요."
+          : "배너 순서를 저장하지 못했습니다. 목록을 확인하고 다시 시도해 주세요.",
+      });
+      await refreshBanners();
+    } finally {
+      finishBannerOperation();
+    }
+  };
+
   const resetBannerForm = () => {
     setEditingBannerId(null);
-    setBannerForm({ ...emptyBanner, sort_order: String(suggestedBannerOrder) });
+    setBannerForm(emptyBanner);
     setBannerSaveMessage({ tone: "info", text: `${nextBannerPosition}번째 배너를 새로 등록합니다.` });
   };
 
@@ -935,10 +972,12 @@ export function useAdminController() {
   };
 
   const handleUploadBannerImage = async (slot: BannerImageSlot) => {
+    if (!beginBannerOperation("upload")) return;
+    const sessionGeneration = useUserStore.getState().sessionGeneration;
+    setBannerUploadSlot(slot);
     try {
-      setBannerUploadSlot(slot);
       const uploaded = await pickAndUploadBannerImage();
-      if (!uploaded?.url) {
+      if (sessionGeneration !== useUserStore.getState().sessionGeneration || !uploaded?.url) {
         return;
       }
       const field = `${slot}_image_url` as keyof Pick<
@@ -947,16 +986,17 @@ export function useAdminController() {
       >;
       setBannerForm((current) => ({ ...current, [field]: uploaded.url ?? "" }));
     } catch {
-      Alert.alert("업로드 실패", "배너 이미지 파일을 업로드할 수 없습니다.");
+      if (sessionGeneration === useUserStore.getState().sessionGeneration) {
+        Alert.alert("업로드 실패", "배너 이미지 파일을 업로드할 수 없습니다.");
+      }
     } finally {
       setBannerUploadSlot(null);
+      finishBannerOperation();
     }
   };
 
   const handleSaveBanner = async () => {
-    if (bannerSaving) {
-      return;
-    }
+    if (bannerOperationRef.current) return;
 
     const startsAt = bannerForm.starts_at.trim() ? koreaDateTimeInputToUtcISOString(bannerForm.starts_at) : null;
     const endsAt = bannerForm.ends_at.trim() ? koreaDateTimeInputToUtcISOString(bannerForm.ends_at) : null;
@@ -994,28 +1034,24 @@ export function useAdminController() {
       image_url: primaryImage,
       image_urls: Object.keys(imageUrls).length > 0 ? imageUrls : null,
       theme: "none" as const,
-      sort_order: parseSort(bannerForm.sort_order),
       is_active: bannerForm.is_active,
       starts_at: startsAt,
       ends_at: endsAt,
       deadline_at: null,
     };
 
+    if (!beginBannerOperation("save")) return;
+    const sessionGeneration = useUserStore.getState().sessionGeneration;
     try {
-      setBannerSaving(true);
       setBannerSaveMessage({ tone: "info", text: "배너를 저장하는 중입니다." });
-      let savedBanner: BannerItem;
-      if (editingBannerId) {
-        const response = await bannerApi.updateBanner(editingBannerId, payload);
-        savedBanner = response.data;
-      } else {
-        const response = await bannerApi.createBanner(payload);
-        savedBanner = response.data;
-      }
-      setEditingBannerId(savedBanner.id);
-      setBannerForm(bannerFormFromItem(savedBanner));
-      queryClient.invalidateQueries({ queryKey: ["admin-banners"] });
-      queryClient.invalidateQueries({ queryKey: ["banners"] });
+      const response = await (editingBannerId
+        ? bannerApi.updateBanner(editingBannerId, payload, sessionGeneration)
+        : bannerApi.createBanner(payload, sessionGeneration));
+      if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
+      setEditingBannerId(response.data.id);
+      setBannerForm(bannerFormFromItem(response.data));
+      await refreshBanners();
+      if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
       const savedPosition = editingBannerId ? selectedBannerPosition : nextBannerPosition;
       setBannerSaveMessage({
         tone: "success",
@@ -1023,33 +1059,40 @@ export function useAdminController() {
       });
       Alert.alert("저장 완료", "배너가 저장되었습니다.");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "배너 입력 정보를 확인하세요.";
+      if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
+      const message = error instanceof Error ? error.message : "배너 입력 정보를 확인해 주세요.";
       setBannerSaveMessage({ tone: "error", text: `저장 실패: ${message}` });
-      Alert.alert("저장 실패", "배너 입력 정보를 확인하세요.");
+      Alert.alert("저장 실패", "배너 입력 정보를 확인해 주세요.");
     } finally {
-      setBannerSaving(false);
+      finishBannerOperation();
     }
   };
 
   const handleHideBanner = (item: BannerItem) => {
+    if (bannerOperationRef.current) return;
+    const sessionGeneration = useUserStore.getState().sessionGeneration;
     Alert.alert("배너 숨김", "이 배너를 홈에서 숨길까요?", [
       { text: "취소", style: "cancel" },
       {
         text: "숨김",
         style: "destructive",
         onPress: async () => {
+          if (sessionGeneration !== useUserStore.getState().sessionGeneration || !beginBannerOperation("hide")) return;
           try {
-            await bannerApi.deleteBanner(item.id);
-            queryClient.invalidateQueries({ queryKey: ["admin-banners"] });
-            queryClient.invalidateQueries({ queryKey: ["banners"] });
+            await bannerApi.deleteBanner(item.id, sessionGeneration);
+            if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
             if (editingBannerId === item.id) {
               setBannerForm((current) => ({ ...current, is_active: false }));
             }
             const position = bannerPosition(sortedBanners, item.id);
             setBannerSaveMessage({ tone: "success", text: `${position ?? "-"}번째 배너를 숨김 처리했습니다.` });
+            await refreshBanners();
           } catch {
+            if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
             setBannerSaveMessage({ tone: "error", text: "배너를 숨길 수 없습니다." });
             Alert.alert("처리 실패", "배너를 숨길 수 없습니다.");
+          } finally {
+            finishBannerOperation();
           }
         },
       },
@@ -3072,8 +3115,10 @@ export function useAdminController() {
     auditLogsQuery,
     auditPage,
     bannerForm,
+    bannerHiding: bannerOperation === "hide",
+    bannerOrderSaving: bannerOperation === "reorder",
     bannerSaveMessage,
-    bannerSaving,
+    bannerSaving: bannerOperation === "save",
     bannerUploadSlot,
     banners,
     bannersQuery,
@@ -3109,6 +3154,7 @@ export function useAdminController() {
     handleMoveMajor,
     handlePinAdminPost,
     handleReplacePostRepresentativeImage,
+    handleReorderBanners,
     handleReportStatus,
     handleSaveBanner,
     handleSaveBoardSettings,

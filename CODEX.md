@@ -633,6 +633,11 @@ archive. The existing term stays active until an administrator confirms.
 2026-12-07 QA #18 labels the admin sidebar exit with the AI·SW CAMPUS brand.
 The action opens the member home.
 
+2026-12-07 P0 banner ordering (WP8/WP9). Use drag and drop and accessible move
+buttons in the administrator banner list. Save the complete home banner order
+in one administrator request, refresh the member feed, and append new banners
+after the current list. The existing banner table supports the change.
+
 2026-12-07 QA #17 retires the one-time migration review console screen and
 redirects old links to the admin landing page. The private migration ledger,
 administrator read APIs, and command-line reconciliation tools remain available.

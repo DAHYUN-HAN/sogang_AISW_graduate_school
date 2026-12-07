@@ -37,7 +37,7 @@ const ACTION_LABELS: Record<string, string> = {
   "post.delete": "게시글 삭제", "post.pin": "게시글 고정 변경", "post.pin.update": "게시글 고정 변경", "post.representative_image.update": "대표 이미지 변경", "suggestion.update": "건의사항 답변", "mutual_aid.update": "상조회 처리",
   "comment.create": "댓글 작성", "comment.update": "댓글 수정", "comment.delete": "댓글 삭제", "board.create": "게시판 등록",
   "board.council.archive": "역대 원우회로 이동",
-  "board.update": "게시판 설정 변경", "banner.create": "배너 등록", "banner.update": "배너 수정", "banner.delete": "배너 삭제", "banner.deactivate": "배너 노출 중지",
+  "board.update": "게시판 설정 변경", "banner.create": "배너 등록", "banner.update": "배너 수정", "banner.delete": "배너 삭제", "banner.deactivate": "배너 노출 중지", "banner.reorder": "배너 표시 순서 변경",
   "user.update": "계정 변경", "user.password_reset": "비밀번호 재설정", "faq.create": "FAQ 등록", "faq.update": "FAQ 수정", "event.create": "일정 등록", "event.update": "일정 수정",
   "faq.deactivate": "FAQ 노출 중지", "event.delete": "일정 삭제", "event.reminders.dispatch": "일정 알림 생성", "report.status.update": "신고 처리",
   "student_roster.import": "원우 명부 반영", "dues_payment.import": "회비 납부표 반영", "dues_payment.update": "회비 납부 상태 변경",

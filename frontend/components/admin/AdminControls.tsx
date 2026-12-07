@@ -83,7 +83,6 @@ export type BannerForm = {
   tablet_image_url: string;
   desktop_image_url: string;
   theme: BannerItem["theme"];
-  sort_order: string;
   is_active: boolean;
   starts_at: string;
   ends_at: string;
@@ -146,7 +145,6 @@ export const emptyBanner: BannerForm = {
   tablet_image_url: "",
   desktop_image_url: "",
   theme: "none",
-  sort_order: "0",
   is_active: true,
   starts_at: "",
   ends_at: "",
@@ -369,14 +367,6 @@ export function bannerPosition(banners: BannerItem[], bannerId: number | null) {
 }
 
 
-export function nextBannerOrder(banners: BannerItem[]) {
-  if (banners.length === 0) {
-    return 1;
-  }
-  return Math.max(...banners.map((item) => item.sort_order ?? 0)) + 1;
-}
-
-
 export function bannerFormFromItem(item: BannerItem): BannerForm {
   return {
     title: item.title ?? "",
@@ -388,7 +378,6 @@ export function bannerFormFromItem(item: BannerItem): BannerForm {
     tablet_image_url: item.image_urls?.tablet ?? "",
     desktop_image_url: item.image_urls?.desktop ?? item.image_url ?? "",
     theme: item.theme,
-    sort_order: String(item.sort_order ?? 0),
     is_active: item.is_active,
     starts_at: utcApiDateTimeToKoreaInput(item.starts_at),
     ends_at: utcApiDateTimeToKoreaInput(item.ends_at),

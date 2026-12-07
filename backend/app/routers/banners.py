@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.deps import get_current_user, get_db, require_admin
@@ -7,11 +7,45 @@ from app.errors import AppException
 from app.models.banner import Banner
 from app.models.user import User
 from app.response import success_response
-from app.schemas.banner import BannerCreate, BannerUpdate
+from app.schemas.banner import MAX_BANNER_SORT_ORDER, BannerCreate, BannerReorder, BannerUpdate
 from app.security import utc_now
 from app.audit import log_admin_action
 
 router = APIRouter()
+
+
+def _lock_banner_mutations(db: Session) -> None:
+    if db.get_bind().dialect.name == "postgresql":
+        db.execute(text("SELECT pg_advisory_xact_lock(hashtext('aisw-banner-mutations'))"))
+
+
+def _ordered_banners_for_update(db: Session, placement: str) -> list[Banner]:
+    return list(db.scalars(
+        select(Banner)
+        .where(Banner.placement == placement)
+        .order_by(Banner.sort_order, Banner.id)
+        .with_for_update()
+    ))
+
+
+def _assign_dense_ranks(ordered: list[Banner]) -> bool:
+    now = utc_now()
+    changed = False
+    for rank, banner in enumerate(ordered, start=1):
+        if banner.sort_order != rank:
+            banner.sort_order = rank
+            banner.updated_at = now
+            changed = True
+    return changed
+
+
+def _append_banner_rank(db: Session, placement: str) -> int:
+    last_rank = db.scalar(select(func.max(Banner.sort_order)).where(Banner.placement == placement))
+    if last_rank == MAX_BANNER_SORT_ORDER:
+        ordered = _ordered_banners_for_update(db, placement)
+        _assign_dense_ranks(ordered)
+        return len(ordered) + 1
+    return max(last_rank or 0, 0) + 1
 
 
 def _has_banner_image(image_url: str | None, image_urls: dict | None) -> bool:
@@ -85,6 +119,9 @@ def get_banners(
 def create_banner(payload: BannerCreate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     values = payload.model_dump()
     _require_banner_image(values.get("image_url"), values.get("image_urls"))
+    _lock_banner_mutations(db)
+    if "sort_order" not in payload.model_fields_set:
+        values["sort_order"] = _append_banner_rank(db, payload.placement)
     banner = Banner(**values, created_by=admin.id)
     db.add(banner)
     db.flush()
@@ -94,6 +131,37 @@ def create_banner(payload: BannerCreate, db: Session = Depends(get_db), admin: U
     return success_response(_banner_payload(banner))
 
 
+@router.put("/reorder")
+def reorder_banners(payload: BannerReorder, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    _lock_banner_mutations(db)
+    banners = _ordered_banners_for_update(db, "home")
+    by_id = {banner.id: banner for banner in banners}
+    current_ids = list(by_id)
+    if by_id.keys() != set(payload.banner_ids) or (
+        payload.banner_ids != current_ids and payload.expected_banner_ids != current_ids
+    ):
+        raise AppException(
+            status_code=409,
+            message="The banner list has changed. Reload it before changing the order.",
+            code="BANNER_ORDER_CONFLICT",
+        )
+
+    ordered = [by_id[banner_id] for banner_id in payload.banner_ids]
+    before = {str(banner.id): banner.sort_order for banner in banners}
+    if _assign_dense_ranks(ordered):
+        log_admin_action(
+            db,
+            actor_id=admin.id,
+            action="banner.reorder",
+            target_type="banner",
+            details={"before": before, "after_ids": payload.banner_ids},
+        )
+        db.flush()
+    result = [_banner_payload(banner) for banner in ordered]
+    db.commit()
+    return success_response(result)
+
+
 @router.put("/{banner_id}")
 def update_banner(
     banner_id: int,
@@ -101,6 +169,7 @@ def update_banner(
     db: Session = Depends(get_db),
     admin: User = Depends(require_admin),
 ):
+    _lock_banner_mutations(db)
     banner = db.get(Banner, banner_id)
     if banner is None:
         raise AppException(status_code=404, message="Banner not found.", code="NOT_FOUND")
@@ -121,6 +190,7 @@ def update_banner(
 
 @router.delete("/{banner_id}")
 def delete_banner(banner_id: int, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    _lock_banner_mutations(db)
     banner = db.get(Banner, banner_id)
     if banner is None:
         raise AppException(status_code=404, message="Banner not found.", code="NOT_FOUND")

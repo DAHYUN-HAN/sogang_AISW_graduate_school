@@ -530,6 +530,13 @@ or persisted as drafts. No new screen or native changes.
 
 2026-10-07 banner refinement (WP8/WP9 P0): `/admin/banners` retains its controller/form and protected APIs. Web exposure bounds use date/time pickers in KST with minute precision; empty start/end retain unlimited bounds and invalid/reversed intervals block save. Editing converts API UTC timestamps into KST; saves convert KST to UTC. Destination selection now searches published posts across boards with board filter and 10-row pagination; the existing direct-link field remains under an expandable control. White section/list styling follows the admin main, and device-specific images, uploads/URLs, hide, order, active state and preview remain.
 
+2026-12-07 WP8/WP9 banner ordering. Drag a banner using its handle in
+`/admin/banners` or move it with the adjacent arrow buttons. The list saves
+each completed move immediately, with positions shown from 1. Hidden and
+scheduled banners can be moved in the same list. The editor retains its draft
+during a reorder and reloads the list on a conflict. Newly registered banners
+appear at the bottom.
+
 2026-12-07 WP8 QA #17 retired the import review screen. The old
 `/admin/migration-review` link redirects to `/admin`. The private migration
 ledger remains available through administrator-only API requests.

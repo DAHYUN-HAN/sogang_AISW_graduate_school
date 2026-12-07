@@ -1712,6 +1712,17 @@ Guide content does not have a separate `/guides` domain in v1. Club and networki
 - `GET /banners` returns only active, currently visible banners that contain at least one registered image. `include_inactive=true` remains available to the administrator screen for repairing legacy placeholders.
 - `POST /banners` and `PUT /banners/{banner_id}` are administrator-only and require the resulting banner to retain at least one non-empty `image_url` or responsive `image_urls` entry.
 - Missing all images returns `422 BANNER_IMAGE_REQUIRED`.
+- Administrator-only `PUT /banners/reorder` accepts `banner_ids` (desired order) and
+  `expected_banner_ids` (order loaded by the editor). Both lists contain unique
+  positive IDs. The order includes all home rows returned by
+  `GET /banners?include_inactive=true`.
+- The reorder transaction saves positions starting at 1, logs `banner.reorder`
+  when ranks change, and returns the full ordered list in `data`. A changed
+  list or conflicting order returns `409 BANNER_ORDER_CONFLICT`. A retry of an
+  already saved order succeeds without another audit event.
+- A create request that omits `sort_order` appends to the list. An update that
+  omits it preserves the current rank. Existing clients can still send explicit
+  ranks. The member feed uses the saved order after applying visibility filters.
 - Member clients render the selected responsive image as the complete banner artwork. Text, badge, deadline, theme, and gradient overlays are not synthesized by the app.
 
 ## 11. Notifications

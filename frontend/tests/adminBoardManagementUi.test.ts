@@ -232,7 +232,7 @@ test("이벤트 로드와 누락 후속 effect는 명시적 이동 취소 게이
 
   const loadedEventEffect = adminSource.slice(
     adminSource.indexOf("const event = editEventQuery.data?.data"),
-    adminSource.indexOf("const currentBanners = bannersQuery.data?.data"),
+    adminSource.indexOf("if (!executivesBoard) return;"),
   );
   assert.match(loadedEventEffect, /adminDeferredEventGateTransition/);
   assert.match(loadedEventEffect, /type: "apply"/);

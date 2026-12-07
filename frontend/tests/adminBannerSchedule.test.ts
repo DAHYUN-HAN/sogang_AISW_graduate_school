@@ -29,19 +29,25 @@ test("editing a banner displays UTC API dates as Korean calendar and clock value
   assert.equal(form.mobile_image_url, "/uploads/banner.png");
 });
 
-function save(starts: string, ends: string) {
+function save(starts: string, ends: string, editingBannerId: number | null = null) {
   const writes: Record<string, unknown>[] = [];
   const messages: { tone: string; text: string }[] = [];
-  const form = { mobile_image_url: "/uploads/banner.png", tablet_image_url: "", desktop_image_url: "", starts_at: starts, ends_at: ends, cta_href: "/board/post/15", sort_order: "3", is_active: true };
+  const form = { mobile_image_url: "/uploads/banner.png", tablet_image_url: "", desktop_image_url: "", starts_at: starts, ends_at: ends, cta_href: "/board/post/15", is_active: true };
   const callback = load("components/admin/useAdminController.tsx", "handleSaveBanner", {
-    bannerSaving: false, bannerForm: form, editingBannerId: null, selectedBannerPosition: null, nextBannerPosition: 1,
+    bannerOperationRef: { current: false },
+    beginBannerOperation: () => true, finishBannerOperation: () => {},
+    bannerForm: form, editingBannerId, selectedBannerPosition: 3, nextBannerPosition: 1,
     cleanOptional: (value: string) => value.trim() || undefined, cleanNullable: (value: string) => value.trim() || null,
-    parseSort: (value: string) => Number(value), koreaDateTimeInputToUtcISOString,
+    koreaDateTimeInputToUtcISOString,
     bannerFormFromItem: (value: unknown) => value,
-    bannerApi: { createBanner: async (payload: Record<string, unknown>) => { writes.push(payload); return { data: { id: 1, ...payload } }; } },
+    bannerApi: {
+      createBanner: async (payload: Record<string, unknown>) => { writes.push(payload); return { data: { id: 1, ...payload } }; },
+      updateBanner: async (id: number, payload: Record<string, unknown>) => { writes.push(payload); return { data: { id, ...payload } }; },
+    },
+    useUserStore: { getState: () => ({ sessionGeneration: 1 }) },
     setBannerSaveMessage: (message: { tone: string; text: string }) => messages.push(message),
-    setBannerSaving: () => {}, setEditingBannerId: () => {}, setBannerForm: () => {},
-    queryClient: { invalidateQueries: () => Promise.resolve() }, Alert: { alert: () => {} },
+    setEditingBannerId: () => {}, setBannerForm: () => {},
+    refreshBanners: () => Promise.resolve(), Alert: { alert: () => {} },
   });
   return { run: callback as () => Promise<void>, writes, messages };
 }
@@ -54,6 +60,15 @@ test("banner save sends Korean schedule as UTC while keeping the chosen post and
   assert.equal(action.writes[0].ends_at, "2026-10-08T15:15:00.000Z");
   assert.equal(action.writes[0].cta_href, "/board/post/15");
   assert.equal(action.writes[0].image_url, "/uploads/banner.png");
+});
+
+test("ordinary banner saves leave the sort position to the server", async () => {
+  for (const editingBannerId of [null, 3]) {
+    const action = save("", "", editingBannerId);
+    await action.run();
+    assert.equal(action.writes.length, 1);
+    assert.equal(Object.hasOwn(action.writes[0], "sort_order"), false);
+  }
 });
 
 test("an invalid or reversed banner period never reaches the save API", async () => {
