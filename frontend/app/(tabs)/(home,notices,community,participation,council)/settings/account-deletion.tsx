@@ -14,6 +14,7 @@ import { clearStoredPushToken } from "../../../../utils/pushTokenStorage";
 
 import { AlertCircleIcon, BackIcon, FieldErrorIcon, NoticeAlertIcon } from "../../../../components/icons";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
+import { DIM_BACKDROP } from "../../../../utils/dimBackdrop";
 const COLORS = {
   primary: "#2761FF",
   text: "#15171C",
@@ -319,7 +320,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(17, 24, 39, 0.38)",
+    backgroundColor: DIM_BACKDROP,
     paddingHorizontal: 24,
   },
   // Figma PasswordModal: 300 폭, 라운드 16, 위 24 / 좌우·아래 20, 간격 14

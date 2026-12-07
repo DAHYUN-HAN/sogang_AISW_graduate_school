@@ -19,6 +19,7 @@ import { isNetworkError } from "../utils/networkError";
 import { BUTTON_TEXT } from "../utils/buttonText";
 import { isAdminUser } from "../utils/permissions";
 import { RADIO_BORDER } from "../utils/radioBorder";
+import { DIM_BACKDROP } from "../utils/dimBackdrop";
 
 // 투표를 처음 불러오지 못하면 앱 전체 LoadError로 덮고, 투표 저장 실패는 onSaveError로 화면이 토스트를 띄운다.
 export default function NoticePollCard({postId, adminWorkspace = false, onSaveError}: {
@@ -277,7 +278,7 @@ const styles = StyleSheet.create({
   participants: {fontSize: 13, lineHeight: 18, color: "#6B7280"},
   peopleButton: {minHeight: 32, justifyContent: "center", paddingLeft: 12},
   peopleLabel: {fontSize: 13, lineHeight: 18, fontWeight: "500", color: "#2761FF"},
-  backdrop: {flex: 1, justifyContent: "flex-end", alignItems: "center", backgroundColor: "rgba(0,0,0,.12)"},
+  backdrop: {flex: 1, justifyContent: "flex-end", alignItems: "center", backgroundColor: DIM_BACKDROP},
   sheet: {width: "100%", backgroundColor: "#FFF", borderTopLeftRadius: 16, borderTopRightRadius: 16, overflow: "hidden", paddingHorizontal: 20},
   handleButton: {minHeight: 24, paddingVertical: 10, alignItems: "center", justifyContent: "center"},
   handle: {width: 36, height: 4, borderRadius: 2, backgroundColor: "#D1D6DB"},

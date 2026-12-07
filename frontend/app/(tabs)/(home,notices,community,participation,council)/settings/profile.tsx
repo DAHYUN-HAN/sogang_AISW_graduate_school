@@ -20,6 +20,7 @@ import { TOAST_ERROR_MESSAGES, TOAST_SUCCESS_MESSAGES, queueToastForNextScreen }
 import { BackIcon, DefaultAvatarIcon } from "../../../../components/icons";
 import { backToMyPage } from "../../../../utils/tabNavigation";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
+import { DIM_BACKDROP } from "../../../../utils/dimBackdrop";
 const COLORS = {
   primary: "#2761FF",
   primary50: "#E6F1FB",
@@ -431,7 +432,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "flex-end",
     alignItems: "center",
-    backgroundColor: "rgba(17,24,39,0.38)",
+    backgroundColor: DIM_BACKDROP,
   },
   modalCard: {
     width: "100%",

@@ -83,6 +83,7 @@ import { adminPostRouter } from "../../../../../utils/adminPostRouter";
 import { useAdminAlert } from "../../../../../utils/adminAlert";
 import { BUTTON_TEXT } from "../../../../../utils/buttonText";
 import { RADIO_BORDER } from "../../../../../utils/radioBorder";
+import { DIM_BACKDROP } from "../../../../../utils/dimBackdrop";
 
 const COLORS = {
   primary: "#2761FF",
@@ -1835,7 +1836,7 @@ const styles = StyleSheet.create({
   modalBackdrop: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: "flex-end",
-    backgroundColor: "rgba(17, 24, 39, 0.38)",
+    backgroundColor: DIM_BACKDROP,
     zIndex: 50,
   },
   menuOverlay: {
@@ -2006,7 +2007,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.4)", // Figma 딤드배경
+    backgroundColor: DIM_BACKDROP,
     paddingHorizontal: 28,
     zIndex: 60,
   },

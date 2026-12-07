@@ -1,6 +1,7 @@
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "./AppTypography";
 import { BUTTON_TEXT } from "../utils/buttonText";
+import { DIM_BACKDROP } from "../utils/dimBackdrop";
 
 // Figma: Screen/Common/UploadFailModal (1136:57), Screen/Common/RateLimitModal (1142:45)
 // primary는 Screen/MyPage/PasswordChanged-ReloginModal(1904:64)처럼 확인 버튼이 가로로 꽉 찬 파란 버튼이다.
@@ -50,7 +51,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    backgroundColor: DIM_BACKDROP,
     paddingHorizontal: 28,
   },
   card: {
