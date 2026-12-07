@@ -20,6 +20,7 @@ import { BUTTON_TEXT } from "../utils/buttonText";
 import { isAdminUser } from "../utils/permissions";
 import { RADIO_BORDER } from "../utils/radioBorder";
 import { DIM_BACKDROP } from "../utils/dimBackdrop";
+import { CLOSED_CHIP } from "../utils/closedChip";
 
 // 투표를 처음 불러오지 못하면 앱 전체 LoadError로 덮고, 투표 저장 실패는 onSaveError로 화면이 토스트를 띄운다.
 export default function NoticePollCard({postId, adminWorkspace = false, onSaveError}: {
@@ -251,8 +252,9 @@ const styles = StyleSheet.create({
   header: {gap: 4},
   titleRow: {flexDirection: "row", alignItems: "center", gap: 6},
   questionTitle: {flexShrink: 1, fontSize: 15, lineHeight: 20, fontWeight: "600", color: "#15171C"},
-  closedBadge: {paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: "#F4F5F7"},
-  closedBadgeText: {fontSize: 11, lineHeight: 14, fontWeight: "500", color: "#6B7280"},
+  // 피그마 Notice/Detail-Vote-Closed 마감뱃지: 36x17, 11 Medium(목록·상세 마감 칩은 Regular).
+  closedBadge: {paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, backgroundColor: CLOSED_CHIP.bg},
+  closedBadgeText: {fontSize: 11, lineHeight: 13, fontWeight: "500", color: CLOSED_CHIP.fg},
   subtitle: {fontSize: 12, lineHeight: 16, color: "#6B7280"},
   muted: {fontSize: 11, color: "#7B8291", lineHeight: 18},
   option: {minHeight: 46, borderRadius: 8, borderWidth: 1.5, borderColor: "transparent", backgroundColor: "#F4F5F7", overflow: "hidden", justifyContent: "center", outlineColor: "#2761FF"},

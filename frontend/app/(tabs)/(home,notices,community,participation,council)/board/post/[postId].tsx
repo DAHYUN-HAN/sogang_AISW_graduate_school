@@ -84,6 +84,7 @@ import { useAdminAlert } from "../../../../../utils/adminAlert";
 import { BUTTON_TEXT } from "../../../../../utils/buttonText";
 import { RADIO_BORDER } from "../../../../../utils/radioBorder";
 import { DIM_BACKDROP } from "../../../../../utils/dimBackdrop";
+import { CLOSED_CHIP } from "../../../../../utils/closedChip";
 
 const COLORS = {
   primary: "#2761FF",
@@ -167,7 +168,7 @@ function categoryTone(label: string) {
   if (label.includes("종합")) return { bg: COLORS.yellow50, fg: COLORS.yellow700 };
   if (label.includes("행사") || label.includes("시험") || label.includes("족보")) return { bg: COLORS.pink50, fg: COLORS.pink700 };
   if (label.includes("진행중")) return { bg: COLORS.lime50, fg: COLORS.lime700 };
-  if (label === "마감") return { bg: COLORS.gray50, fg: COLORS.muted };
+  if (label === "마감") return CLOSED_CHIP;
   if (label.includes("졸업") || label.includes("논문")) return { bg: COLORS.lime50, fg: COLORS.lime700 };
   if (label.includes("인증") || label.includes("완료")) return { bg: COLORS.green50, fg: COLORS.green700 };
   if (label.includes("대기")) return { bg: COLORS.yellow50, fg: COLORS.yellow700 };

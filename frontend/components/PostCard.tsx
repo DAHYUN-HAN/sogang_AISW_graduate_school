@@ -7,6 +7,7 @@ import { formatBoardDate } from "../utils/dateFormat";
 import { resourceCategoryLabel } from "../utils/resourceBoards";
 import { resourceSubjectSummary } from "../utils/resourcePostFields";
 import { formatCohortName } from "../utils/userLabel";
+import { CLOSED_CHIP } from "../utils/closedChip";
 
 type Props = {
   post: PostListItem;
@@ -75,7 +76,7 @@ function categoryTone(label: string) {
   if (label.includes("완료")) return { bg: "#EAF3DE", fg: "#3B6D11" }; // Figma: 답변완료 칩
   if (label.includes("대기")) return { bg: "#FAEEDA", fg: "#854F0B" }; // Figma: 대기중 칩
   if (label.includes("진행")) return { bg: "#EAF3DE", fg: "#3B6D11" };
-  if (label.includes("마감")) return { bg: "#F0F0EE", fg: "#5B5B57" };
+  if (label.includes("마감")) return CLOSED_CHIP;
   if (label.includes("종합")) return { bg: "#FAEEDA", fg: "#854F0B" };
   if (label.includes("행사") || label.includes("시험")) return { bg: "#FBEAF0", fg: "#993556" };
   if (label.includes("졸업") || label.includes("인증")) return { bg: "#EAF3DE", fg: "#3B6D11" };
