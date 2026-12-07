@@ -82,6 +82,7 @@ import { RESOURCE_SUBJECT_SEPARATOR, resourceSubjectSegments, type ResourceSubje
 import { adminPostRouter } from "../../../../../utils/adminPostRouter";
 import { useAdminAlert } from "../../../../../utils/adminAlert";
 import { BUTTON_TEXT } from "../../../../../utils/buttonText";
+import { RADIO_BORDER } from "../../../../../utils/radioBorder";
 
 const COLORS = {
   primary: "#2761FF",
@@ -1663,9 +1664,7 @@ export default function PostDetailScreen() {
                       onPress={() => setReportReason(reason.value)}
                       style={[styles.reportReasonItem, isLast ? styles.reportReasonItemLast : null, { outlineStyle: "none" } as never]}
                     >
-                      <View style={[styles.radioOuter, selected ? styles.radioOuterSelected : null]}>
-                        {selected ? <View style={styles.radioInner} /> : null}
-                      </View>
+                      <View style={[styles.radioOuter, selected ? styles.radioOuterSelected : null]} />
                       <Text style={[styles.reportReasonText, selected ? styles.reportReasonTextSelected : null]}>{reason.label}</Text>
                     </Pressable>
                   );
@@ -1960,20 +1959,13 @@ const styles = StyleSheet.create({
   radioOuter: {
     width: 18,
     height: 18,
-    alignItems: "center",
-    justifyContent: "center",
     borderRadius: 9,
-    borderWidth: 1.5,
-    borderColor: "#CBD1DA",
+    ...RADIO_BORDER,
   },
+  // Figma ReasonSheet: 고른 동그라미는 안쪽 5px 파란 테두리만(가운데는 비어 있음).
   radioOuterSelected: {
+    borderWidth: 5,
     borderColor: COLORS.primary,
-  },
-  radioInner: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    backgroundColor: COLORS.primary,
   },
   reportReasonText: {
     flex: 1,

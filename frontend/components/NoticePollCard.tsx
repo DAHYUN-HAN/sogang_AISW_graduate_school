@@ -18,6 +18,7 @@ import { formatCohortName } from "../utils/userLabel";
 import { isNetworkError } from "../utils/networkError";
 import { BUTTON_TEXT } from "../utils/buttonText";
 import { isAdminUser } from "../utils/permissions";
+import { RADIO_BORDER } from "../utils/radioBorder";
 
 // 투표를 처음 불러오지 못하면 앱 전체 LoadError로 덮고, 투표 저장 실패는 onSaveError로 화면이 토스트를 띄운다.
 export default function NoticePollCard({postId, adminWorkspace = false, onSaveError}: {
@@ -258,7 +259,7 @@ const styles = StyleSheet.create({
   bar: {position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: "#D5E0FE", borderRadius: 8},
   optionContent: {flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, paddingLeft: 12, paddingRight: 14, paddingVertical: 10},
   optionLeft: {flex: 1, flexDirection: "row", alignItems: "center", gap: 10},
-  radio: {width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: "#C4C8D0", backgroundColor: "#FFF", alignItems: "center", justifyContent: "center"},
+  radio: {width: 20, height: 20, borderRadius: 10, ...RADIO_BORDER, backgroundColor: "#FFF", alignItems: "center", justifyContent: "center"},
   radioSelected: {borderColor: "#2761FF", backgroundColor: "#2761FF"},
   radioCheck: {fontSize: 11, lineHeight: 13, fontWeight: "700", color: "#FFF"},
   optionLabel: {flexShrink: 1, color: "#15171C", fontSize: 14, lineHeight: 20, fontWeight: "600"},
