@@ -1066,6 +1066,25 @@ also validate descendants. Setting `is_active: false` deactivates all
 descendants in the same transaction. Other metadata must still be retained
 by the caller under the existing whole-object replacement contract.
 
+### POST `/boards/admin/council-introduction/archive`
+
+Auth: admin.
+
+Submit `{council_number, expected_current_metadata}`. The number is an integer
+from 1 to 9999. Supply the current board's metadata as loaded, including null
+for an unset value. The server archives the saved introduction, ordered photo
+references, greeting and members in the existing past-council board, and
+empties the current introduction and its legacy executives array in the same
+transaction. Success data contains `current_board` and `past_board`. A duplicate
+term, changed metadata, empty source or an ambiguous source returns 409 and
+leaves both boards as they were. The operation is audited as
+`board.council.archive`.
+
+Board PUT requests may provide `expected_metadata` for optimistic concurrency.
+After a council archive, metadata updates to either council board must carry
+the `council_archive_revision` from the loaded metadata so older, unchecked
+saves cannot write over the handoff.
+
 ### DELETE `/boards/admin/{board_id}`
 
 Auth: admin (`require_admin`). Recoverable removal deactivates the selected

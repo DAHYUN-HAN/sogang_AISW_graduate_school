@@ -5,6 +5,14 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.council_introductions import (
+    COUNCIL_BOARD_SLUGS,
+    CURRENT_COUNCIL_SLUG,
+    PAST_COUNCIL_SLUG,
+    archive_council_metadata,
+    require_archive_revision,
+    require_expected_metadata,
+)
 from app.deps import can_read_board, get_current_user, get_db, require_admin
 from app.errors import AppException
 from app.models.board import Board
@@ -17,6 +25,7 @@ from app.schemas.board import (
     ActivityImageLayout,
     BoardAdminCreate,
     BoardAdminUpdate,
+    CouncilIntroductionArchive,
 )
 from app.audit import log_admin_action
 from app.board_navigation import validate_navigation, deactivate_tree, descendants, lock_navigation_mutations
@@ -103,6 +112,46 @@ def create_admin_board(payload: BoardAdminCreate, db: Session = Depends(get_db),
     return success_response(_board_payload(board))
 
 
+@router.post("/admin/council-introduction/archive")
+def archive_current_council(
+    payload: CouncilIntroductionArchive,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    lock_navigation_mutations(db)
+    boards = db.scalars(
+        select(Board)
+        .where(
+            Board.slug.in_(COUNCIL_BOARD_SLUGS),
+            Board.is_active.is_(True),
+            Board.board_type == "organization_intro",
+        )
+        .order_by(Board.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).all()
+    if len(boards) != 2:
+        raise AppException(status_code=404, message="Council introduction boards not found.", code="NOT_FOUND")
+
+    by_slug = {board.slug: board for board in boards}
+    current = by_slug[CURRENT_COUNCIL_SLUG]
+    past = by_slug[PAST_COUNCIL_SLUG]
+    current.metadata_json, past.metadata_json = archive_council_metadata(
+        current.metadata_json, past.metadata_json, payload.council_number, payload.expected_current_metadata
+    )
+    log_admin_action(
+        db,
+        actor_id=admin.id,
+        action="board.council.archive",
+        target_type="board",
+        target_id=current.id,
+        details={"past_board_id": past.id, "council_number": payload.council_number},
+    )
+    result = {"current_board": _board_payload(current), "past_board": _board_payload(past)}
+    db.commit()
+    return success_response(result)
+
+
 @router.put("/admin/{board_id}")
 def update_admin_board(
     board_id: int,
@@ -116,6 +165,10 @@ def update_admin_board(
         raise AppException(status_code=404, message="Board not found.", code="NOT_FOUND")
 
     data = payload.model_dump(exclude_unset=True)
+    if "expected_metadata" in data:
+        require_expected_metadata(board.metadata_json, data.pop("expected_metadata"))
+    if board.slug in COUNCIL_BOARD_SLUGS and "metadata" in data:
+        require_archive_revision(board.metadata_json, data["metadata"])
     final_board_type = data.get("board_type", board.board_type)
     if final_board_type != "notice" and db.scalar(
         select(PostPoll.id).join(Post, Post.id == PostPoll.post_id).where(Post.board_id == board.id).limit(1)

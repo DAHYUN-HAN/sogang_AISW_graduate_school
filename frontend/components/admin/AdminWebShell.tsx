@@ -25,7 +25,7 @@ export default function AdminWebShell({ children, active, items, onNavigate, onE
             </Pressable>
           ))}
         </ScrollView>
-        {!narrow && <View style={{ padding: 20, gap: 8 }}><Text style={{ color: "#15171C", fontWeight: "600" }}>{nickname || "관리자"}</Text><Pressable accessibilityRole="button" disabled={locked} onPress={() => { const proceed = onExitMember ?? (() => router.push("/(tabs)/home" as never)); if (!requestWriteLeave(proceed)) proceed(); }}><Text style={styles.muted}>회원 화면으로 이동 →</Text></Pressable></View>}
+        {!narrow && <View style={{ padding: 20, gap: 8 }}><Text style={{ color: "#15171C", fontWeight: "600" }}>{nickname || "관리자"}</Text><Pressable accessibilityRole="button" disabled={locked} onPress={() => { const proceed = onExitMember ?? (() => router.push("/(tabs)/home" as never)); if (!requestWriteLeave(proceed)) proceed(); }}><Text style={styles.muted}>AI·SW CAMPUS 화면으로 이동 →</Text></Pressable></View>}
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={styles.header}><Text style={styles.muted}>관리자　 /　 <Text style={{ color: "#15171C", fontWeight: "600" }}>{items.find((item) => item.key === active)?.label ?? "메인"}</Text></Text></View>

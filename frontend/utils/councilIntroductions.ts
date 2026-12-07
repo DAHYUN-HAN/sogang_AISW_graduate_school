@@ -1,3 +1,5 @@
+import { formatPastCouncilActivitiesForEditing, parsePastCouncilActivitiesForStorage } from "./pastCouncil";
+
 export type CouncilMemberFormData = {
   name: string;
   cohort: string;
@@ -78,6 +80,7 @@ export type CohortLeaderFormData = {
 
 export type PastCouncilFormData = {
   cohort: string;
+  title?: string;
   greeting: string;
   intro: string;
   banner_image_url: string;
@@ -326,13 +329,14 @@ export function cohortLeaderFormsFromMetadata(metadata: Metadata): CohortLeaderF
   });
 }
 
-export function pastCouncilFormsFromMetadata(metadata: Metadata): PastCouncilFormData[] {
+function pastCouncilEntriesFromMetadata(metadata: Metadata): { raw: Record<string, unknown>; form: PastCouncilFormData }[] {
   const configured = metadata?.past_councils;
   if (!Array.isArray(configured)) return [];
   return configured.flatMap((item) => {
     const record = recordValue(item);
     if (!record) return [];
     const cohort = withoutCouncilSuffix(stringValue(record, "cohort"));
+    const title = stringValue(record, "title");
     let members = membersFromValue(record.members);
     if (members.length === 0) {
       members = [
@@ -346,16 +350,22 @@ export function pastCouncilFormsFromMetadata(metadata: Metadata): PastCouncilFor
       attachmentUrls: record.attachment_urls,
       bannerImageUrl: record.banner_image_url,
     });
-    return [{
+    const form: PastCouncilFormData = {
       cohort,
+      ...(title ? { title } : {}),
       greeting: stringValue(record, "greeting"),
       intro: stringValue(record, "intro"),
       banner_image_url: gallery.banner_image_url,
       photo_urls: gallery.photo_urls,
       activities: Array.isArray(record.activities) ? record.activities : [],
       members,
-    }];
+    };
+    return [{ raw: record, form }];
   });
+}
+
+export function pastCouncilFormsFromMetadata(metadata: Metadata): PastCouncilFormData[] {
+  return pastCouncilEntriesFromMetadata(metadata).map(({ form }) => form);
 }
 
 export function withCurrentCouncilMetadata(metadata: Metadata, cards: CurrentCouncilFormData[]) {
@@ -398,10 +408,35 @@ export function withCohortLeaderMetadata(metadata: Metadata, cards: CohortLeader
   };
 }
 
+function pastCouncilEditorKey(card: PastCouncilFormData) {
+  const gallery = councilGalleryFields({ photoUrls: card.photo_urls, bannerImageUrl: card.banner_image_url });
+  return JSON.stringify({
+    cohort: withoutCouncilSuffix(card.cohort),
+    title: card.title?.trim() ?? "",
+    greeting: card.greeting.trim(),
+    intro: card.intro.trim(),
+    photo_urls: gallery.photo_urls,
+    activities: parsePastCouncilActivitiesForStorage(formatPastCouncilActivitiesForEditing(card.activities)),
+    members: membersFromValue(card.members),
+  });
+}
+
 export function withPastCouncilMetadata(metadata: Metadata, cards: PastCouncilFormData[]) {
+  const originals = new Map<string, Record<string, unknown>[]>();
+  for (const { raw, form } of pastCouncilEntriesFromMetadata(metadata)) {
+    const key = pastCouncilEditorKey(form);
+    const matches = originals.get(key);
+    if (matches) matches.push(raw);
+    else originals.set(key, [raw]);
+  }
+
   return {
     ...(metadata ?? {}),
     past_councils: cards.map((card) => {
+      // Keep fields the editor does not expose when the visible values stayed the same.
+      const original = originals.get(pastCouncilEditorKey(card))?.shift();
+      if (original) return original;
+
       const president = card.members.find((member) => member.role.trim() === "회장") ?? card.members[0];
       const vicePresident = card.members.find((member) => member.role.trim() === "부회장");
       const gallery = councilGalleryFields({
@@ -410,6 +445,7 @@ export function withPastCouncilMetadata(metadata: Metadata, cards: PastCouncilFo
       });
       return {
         cohort: withoutCouncilSuffix(card.cohort),
+        ...(card.title ? { title: card.title } : {}),
         greeting: card.greeting,
         intro: card.intro,
         ...gallery,

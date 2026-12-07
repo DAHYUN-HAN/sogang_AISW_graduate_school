@@ -15,7 +15,8 @@ test("administrator post navigation retains query parameters and stays in the wo
 });
 
 test("each existing administrator tab has a distinct canonical page", () => {
-  const keys = ["main", "dashboard", "banners", "boardManagement", "schedule", "accounts", "studentRoster", "duesPayments", "reports", "registration", "audit", "migration"] as const;
+  const keys = ["main", "dashboard", "banners", "boardManagement", "schedule", "accounts", "studentRoster", "duesPayments", "reports", "registration", "appPush", "audit"] as const;
+  assert.deepEqual(navigation.ADMIN_PAGES.map(({ key }) => key), keys);
   const paths = keys.map((key) => navigation.adminSectionPath(key));
   assert.equal(new Set(paths).size, keys.length);
   keys.forEach((key, index) => assert.equal(navigation.adminSectionFromPath(paths[index]), key));
@@ -44,6 +45,13 @@ test("old section aliases retain their current administration destinations", () 
   assert.equal(navigation.resolveAdminSection("/admin", undefined, "web"), "main");
   assert.equal(navigation.resolveAdminSection("/admin", undefined, "ios"), "dashboard");
   assert.equal(navigation.resolveAdminSection("/admin/banners", "accounts", "web"), "banners");
+});
+
+test("retired import review links fall back to the normal admin landing screen", () => {
+  assert.equal(navigation.adminSectionFromPath("/admin/migration-review"), null);
+  assert.equal(navigation.resolveAdminSection("/admin/migration-review", undefined, "web"), "main");
+  assert.equal(navigation.resolveAdminSection("/admin", "migration", "web"), "main");
+  assert.equal(navigation.resolveAdminSection("/admin", "migration", "ios"), "dashboard");
 });
 
 test("admin editor destinations keep generic post operations inside the console", () => {

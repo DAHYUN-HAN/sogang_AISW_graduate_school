@@ -828,6 +828,7 @@ export function IntroMemberEditor({
   index,
   uploading,
   uploadDisabled,
+  editable = true,
   canMoveUp,
   canMoveDown,
   onChange,
@@ -840,6 +841,7 @@ export function IntroMemberEditor({
   index: number;
   uploading: boolean;
   uploadDisabled: boolean;
+  editable?: boolean;
   canMoveUp: boolean;
   canMoveDown: boolean;
   onChange: (patch: Partial<ExecutiveFormMember>) => void;
@@ -863,13 +865,13 @@ export function IntroMemberEditor({
         )}
         <View style={{ flex: 1, gap: 8 }}>
           <ActionButton icon="image-outline" label={uploading ? "업로드 중" : "프로필 사진"} onPress={onUpload} disabled={uploadDisabled} tone="outline" />
-          {member.image_url ? <ActionButton label="사진 삭제" onPress={() => onChange({ image_url: "" })} tone="danger" /> : null}
+          {member.image_url ? <ActionButton label="사진 삭제" disabled={!editable} onPress={() => onChange({ image_url: "" })} tone="danger" /> : null}
         </View>
       </View>
-      <Field value={member.name} onChangeText={(value) => onChange({ name: value })} placeholder="이름" />
+      <Field editable={editable} value={member.name} onChangeText={(value) => onChange({ name: value })} placeholder="이름" />
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <View style={{ flex: 1 }}><Field value={member.cohort} onChangeText={(value) => onChange({ cohort: value })} placeholder="기수 예: 75기" /></View>
-        <View style={{ flex: 1 }}><Field value={member.role} onChangeText={(value) => onChange({ role: value })} placeholder="직책" /></View>
+        <View style={{ flex: 1 }}><Field editable={editable} value={member.cohort} onChangeText={(value) => onChange({ cohort: value })} placeholder="기수 예: 75기" /></View>
+        <View style={{ flex: 1 }}><Field editable={editable} value={member.role} onChangeText={(value) => onChange({ role: value })} placeholder="직책" /></View>
       </View>
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}><ActionButton icon="chevron-up-outline" label="위로" onPress={onMoveUp} disabled={uploadDisabled || !canMoveUp} tone="outline" /></View>

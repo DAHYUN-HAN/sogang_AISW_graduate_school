@@ -623,6 +623,21 @@ Definition of done:
 
 ## Work Package 8: Phase 4 Admin Surface
 
+2026-12-07 P0 QA #19 adds an administrator handoff action for the current
+council introduction. It preserves the outgoing introduction, pictures and
+members in the selected past-council term and clears the current entry in
+the same transaction. Duplicate and stale changes cannot overwrite the
+archive. The existing term stays active until an administrator confirms.
+
+
+2026-12-07 QA #18 labels the admin sidebar exit with the AI·SW CAMPUS brand.
+The action opens the member home.
+
+2026-12-07 QA #17 retires the one-time migration review console screen and
+redirects old links to the admin landing page. The private migration ledger,
+administrator read APIs, and command-line reconciliation tools remain available.
+
+
 2026-12-07 P0 QA #15/#16 release candidate (WP8/WP9). Preserve the live
 `a8ce3f8` production lineage. Migration `0042_major_option_merge` codifies
 the existing nine-option roster and `0043_privacy_policy_body` stores policy

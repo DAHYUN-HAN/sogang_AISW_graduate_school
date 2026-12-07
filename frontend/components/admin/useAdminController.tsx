@@ -35,6 +35,7 @@ import { useAdminAlert } from "../../utils/adminAlert";
 import AdminNoticePollEditor from "./AdminNoticePollEditor";
 import AdminNoticeBodyEditor from "./AdminNoticeBodyEditor";
 import AdminBannerSchedule from "./AdminBannerSchedule";
+import AdminCurrentCouncilArchive from "./AdminCurrentCouncilArchive";
 import { insertNoticeBodyImage, noticeBodyBlocks, noticeBodyDraft, removeNoticeBodyImage, replaceNoticeBodyImage, type NoticeBodySelection } from "../../utils/noticeBody";
 import { noticePollDraft, noticePollPayload } from "../../utils/noticePoll";
 import { noticeSaveIssue } from "../../utils/noticePollUsability";
@@ -209,6 +210,9 @@ export function useAdminController() {
   const [currentCouncilUploading, setCurrentCouncilUploading] = useState<IntroImageTarget | null>(null);
 
   const [executivesSaving, setExecutivesSaving] = useState(false);
+
+  const [councilArchiving, setCouncilArchiving] = useState(false);
+  const councilArchivePendingRef = useRef(false);
 
   const [cohortLeaders, setCohortLeaders] = useState<CohortLeaderForm[]>([]);
 
@@ -465,6 +469,15 @@ export function useAdminController() {
     [boardsQuery.data?.data]
   );
 
+  const savedCurrentCouncil = useMemo(
+    () => currentCouncilFormsFromMetadata(executivesBoard?.metadata)[0],
+    [executivesBoard?.metadata],
+  );
+  const savedPastCouncils = useMemo(() => pastCouncilFormsFromMetadata(pastCouncilsBoard?.metadata).map((card) => {
+    const { activities, ...rest } = card;
+    return { ...rest, activities_text: formatPastCouncilActivitiesForEditing(activities) };
+  }), [pastCouncilsBoard?.metadata]);
+
   const { control, handleSubmit, reset, setError: setEventError, formState: { errors: eventErrors, isDirty: eventDirty } } = useForm<EventForm>({
     resolver: zodResolver(eventSchema),
     defaultValues: emptyEvent,
@@ -695,9 +708,8 @@ export function useAdminController() {
 
   useEffect(() => {
     if (!executivesBoard) return;
-    const current = currentCouncilFormsFromMetadata(executivesBoard.metadata)[0];
-    setCurrentCouncils([{ ...(current ?? emptyCurrentCouncil), members: [...(current?.members ?? [])] }]);
-  }, [executivesBoard]);
+    setCurrentCouncils([savedCurrentCouncil ?? emptyCurrentCouncil]);
+  }, [executivesBoard, savedCurrentCouncil]);
 
   useEffect(() => {
     if (!cohortLeadersBoard) return;
@@ -706,11 +718,8 @@ export function useAdminController() {
 
   useEffect(() => {
     if (!pastCouncilsBoard) return;
-    setPastCouncils(pastCouncilFormsFromMetadata(pastCouncilsBoard.metadata).map((card) => {
-      const { activities, ...rest } = card;
-      return { ...rest, activities_text: formatPastCouncilActivitiesForEditing(activities) };
-    }));
-  }, [pastCouncilsBoard]);
+    setPastCouncils(savedPastCouncils);
+  }, [pastCouncilsBoard, savedPastCouncils]);
 
   const banners = bannersQuery.data?.data ?? [];
 
@@ -784,7 +793,7 @@ export function useAdminController() {
 
   const noticeOperationPending = noticeOperationKind !== null || noticePollBusy;
 
-  const managedNavigationLocked = boardSettingsSaving || externalLinkSaving || noticeOperationPending || pageOperationPending || memberSavePending;
+  const managedNavigationLocked = boardSettingsSaving || externalLinkSaving || noticeOperationPending || pageOperationPending || memberSavePending || councilArchiving;
 
   const clearPendingBoardNavigationIntent = () => {
     pendingBoardNavigationIntentRef.current = null;
@@ -1649,7 +1658,71 @@ export function useAdminController() {
     }
   };
 
+  const currentCouncilDraftChanged = Boolean(savedCurrentCouncil && JSON.stringify(currentCouncils[0]) !== JSON.stringify(savedCurrentCouncil));
+  const pastCouncilDraftChanged = JSON.stringify(pastCouncils) !== JSON.stringify(savedPastCouncils);
+  const canArchiveCurrentCouncil = Boolean(
+    savedCurrentCouncil && executivesBoard?.is_active !== false && executivesBoard?.board_type === "organization_intro"
+    && pastCouncilsBoard?.is_active !== false && pastCouncilsBoard?.board_type === "organization_intro",
+  );
+  const archiveCouncilDisabled = currentCouncilDraftChanged || pastCouncilDraftChanged || councilArchiving
+    || executivesSaving || pastCouncilsSaving || Boolean(currentCouncilUploading || pastCouncilUploading)
+    || boardsQuery.isError || boardsQuery.isFetching;
+
+  const handleArchiveCurrentCouncil = async (councilNumber: number) => {
+    if (!executivesBoard || !canArchiveCurrentCouncil || archiveCouncilDisabled || councilArchivePendingRef.current) return false;
+    const sessionGeneration = useUserStore.getState().sessionGeneration;
+    councilArchivePendingRef.current = true;
+    setCouncilArchiving(true);
+    try {
+      const { data } = await boardApi.archiveCurrentCouncil({
+        council_number: councilNumber,
+        expected_current_metadata: executivesBoard.metadata ?? null,
+      }, sessionGeneration);
+      if (useUserStore.getState().sessionGeneration !== sessionGeneration) return true;
+      await queryClient.cancelQueries({ queryKey: ["admin-boards"] });
+      if (useUserStore.getState().sessionGeneration !== sessionGeneration) return true;
+      queryClient.setQueryData<AdminBoardsQueryData>(["admin-boards"], (cached) => cached && ({
+        ...cached,
+        data: cached.data.map((board) => {
+          if (board.id === data.current_board.id) return data.current_board;
+          if (board.id === data.past_board.id) return data.past_board;
+          return board;
+        }),
+      }));
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-boards"] }),
+        queryClient.invalidateQueries({ queryKey: ["boards"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-audit-logs"] }),
+      ]);
+      if (useUserStore.getState().sessionGeneration === sessionGeneration) {
+        Alert.alert("이동 완료", `제${councilNumber}대 원우회 소개를 역대 원우회에 저장했습니다. 새 원우회 소개를 작성할 수 있습니다.`);
+      }
+      return true;
+    } catch (error) {
+      if (useUserStore.getState().sessionGeneration !== sessionGeneration) return false;
+      const code = apiErrorCode(error);
+      if (code === "BOARD_METADATA_CHANGED" || code === "COUNCIL_INTRO_EMPTY" || code === "COUNCIL_ARCHIVE_EXISTS") {
+        await queryClient.invalidateQueries({ queryKey: ["admin-boards"] });
+      }
+      if (useUserStore.getState().sessionGeneration !== sessionGeneration) return false;
+      const messages: Record<string, string> = {
+        COUNCIL_ARCHIVE_EXISTS: `역대 원우회에 제${councilNumber}대가 이미 등록되어 있습니다.`,
+        COUNCIL_INTRO_EMPTY: "현재 저장된 원우회 소개가 없습니다.",
+        COUNCIL_ARCHIVE_INVALID: "역대 원우회 목록의 저장 상태를 확인해 주세요.",
+        COUNCIL_INTRO_AMBIGUOUS: "현재 원우회에 소개가 두 건 이상 저장되어 있습니다. 이동할 소개를 확인해 주세요.",
+        BOARD_METADATA_CHANGED: "저장된 원우회 소개가 변경되었습니다. 새로 불러온 내용을 확인한 뒤 다시 시도해 주세요.",
+        NOT_FOUND: "현재 원우회 또는 역대 원우회 게시판을 확인해 주세요.",
+      };
+      Alert.alert("이동 실패", messages[code ?? ""] ?? "역대 원우회로 이동할 수 없습니다. 목록을 확인한 뒤 다시 시도해 주세요.");
+      return false;
+    } finally {
+      councilArchivePendingRef.current = false;
+      setCouncilArchiving(false);
+    }
+  };
+
   const handleSaveExecutives = async () => {
+    if (councilArchivePendingRef.current) return;
     if (!executivesBoard) {
       Alert.alert("임원진 저장", "gsa-executives 게시판을 찾을 수 없습니다.");
       return;
@@ -1675,15 +1748,18 @@ export function useAdminController() {
     try {
       setExecutivesSaving(true);
       await boardApi.updateAdminBoard(executivesBoard.id, {
+        expected_metadata: executivesBoard.metadata ?? null,
         metadata: withCurrentCouncilMetadata(executivesBoard.metadata, normalized),
-      });
+      }, { skipAppErrorOverlay: true });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["admin-boards"] }),
         queryClient.invalidateQueries({ queryKey: ["boards"] }),
       ]);
       Alert.alert("저장 완료", "원우회 소개와 임원 카드가 저장되었습니다.");
-    } catch {
-      Alert.alert("저장 실패", "임원진 소개를 저장할 수 없습니다.");
+    } catch (error) {
+      Alert.alert("저장 실패", apiErrorCode(error) === "BOARD_METADATA_CHANGED"
+        ? "저장된 소개가 변경되었습니다. 편집 내용을 확인한 뒤 화면을 새로고침해 주세요."
+        : "임원진 소개를 저장할 수 없습니다.");
     } finally {
       setExecutivesSaving(false);
     }
@@ -1796,6 +1872,7 @@ export function useAdminController() {
   };
 
   const handleSavePastCouncils = async () => {
+    if (councilArchivePendingRef.current) return;
     if (!pastCouncilsBoard) {
       Alert.alert("역대 원우회 저장", "gsa-past-councils 게시판을 찾을 수 없습니다.");
       return;
@@ -1804,6 +1881,7 @@ export function useAdminController() {
       const gallery = councilGalleryFields({ photoUrls: item.photo_urls, bannerImageUrl: item.banner_image_url });
       return {
         cohort: item.cohort.trim().replace(/기$/, ""),
+        title: item.title,
         greeting: item.greeting.trim(),
         intro: item.intro.trim(),
         activities: parsePastCouncilActivitiesForStorage(item.activities_text),
@@ -1821,11 +1899,16 @@ export function useAdminController() {
     }
     try {
       setPastCouncilsSaving(true);
-      await boardApi.updateAdminBoard(pastCouncilsBoard.id, { metadata: withPastCouncilMetadata(pastCouncilsBoard.metadata, normalized) });
+      await boardApi.updateAdminBoard(pastCouncilsBoard.id, {
+        expected_metadata: pastCouncilsBoard.metadata ?? null,
+        metadata: withPastCouncilMetadata(pastCouncilsBoard.metadata, normalized),
+      }, { skipAppErrorOverlay: true });
       await Promise.all([queryClient.invalidateQueries({ queryKey: ["admin-boards"] }), queryClient.invalidateQueries({ queryKey: ["boards"] })]);
       Alert.alert("저장 완료", "역대 원우회 정보가 저장되었습니다.");
-    } catch {
-      Alert.alert("저장 실패", "역대 원우회 정보를 저장할 수 없습니다.");
+    } catch (error) {
+      Alert.alert("저장 실패", apiErrorCode(error) === "BOARD_METADATA_CHANGED"
+        ? "역대 원우회 목록이 변경되었습니다. 편집 내용을 확인한 뒤 화면을 새로고침해 주세요."
+        : "역대 원우회 정보를 저장할 수 없습니다.");
     } finally {
       setPastCouncilsSaving(false);
     }
@@ -2702,17 +2785,26 @@ export function useAdminController() {
         </View>
       </Panel>
       {!executivesBoard ? <Panel><Text style={{ color: COLORS.error, fontWeight: "600" }}>gsa-executives 게시판을 찾을 수 없습니다.</Text></Panel> : null}
+      <AdminCurrentCouncilArchive
+        available={canArchiveCurrentCouncil}
+        disabled={archiveCouncilDisabled}
+        savedCouncil={savedCurrentCouncil}
+        onArchive={handleArchiveCurrentCouncil}
+      />
+      {canArchiveCurrentCouncil && (currentCouncilDraftChanged || pastCouncilDraftChanged) && (
+        <Text style={{ color: COLORS.muted }}>이동 전에 작성 중인 원우회 소개를 저장해 주세요.</Text>
+      )}
       {currentCouncils.map((council, cardIndex) => (
         <Panel key={`current-council-${cardIndex}`}>
           <View style={{ gap: 10 }}>
             <Text style={{ color: COLORS.primary900, fontSize: 16, fontWeight: "600" }}>{council.title || "현재 원우회"}</Text>
-            <Field value={council.title} onChangeText={(value) => updateCurrentCouncil(cardIndex, { title: value })} placeholder="원우회 이름 예: 제30대 원우회" />
-            <Field value={council.greeting} onChangeText={(value) => updateCurrentCouncil(cardIndex, { greeting: value })} placeholder="인사말" multiline />
-            <Field value={council.intro} onChangeText={(value) => updateCurrentCouncil(cardIndex, { intro: value })} placeholder="원우회 소개글" multiline />
+            <Field editable={!councilArchiving} value={council.title} onChangeText={(value) => updateCurrentCouncil(cardIndex, { title: value })} placeholder="원우회 이름 예: 제30대 원우회" />
+            <Field editable={!councilArchiving} value={council.greeting} onChangeText={(value) => updateCurrentCouncil(cardIndex, { greeting: value })} placeholder="인사말" multiline />
+            <Field editable={!councilArchiving} value={council.intro} onChangeText={(value) => updateCurrentCouncil(cardIndex, { intro: value })} placeholder="원우회 소개글" multiline />
             <IntroPhotoGalleryEditor
               values={council.photo_urls ?? []}
               uploading={currentCouncilUploading?.cardIndex === cardIndex && currentCouncilUploading.memberIndex === undefined}
-              disabled={Boolean(currentCouncilUploading)}
+              disabled={councilArchiving || Boolean(currentCouncilUploading)}
               onUpload={() => void handleUploadCurrentCouncilImage(cardIndex)}
               onRemove={(photoIndex) => updateCurrentCouncil(cardIndex, introGalleryPatch((council.photo_urls ?? []).filter((_, index) => index !== photoIndex)))}
               onMove={(fromIndex, toIndex) => updateCurrentCouncil(cardIndex, introGalleryPatch(moveCouncilIntroductionItem(council.photo_urls ?? [], fromIndex, toIndex)))}
@@ -2723,7 +2815,8 @@ export function useAdminController() {
                 member={member}
                 index={memberIndex}
                 uploading={currentCouncilUploading?.cardIndex === cardIndex && currentCouncilUploading.memberIndex === memberIndex}
-                uploadDisabled={Boolean(currentCouncilUploading)}
+                editable={!councilArchiving}
+                uploadDisabled={councilArchiving || Boolean(currentCouncilUploading)}
                 canMoveUp={memberIndex > 0}
                 canMoveDown={memberIndex < council.members.length - 1}
                 onChange={(patch) => updateCurrentCouncilMember(cardIndex, memberIndex, patch)}
@@ -2733,11 +2826,11 @@ export function useAdminController() {
                 onRemove={() => updateCurrentCouncil(cardIndex, { members: council.members.filter((_, index) => index !== memberIndex) })}
               />
             ))}
-            <ActionButton icon="person-add-outline" label="임원 카드 추가" onPress={() => updateCurrentCouncil(cardIndex, { members: [...council.members, { ...emptyExecutiveMember }] })} disabled={Boolean(currentCouncilUploading)} tone="outline" />
+            <ActionButton icon="person-add-outline" label="임원 카드 추가" onPress={() => updateCurrentCouncil(cardIndex, { members: [...council.members, { ...emptyExecutiveMember }] })} disabled={councilArchiving || Boolean(currentCouncilUploading)} tone="outline" />
           </View>
         </Panel>
       ))}
-      <Panel><ActionButton icon="save-outline" label={executivesSaving ? "저장 중" : "원우회 소개 저장"} onPress={() => void handleSaveExecutives()} disabled={executivesSaving || Boolean(currentCouncilUploading) || !executivesBoard} /></Panel>
+      <Panel><ActionButton icon="save-outline" label={executivesSaving ? "저장 중" : "원우회 소개 저장"} onPress={() => void handleSaveExecutives()} disabled={councilArchiving || executivesSaving || Boolean(currentCouncilUploading) || !executivesBoard} /></Panel>
     </View>
   );
 

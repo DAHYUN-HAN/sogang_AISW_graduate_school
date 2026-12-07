@@ -8,12 +8,11 @@ import AdminBannersPage from "./AdminBannersPage";
 import AdminBoardsPage from "./AdminBoardsPage";
 import AdminDashboardLegacy from "./AdminDashboardPage";
 import AdminDuesPage from "./AdminDuesPage";
-import AdminMigrationPage from "./AdminMigrationPage";
 import AdminRegistrationPage from "./AdminRegistrationPage";
 import AdminReportsPage from "./AdminReportsPage";
 import AdminRosterPage from "./AdminRosterPage";
 
-const pages = { accounts: AdminAccountsPage, audit: AdminAuditPage, banners: AdminBannersPage, boardManagement: AdminBoardsPage, dashboard: AdminDashboardLegacy, duesPayments: AdminDuesPage, registration: AdminRegistrationPage, reports: AdminReportsPage, studentRoster: AdminRosterPage, migration: AdminMigrationPage };
+const pages = { accounts: AdminAccountsPage, audit: AdminAuditPage, banners: AdminBannersPage, boardManagement: AdminBoardsPage, dashboard: AdminDashboardLegacy, duesPayments: AdminDuesPage, registration: AdminRegistrationPage, reports: AdminReportsPage, studentRoster: AdminRosterPage };
 export default function AdminCurrentPage() {
   const state = useAdminWorkspace();
   if (state.section === "main") return <AdminMain onSection={state.openAdminSection} onAll={(kind) => {

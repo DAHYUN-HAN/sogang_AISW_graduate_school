@@ -57,8 +57,6 @@ import type {
   NoticePollRosterCandidate,
   MediaAsset,
   MajorOption,
-  LegacyImportRecordItem,
-  LegacyImportSummaryItem,
   PostDetail,
   PostListItem,
   SearchResult,
@@ -423,10 +421,26 @@ export const boardApi = {
       read_permission: string;
       write_permission: string;
       metadata?: Record<string, unknown>;
+      expected_metadata?: Record<string, unknown> | null;
       is_active: boolean;
-    }>
+    }>,
+    options?: { skipAppErrorOverlay?: boolean; sessionGeneration?: number },
   ) => {
-    const response = await api.put<ApiSuccess<Board>>(`/boards/admin/${boardId}`, payload);
+    const response = await api.put<ApiSuccess<Board>>(`/boards/admin/${boardId}`, payload, {
+      skipAppErrorOverlay: options?.skipAppErrorOverlay,
+      _sessionGeneration: options?.sessionGeneration,
+    });
+    return response.data;
+  },
+  archiveCurrentCouncil: async (
+    payload: { council_number: number; expected_current_metadata: Record<string, unknown> | null },
+    sessionGeneration: number,
+  ) => {
+    const response = await api.post<ApiSuccess<{ current_board: Board; past_board: Board }>>(
+      "/boards/admin/council-introduction/archive",
+      payload,
+      { skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration },
+    );
     return response.data;
   },
 };
@@ -930,20 +944,6 @@ export const adminApi = {
   },
   sendManualPush: async (payload: AdminPushManualRequest) => {
     const response = await api.post<ApiSuccess<AdminPushHistoryRow>>("/admin/push/manual", payload);
-    return response.data;
-  },
-  getLegacyImportSummary: async () => {
-    const response = await api.get<ApiSuccess<LegacyImportSummaryItem[]>>("/admin/legacy-import/summary");
-    return response.data;
-  },
-  getLegacyImportRecords: async (params?: {
-    page?: number;
-    size?: number;
-    status?: string;
-    entity_type?: string;
-    source_id?: string;
-  }) => {
-    const response = await api.get<ApiSuccess<LegacyImportRecordItem[]>>("/admin/legacy-import/records", { params });
     return response.data;
   },
   dispatchEventReminders: async (targetDate?: string) => {

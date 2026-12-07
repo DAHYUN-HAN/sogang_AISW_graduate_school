@@ -11,7 +11,6 @@ export const ADMIN_PAGES = [
   { key: "registration", path: "/admin/registration", label: "가입 설정", icon: "person-add-outline" },
   { key: "appPush", path: "/admin/app-push", label: "앱 푸시", icon: "notifications-outline" },
   { key: "audit", path: "/admin/audit-logs", label: "운영 기록", icon: "time-outline" },
-  { key: "migration", path: "/admin/migration-review", label: "이관 검수", icon: "server-outline" },
 ] as const;
 
 export type AdminSection = (typeof ADMIN_PAGES)[number]["key"];

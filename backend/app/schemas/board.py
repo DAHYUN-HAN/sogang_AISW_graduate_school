@@ -78,6 +78,7 @@ class BoardAdminUpdate(BaseModel):
     read_permission: Permission | None = None
     write_permission: Permission | None = None
     metadata: dict | None = None
+    expected_metadata: dict | None = None
     is_active: bool | None = None
 
     @field_validator("board_type")
@@ -86,3 +87,8 @@ class BoardAdminUpdate(BaseModel):
         if value is None:
             raise ValueError("board_type cannot be null")
         return value
+
+
+class CouncilIntroductionArchive(BaseModel):
+    council_number: int = Field(strict=True, gt=0, le=9_007_199_254_740_991)
+    expected_current_metadata: dict | None

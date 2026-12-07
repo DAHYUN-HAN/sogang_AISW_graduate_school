@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { formatPastCouncilActivitiesForEditing, parsePastCouncilActivitiesForStorage } from "../utils/pastCouncil";
+
 const introUtilsPromise = import("../utils/councilIntroductions").catch(() => null);
 
 test("임원 프로필은 기존 기장단처럼 사진·이름·기수·직책만 고정 노출한다", async () => {
@@ -671,4 +673,100 @@ test("부대표 역할이 없으면 다른 임원을 legacy 부대표로 기록�
   assert.equal(pastMetadata.past_councils[0].vice_president_name, "");
   assert.equal(pastMetadata.past_councils[0].vice_president_cohort, "");
   assert.equal(pastMetadata.past_councils[0].vice_president_image_url, "");
+});
+
+test("보관한 원우회는 현재 화면에서 사라지고 역대 수정 시 원래 소개를 유지한다", async () => {
+  const introUtils = await introUtilsPromise;
+  assert.ok(introUtils);
+
+  const archived = {
+    cohort: "31",
+    title: "제31대 함께하는 원우회",
+    greeting: "안녕하세요.",
+    intro: "31대 활동을 소개합니다.",
+    photo_urls: ["/media/second.jpg", "/media/first.jpg"],
+    banner_image_url: "/media/second.jpg",
+    activities: [],
+    members: [
+      { name: "원우회장", cohort: "75기", role: "회장", image_url: "/media/president.jpg", intro: "기록한 인사말" },
+      { name: "원우국장", cohort: "74기", role: "홍보국장", image_url: "/media/director.jpg", intro: "" },
+    ],
+  };
+
+  assert.deepEqual(introUtils.currentCouncilScreenState({ council_introductions: [], executives: [] }), { kind: "empty" });
+  const [form] = introUtils.pastCouncilFormsFromMetadata({ past_councils: [archived] });
+  assert.equal(form.title, archived.title);
+  assert.deepEqual(introUtils.councilIntroductionContent({
+    photoUrls: form.photo_urls ?? [],
+    bannerImageUrl: form.banner_image_url,
+    greeting: form.greeting,
+    intro: form.intro,
+  }), {
+    representativeImages: archived.photo_urls,
+    textSections: [{ kind: "greeting", text: archived.greeting }, { kind: "intro", text: archived.intro }],
+  });
+
+  const metadata = introUtils.withPastCouncilMetadata({}, [{ ...form, greeting: "인사말 수정" }]);
+  const [saved] = metadata.past_councils;
+  assert.deepEqual(introUtils.pastCouncilFormsFromMetadata(metadata), [{ ...form, greeting: "인사말 수정" }]);
+  assert.equal(saved.title, archived.title);
+  assert.deepEqual(saved.members, archived.members);
+});
+
+test("다른 역대 원우회를 추가·수정·재정렬해도 기존 보관 원본을 그대로 저장한다", async () => {
+  const introUtils = await introUtilsPromise;
+  assert.ok(introUtils);
+  const archived = {
+    cohort: " 31대 ",
+    title: " 제31대 원우회 ",
+    greeting: " 인사말 원문 ",
+    intro: " 소개 원문 ",
+    body: " 별도로 보관한 원문 ",
+    photo_urls: ["/media/second.jpg", "/media/first.jpg"],
+    attachment_urls: ["/media/legacy-attachment.jpg"],
+    banner_image_url: "/media/legacy-banner.jpg",
+    president_name: "별도로 보관한 회장",
+    president_image_url: "/media/legacy-president.jpg",
+    activities: [{ date: "25.05.05", title: "이임식\n 추가 기록 ", location: "보존할 장소" }],
+    members: [{
+      name: "김회장", cohort: "75기", role: "회장", image_url: "/media/president.jpg", intro: "",
+      legacy_profile: { notes: "원본" },
+    }],
+  };
+  const previous = { cohort: "30", intro: "기존 소개", editorial_note: true };
+  const removed = { cohort: "29", intro: "삭제 대상" };
+  const metadata = { past_councils: [archived, previous, removed], council_archive_revision: "archive-stamp" };
+  const [archivedForm, previousForm] = introUtils.pastCouncilFormsFromMetadata(metadata);
+  const archivedAsEditedInUi = {
+    ...archivedForm,
+    activities: parsePastCouncilActivitiesForStorage(formatPastCouncilActivitiesForEditing(archivedForm.activities)),
+  };
+
+  const saved = introUtils.withPastCouncilMetadata(metadata, [
+    { ...previousForm, intro: "직접 수정한 소개" },
+    { ...previousForm, cohort: "32", intro: "새 소개" },
+    archivedAsEditedInUi,
+  ]);
+
+  assert.deepEqual({ ...saved, past_councils: [] }, { ...metadata, past_councils: [] });
+  assert.deepEqual(saved.past_councils.map((entry) => entry.cohort), ["30", "32", archived.cohort]);
+  assert.equal(saved.past_councils[0].intro, "직접 수정한 소개");
+  assert.equal(saved.past_councils[1].intro, "새 소개");
+  assert.deepEqual(saved.past_councils[2], archived);
+});
+
+test("같은 편집값을 가진 보관 기록은 원본 한 건에 한 번씩만 대응한다", async () => {
+  const introUtils = await introUtilsPromise;
+  assert.ok(introUtils);
+  const first = { cohort: "31", intro: "같은 소개", body: "보관 원본 첫째" };
+  const second = { cohort: "31", intro: "같은 소개", body: "보관 원본 둘째" };
+  const metadata = { past_councils: [first, second] };
+  const [form] = introUtils.pastCouncilFormsFromMetadata(metadata);
+
+  const saved = introUtils.withPastCouncilMetadata(metadata, [form, form, form]);
+
+  assert.deepEqual(saved.past_councils.slice(0, 2), [first, second]);
+  assert.equal(saved.past_councils[2].cohort, "31");
+  assert.equal("body" in saved.past_councils[2], false);
+  assert.deepEqual(introUtils.withPastCouncilMetadata(metadata, [form]).past_councils, [first]);
 });

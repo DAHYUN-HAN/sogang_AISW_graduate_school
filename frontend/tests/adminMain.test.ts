@@ -5,7 +5,7 @@ import * as usage from "../utils/usageTracking";
 
 test("only administrator web routes escape the member frame", () => {
   assert.equal(main.useMemberWebFrame("web", 1440, "/admin", true), false);
-  assert.equal(main.useMemberWebFrame("web", 1440, "/admin/migration-review", true), false);
+  assert.equal(main.useMemberWebFrame("web", 1440, "/admin/audit-logs", true), false);
   assert.equal(main.useMemberWebFrame("web", 1440, "/home", true), true);
   assert.equal(main.useMemberWebFrame("web", 1440, "/admin", false), true);
   assert.equal(main.useMemberWebFrame("ios", 1440, "/admin", true), false);
