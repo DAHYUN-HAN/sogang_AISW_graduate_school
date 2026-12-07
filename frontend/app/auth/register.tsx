@@ -46,6 +46,7 @@ import { STEP_DOT_COLORS } from "../../utils/stepDots";
 import { DISABLED_BUTTON } from "../../utils/disabledButton";
 import { DIM_BACKDROP } from "../../utils/dimBackdrop";
 import BusyOverlay from "../../components/BusyOverlay";
+import { BUTTON_HEIGHT } from "../../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF", // primary/500
   primary50: "#EDF2FE",
@@ -613,7 +614,7 @@ const styles = StyleSheet.create({
   selectField: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderRadius: 8, paddingHorizontal: 14, paddingVertical: 12 }, // Figma: px14 py12 (테두리는 FieldBorder)
   selectText: { color: COLORS.text, fontSize: 14, fontWeight: "400" },
   selectPlaceholder: { color: COLORS.tertiary },
-  primaryButton: { height: 48, outlineStyle: "none" as never, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: COLORS.primary }, // Figma: 48h
+  primaryButton: { height: BUTTON_HEIGHT, outlineStyle: "none" as never, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: COLORS.primary }, // Figma: 48h
   validationDisabledButton: { backgroundColor: DISABLED_BUTTON.bg },
   validationDisabledButtonText: { color: DISABLED_BUTTON.fg },
   primaryButtonText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "500" }, // Figma: Medium 16 (줄 높이는 버튼 공통 19)

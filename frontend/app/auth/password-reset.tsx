@@ -31,6 +31,7 @@ import { BUTTON_TEXT } from "../../utils/buttonText";
 import { STEP_DOT_COLORS } from "../../utils/stepDots";
 import { DISABLED_BUTTON } from "../../utils/disabledButton";
 import BusyOverlay from "../../components/BusyOverlay";
+import { BUTTON_HEIGHT } from "../../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF", // primary/500
   text: "#15171C", // gray/900 (Figma)
@@ -521,7 +522,7 @@ const styles = StyleSheet.create({
   resendLinkDisabled: { color: "#999EA8" }, // Figma FindPassword-Resent: 재전송 뒤 카운트다운은 회색 (처음 발송은 파랑, FindPassword-Sent)
   passwordHelper: { color: COLORS.subtle, fontSize: 12, fontWeight: "400", lineHeight: 18 }, // Figma: Regular 12
   primaryButton: {
-    height: 48,
+    height: BUTTON_HEIGHT,
     outlineStyle: "none" as never,
     alignItems: "center",
     justifyContent: "center",

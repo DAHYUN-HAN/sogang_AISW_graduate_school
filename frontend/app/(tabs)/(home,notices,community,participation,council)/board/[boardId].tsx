@@ -61,6 +61,7 @@ import type { ResourceFilter } from "../../../../utils/resourceBoards";
 import { formatCohortName } from "../../../../utils/userLabel";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
 import { CLOSED_CHIP } from "../../../../utils/closedChip";
+import { BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
 
 const COLORS = {
   primary: "#2761FF",
@@ -1758,7 +1759,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: COLORS.primary,
-    paddingVertical: 12,
+    height: BUTTON_HEIGHT,
     paddingHorizontal: 18,
   },
   accountingButtonText: {

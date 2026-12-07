@@ -86,6 +86,7 @@ import { RADIO_BORDER } from "../../../../../utils/radioBorder";
 import { DIM_BACKDROP } from "../../../../../utils/dimBackdrop";
 import { CLOSED_CHIP } from "../../../../../utils/closedChip";
 import BusyOverlay from "../../../../../components/BusyOverlay";
+import { BUTTON_HEIGHT } from "../../../../../utils/buttonHeight";
 
 const COLORS = {
   primary: "#2761FF",
@@ -1786,11 +1787,13 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: COLORS.primary,
     paddingHorizontal: 18,
-    paddingVertical: 10,
+    height: BUTTON_HEIGHT,
+    alignItems: "center",
+    justifyContent: "center",
   },
   retryButtonText: {
     color: "#FFFFFF",
-    fontSize: 13,
+    ...BUTTON_TEXT,
     fontWeight: "700",
   },
   appBar: {
@@ -1990,12 +1993,11 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   reportPrimaryButton: {
-    minHeight: 48,
+    height: BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: COLORS.primary,
-    paddingVertical: 14,
     marginTop: 16,
   },
   reportPrimaryButtonText: {
@@ -2465,7 +2467,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   joinButton: {
-    height: 48,
+    height: BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,

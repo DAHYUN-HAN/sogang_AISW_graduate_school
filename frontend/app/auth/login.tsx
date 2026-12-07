@@ -15,6 +15,7 @@ import { dismissMigrationNoticeForNow, hideMigrationNoticeForever, isMigrationNo
 import { BUTTON_TEXT } from "../../utils/buttonText";
 import { PostLinkContinuationContext, readSharedPostId } from "../../utils/postLinkContinuation";
 import BusyOverlay from "../../components/BusyOverlay";
+import { BUTTON_HEIGHT } from "../../utils/buttonHeight";
 
 const COLORS = {
   primary: "#2761FF", // primary/500
@@ -216,7 +217,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   primaryButton: {
-    height: 48,
+    height: BUTTON_HEIGHT,
     outlineStyle: "none" as never,
     alignItems: "center",
     justifyContent: "center",

@@ -16,6 +16,7 @@ import { AlertCircleIcon, BackIcon, FieldErrorIcon, NoticeAlertIcon } from "../.
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
 import { DISABLED_BUTTON } from "../../../../utils/disabledButton";
 import { DIM_BACKDROP } from "../../../../utils/dimBackdrop";
+import { BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF",
   text: "#15171C",
@@ -307,7 +308,7 @@ const styles = StyleSheet.create({
   },
   confirmText: { flex: 1, color: COLORS.text, fontSize: 13, fontWeight: "400", lineHeight: 16 },
   deleteButton: {
-    height: 48,
+    height: BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
@@ -347,7 +348,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: "#F4F5F7",
-    paddingVertical: 13,
+    height: BUTTON_HEIGHT,
   },
   modalCancelText: { ...BUTTON_TEXT, color: COLORS.muted, fontWeight: "500" },
   modalDeleteButton: {
@@ -356,7 +357,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: COLORS.danger,
-    paddingVertical: 13,
+    height: BUTTON_HEIGHT,
   },
   modalDeleteText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "600" },
 });

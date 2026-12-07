@@ -88,6 +88,7 @@ import { resourcePostEditBoards } from "../../../../../utils/resourceBoards";
 import { adminPostRouter } from "../../../../../utils/adminPostRouter";
 import { BUTTON_TEXT } from "../../../../../utils/buttonText";
 import BusyOverlay from "../../../../../components/BusyOverlay";
+import { BUTTON_HEIGHT } from "../../../../../utils/buttonHeight";
 
 const COLORS = {
   primary: "#2761FF",
@@ -2071,7 +2072,7 @@ const styles = StyleSheet.create({
   },
   successButton: {
     width: 280,
-    height: 48,
+    height: BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
@@ -2100,7 +2101,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   editRetryButton: {
-    minHeight: 42,
+    height: BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
@@ -2109,7 +2110,7 @@ const styles = StyleSheet.create({
   },
   editRetryButtonText: {
     color: "#FFFFFF",
-    fontSize: 13,
+    ...BUTTON_TEXT,
     fontWeight: "400",
   },
   formScroller: {
@@ -3033,7 +3034,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   submitButton: {
-    height: 48,
+    height: BUTTON_HEIGHT,
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
@@ -3044,7 +3045,6 @@ const styles = StyleSheet.create({
     marginTop: 14, // gap 14 + 14 = 본문 하단 16 + 래퍼 상단 12
   },
   activitySubmitButton: {
-    height: 47, // Figma Verify 인증 등록 버튼 47 (16px 글자 + 위아래 14)
     borderRadius: 8,
     marginTop: 2,
   },

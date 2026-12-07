@@ -5,6 +5,7 @@ import { AppText as Text } from "./AppTypography";
 import { privacyConsentSheetSections } from "../utils/privacyPolicy";
 import { BUTTON_TEXT } from "../utils/buttonText";
 import { DIM_BACKDROP } from "../utils/dimBackdrop";
+import { BUTTON_HEIGHT } from "../utils/buttonHeight";
 
 // 계정 설정의 "개인정보 수집 및 이용 동의"를 누르면 아래에서 올라오는 시트.
 // 피그마 Screen/MyPage/PrivacyConsentSheet.
@@ -81,6 +82,6 @@ const styles = StyleSheet.create({
   body: { color: COLORS.body, fontSize: 13, lineHeight: 20, fontWeight: "400" },
   // Figma 닫기래퍼: 위 12, 버튼 46(r10), 아래 20
   footer: { paddingTop: 12, paddingHorizontal: 20 },
-  closeButton: { height: 46, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.primary },
+  closeButton: { height: BUTTON_HEIGHT, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.primary },
   closeText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "600" },
 });

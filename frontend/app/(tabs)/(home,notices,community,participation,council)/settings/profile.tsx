@@ -22,6 +22,7 @@ import { backToMyPage } from "../../../../utils/tabNavigation";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
 import { DIM_BACKDROP } from "../../../../utils/dimBackdrop";
 import BusyOverlay from "../../../../components/BusyOverlay";
+import { BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF",
   primary50: "#E6F1FB",
@@ -478,7 +479,7 @@ const styles = StyleSheet.create({
     fontWeight: "400",
   },
   primaryButton: {
-    height: 48,
+    height: BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,

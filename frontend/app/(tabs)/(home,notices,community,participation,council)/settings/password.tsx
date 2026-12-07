@@ -19,6 +19,7 @@ import { BackIcon } from "../../../../components/icons";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
 import { DISABLED_BUTTON } from "../../../../utils/disabledButton";
 import BusyOverlay from "../../../../components/BusyOverlay";
+import { BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF",
   text: "#15171C",
@@ -220,7 +221,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: COLORS.primary,
-    paddingVertical: 14,
+    height: BUTTON_HEIGHT,
   },
   primaryButtonDisabled: { backgroundColor: DISABLED_BUTTON.bg },
   primaryButtonTextDisabled: { color: DISABLED_BUTTON.fg },

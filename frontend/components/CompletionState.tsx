@@ -3,6 +3,7 @@ import { AppText as Text } from "./AppTypography";
 
 import { CheckCircleIcon } from "./icons";
 import { BUTTON_TEXT } from "../utils/buttonText";
+import { BUTTON_HEIGHT } from "../utils/buttonHeight";
 
 type Props = {
   title: string;
@@ -46,7 +47,7 @@ const styles = StyleSheet.create({
   button: {
     width: 280,
     maxWidth: "100%",
-    height: 48,
+    height: BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,

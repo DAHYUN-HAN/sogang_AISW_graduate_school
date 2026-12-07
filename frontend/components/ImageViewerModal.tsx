@@ -11,6 +11,7 @@ import { useMediaAccessUrl } from "../hooks/useMediaAccessUrl";
 import { constrainTransform, fitImage, imagePageAfterSwipe, zoomAroundPoint } from "../utils/imageViewer";
 import type { MediaReference } from "../utils/mediaAccess";
 import StatusBarScrim from "./StatusBarScrim";
+import { BUTTON_HEIGHT } from "../utils/buttonHeight";
 
 type Props = { images: MediaReference[]; initialIndex: number; onClose: () => void };
 
@@ -212,5 +213,5 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.25 },
   help: { color: "#ADB2BF", fontSize: 12, textAlign: "center" },
   error: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", gap: 16, backgroundColor: "#101114" },
-  retry: { borderRadius: 8, paddingVertical: 12, paddingHorizontal: 20, backgroundColor: "#30333C" },
+  retry: { borderRadius: 8, height: BUTTON_HEIGHT, alignItems: "center", justifyContent: "center", paddingHorizontal: 20, backgroundColor: "#30333C" },
 });
