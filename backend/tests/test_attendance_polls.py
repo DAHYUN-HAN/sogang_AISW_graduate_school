@@ -1,6 +1,3 @@
-from datetime import datetime, timedelta
-from sqlalchemy import select
-from app.models.poll import PostPoll
 from test_notice_polls import editable, setup
 
 
@@ -92,10 +89,10 @@ def test_append_and_remove_unvoted_cards_after_another_card_receives_votes(api):
     assert api.client.put(f"/api/posts/{post}", headers=api.headers["admin"], json={"title": "거절", "content": "본문", "poll": edit}).status_code == 409
 
 
-def test_more_than_three_independent_polls_and_old_deadline_does_not_close(api):
+def test_more_than_three_independent_polls_keep_legacy_response_fields(api):
     _, post, poll = setup(api, settings(4))
-    with api.session() as db:
-        db.scalar(select(PostPoll).where(PostPoll.post_id == post)).ends_at = datetime.utcnow() - timedelta(days=1)
-        db.commit()
     assert choose(api, post, poll, 3).status_code == 200
-    assert current(api, post)["ends_at"] is None
+    result = current(api, post)
+    assert len(result["questions"]) == 4
+    assert result["ends_at"] is None
+    assert result["closed_at"] is None

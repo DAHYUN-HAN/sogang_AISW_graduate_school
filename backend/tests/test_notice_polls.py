@@ -1,5 +1,3 @@
-from datetime import datetime, timedelta
-
 import pytest
 from sqlalchemy import select
 
@@ -187,19 +185,18 @@ def test_structure_freezes_after_first_vote_and_rejected_save_is_atomic(api):
 
 def test_manual_close_is_idempotent_and_retains_results(api):
     _, post_id, poll = setup(api)
-    from app.models.poll import PostPoll
     assert vote(api, post_id, poll).status_code == 200
     first = api.client.post(f"/api/posts/{post_id}/poll/close", headers=api.headers["admin"])
     again = api.client.post(f"/api/posts/{post_id}/poll/close", headers=api.headers["admin"])
     assert first.status_code == again.status_code == 200
-    assert first.json()["data"]["closed_at"] == again.json()["data"]["closed_at"]
-    assert vote(api, post_id, poll, "other").status_code == 409
-    with api.session() as db:
-        stored = db.scalar(select(PostPoll).where(PostPoll.post_id == post_id))
-        stored.closed_at = None
-        stored.ends_at = datetime.utcnow() - timedelta(seconds=1)
-        db.commit()
-    assert vote(api, post_id, poll, "other").json()["code"] == "POLL_CLOSED"
+    result = first.json()["data"]
+    assert result["closed_at"] is not None
+    assert result["closed_at"] == result["questions"][0]["closed_at"]
+    assert result["closed_at"] == again.json()["data"]["closed_at"]
+    assert result["participant_count"] == 1
+    rejected_vote = vote(api, post_id, poll, "other")
+    assert rejected_vote.status_code == 409
+    assert rejected_vote.json()["code"] == "POLL_CLOSED"
 
 
 def test_legacy_date_and_multiple_choice_results_survive_unchanged_save(api):

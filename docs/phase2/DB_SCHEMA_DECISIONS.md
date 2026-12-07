@@ -21,8 +21,16 @@ new tables/columns or migration are added for this editor follow-up.
 admin-only closing. A card is closed when `closed_at` is set or `ends_at` has
 passed, evaluated per request (no scheduler, no backfill write). Its displayed
 close time is `closed_at` when an admin closed it, otherwise `ends_at`. Downgrade
-copies passed deadlines into `closed_at` before dropping the column. The parent
-`post_polls.ends_at`/`closed_at` stay unused pending operator review of their removal.
+copies passed deadlines into `closed_at` before dropping the column.
+
+2026-12-07 WP6/WP8/WP9, revision `0044_drop_poll_parent_times`. Drop the unused
+`post_polls.ends_at` and `post_polls.closed_at`. Question deadlines, manual
+closure times, vote locks and results retain their current values. The poll
+API still returns an all-cards closure summary and a null parent deadline.
+Before dropping the columns in production, verify a backup with the original
+values and retire backend processes that still map the old columns. The
+downgrade recreates nullable columns. Recover historical values from the backup
+if needed.
 
 2026-10-07 WP6/WP8/WP9 P0 attendance polls, revision `0034_attendance_polls`:
 each existing `poll_questions` row represents an independent card with nullable

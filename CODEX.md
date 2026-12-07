@@ -450,6 +450,10 @@ Definition of done:
 
 ## Work Package 6: Phase 4 Notifications and Notices
 
+- 2026-12-07 WP6/WP8/WP9: migration `0044_drop_poll_parent_times` removes the
+  unused parent poll deadline and closure columns. Question times, votes and
+  the existing poll API contract are preserved.
+
 - 2026-12-03 WP6/WP8: Member Management opens the intake push policy with a
   selected member available for either case type. Saving the policy assigns a
   push recipient without granting an administrator role. The worker checks the
