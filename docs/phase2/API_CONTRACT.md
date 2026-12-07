@@ -359,7 +359,7 @@ Rules:
 - `cohort`: required, one to three numeric characters.
 - `major`: required and must match a currently active administrator-managed major option.
 - `phone`: required, Korean mobile number without separators.
-- `privacy_policy_version`: required and must match the current active policy version.
+- `privacy_policy_version`: required and must match the current active policy version. For a published body, also submit the returned `body_sha256` as `privacy_policy_body_sha256`.
 - `privacy_consent`: must be `true`; the server records the accepted version and consent timestamp.
 - `company`, `job_title`, `position`: optional profile fields collected at signup or later profile edit.
 
@@ -367,13 +367,20 @@ Errors:
 
 - `PRIVACY_CONSENT_REQUIRED`: consent was not provided
 - `PRIVACY_POLICY_VERSION_MISMATCH`: the policy changed during signup and must be accepted again
+- `PRIVACY_POLICY_CLIENT_UPDATE_REQUIRED`: the client did not acknowledge the published policy body
 - `VALIDATION_ERROR`: the selected major is no longer active
 
 ### GET `/registration/options`
 
 Auth: guest
 
-Returns active major options and the current privacy-policy version required for signup.
+Returns active major options and the current signup policy, including `body` and `body_sha256`. Legacy versions return null for both fields.
+
+### GET `/registration/privacy-policy/consented`
+
+Auth: signed-in member or admin
+
+Returns the signed-in account's accepted policy version and stored body, or null when no matching consent record exists.
 
 ### Registration admin endpoints
 
@@ -390,8 +397,10 @@ Auth: admin
   options. The server assigns consecutive positions starting at 1 and returns
   the ordered options. A missing, duplicate or unknown ID in the list returns
   `409 MAJOR_ORDER_CHANGED`.
-- `GET /registration/admin/privacy-policy`: get the active version
-- `PUT /registration/admin/privacy-policy`: activate a version and effective timestamp
+- `PUT /registration/admin/majors/reorder`: send the complete desired `major_ids` and the last loaded `expected_major_ids`. A conflicting order returns `409 MAJOR_ORDER_CONFLICT`.
+- `GET /registration/admin/privacy-policy`: get the active version and stored body.
+- `POST /registration/admin/privacy-policy`: publish plain text with `{body, expected_version}`. The server generates the version and application time. A newer active body returns `409 PRIVACY_POLICY_VERSION_MISMATCH`.
+- `PUT /registration/admin/privacy-policy`: retain metadata-only compatibility before the first uploaded policy. After publication returns `409 PRIVACY_POLICY_UPLOAD_REQUIRED`.
 
 At least one major option must remain active. Duplicate checks treat the two
 middle-dot spellings and spacing around them as equivalent. All changes are

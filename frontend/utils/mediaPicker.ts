@@ -46,7 +46,7 @@ export async function uploadPickedFile(
   return response.data;
 }
 
-function pickLocalFiles({ accept, multiple }: { accept?: string; multiple?: boolean }) {
+export function pickLocalFiles({ accept, multiple }: { accept?: string; multiple?: boolean }) {
   return new Promise<File[]>((resolve) => {
     const input = document.createElement("input");
     let settled = false;

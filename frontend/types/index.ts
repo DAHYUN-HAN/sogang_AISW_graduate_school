@@ -66,6 +66,8 @@ export type PrivacyPolicyVersion = {
   effective_at: string;
   is_active: boolean;
   updated_at: string;
+  body?: string | null;
+  body_sha256?: string | null;
 };
 
 export type RegistrationOptions = {

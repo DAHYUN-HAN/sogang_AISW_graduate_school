@@ -19,11 +19,15 @@ const source = ts.transpileModule(readFileSync(path, "utf8"), {
   compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS },
 }).outputText;
 const nativeRequire = createRequire(path);
+const orderPath = resolve("components/admin/MajorOrderControls.tsx");
+const orderSource = ts.transpileModule(readFileSync(orderPath, "utf8"), {
+  compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS },
+}).outputText;
 
-function renderRegistration(majorOrderSaving = false) {
+function renderRegistration(majorSavePending = false) {
   const moves: [number, number][] = [];
   const module = { exports: {} as { default: () => unknown } };
-  new Function("module", "exports", "require", source)(module, module.exports, (id: string) => {
+  const componentRequire = (id: string): unknown => {
     if (id === "react") return { useState: (value: unknown) => [value, () => {}], useEffect: () => {} };
     if (id === "react-native") return {
       ActivityIndicator: "Spinner", Modal: "Modal", Pressable: "Button", ScrollView: "ScrollView",
@@ -31,6 +35,13 @@ function renderRegistration(majorOrderSaving = false) {
     };
     if (id.endsWith("/AppTypography")) return { AppText: "Text", AppTextInput: "TextInput" };
     if (id.endsWith("/AdminBoardTheme")) return { BOARD_WEB_COLORS: {}, BOARD_WEB_STYLES: {} };
+    if (id === "@expo/vector-icons") return { Ionicons: "Icon" };
+    if (id.endsWith("/AdminPrivacyPolicyPanel")) return { default: "PrivacyPanel" };
+    if (id.endsWith("/MajorOrderControls")) {
+      const orderModule = { exports: {} };
+      new Function("module", "exports", "require", orderSource)(orderModule, orderModule.exports, componentRequire);
+      return orderModule.exports;
+    }
     if (id.endsWith("/AdminTable")) return { default: "AdminTable" };
     if (id.endsWith("/AdminWorkspace")) return {
       useAdminWorkspace: () => ({
@@ -38,12 +49,13 @@ function renderRegistration(majorOrderSaving = false) {
           { id: 7, name: "전공 A", sort_order: 10, is_active: true },
           { id: 9, name: "전공 B", sort_order: 20, is_active: false },
         ],
-        adminMajorsQuery: {}, majorOrderSaving,
+        adminMajorsQuery: {}, majorSavePending,
         handleMoveMajor: (id: number, offset: number) => { moves.push([id, offset]); },
       }),
     };
     return nativeRequire(id);
-  });
+  };
+  new Function("module", "exports", "require", source)(module, module.exports, componentRequire);
 
   function walk(value: unknown): Props[] {
     if (Array.isArray(value)) return value.flatMap(walk);

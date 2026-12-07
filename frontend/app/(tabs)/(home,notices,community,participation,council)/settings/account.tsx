@@ -1,12 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../../components/AppTypography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BackIcon } from "../../../../components/icons";
+import { LoadErrorState } from "../../../../components/NetworkErrorState";
 import PrivacyConsentSheet from "../../../../components/PrivacyConsentSheet";
+import { useConsentedPrivacyPolicyQuery } from "../../../../hooks/useApi";
 import { backToMyPage } from "../../../../utils/tabNavigation";
 const COLORS = {
   text: "#15171C",
@@ -19,6 +21,19 @@ const COLORS = {
 export default function AccountSettingsScreen() {
   const insets = useSafeAreaInsets();
   const [privacySheetVisible, setPrivacySheetVisible] = useState(false);
+  const policy = useConsentedPrivacyPolicyQuery(privacySheetVisible);
+  const acceptedPolicy = policy.data?.data;
+  let policyStatus;
+  if (policy.isError) {
+    policyStatus = <LoadErrorState onRetry={() => void policy.refetch()} retrying={policy.isFetching} />;
+  } else if (!policy.data) {
+    policyStatus = <ActivityIndicator accessibilityLabel="동의한 개인정보 처리방침 불러오는 중" />;
+  } else if (acceptedPolicy === null) {
+    policyStatus = <Text>저장된 개인정보 처리방침 동의 기록이 없습니다.</Text>;
+  }
+  const legacyNotice = acceptedPolicy && !acceptedPolicy.body
+    ? "이 버전은 동의 이력만 저장되어 있어 앱 기본 방침을 표시합니다."
+    : undefined;
 
   return (
     <View style={styles.screen}>
@@ -63,7 +78,13 @@ export default function AccountSettingsScreen() {
           </Pressable>
         </View>
       </ScrollView>
-      <PrivacyConsentSheet visible={privacySheetVisible} onClose={() => setPrivacySheetVisible(false)} />
+      <PrivacyConsentSheet
+        visible={privacySheetVisible}
+        onClose={() => setPrivacySheetVisible(false)}
+        body={acceptedPolicy?.body}
+        contentStatus={policyStatus}
+        notice={legacyNotice}
+      />
     </View>
   );
 }

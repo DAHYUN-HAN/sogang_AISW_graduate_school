@@ -284,6 +284,7 @@ export const authApi = {
     major: string;
     phone: string;
     privacy_policy_version: string;
+    privacy_policy_body_sha256?: string;
     privacy_consent: boolean;
     company?: string;
     job_title?: string;
@@ -324,31 +325,59 @@ export const registrationApi = {
     const response = await api.get<ApiSuccess<RegistrationOptions>>("/registration/options");
     return response.data;
   },
-  getAdminMajors: async () => {
-    const response = await api.get<ApiSuccess<MajorOption[]>>("/registration/admin/majors");
+  getAdminMajors: async (sessionGeneration?: number) => {
+    const response = await api.get<ApiSuccess<MajorOption[]>>("/registration/admin/majors", {
+      skipAppErrorOverlay: true,
+      _sessionGeneration: sessionGeneration,
+    });
     return response.data;
   },
-  createMajor: async (payload: { name: string; sort_order?: number }) => {
-    const response = await api.post<ApiSuccess<MajorOption>>("/registration/admin/majors", payload);
+  createMajor: async (payload: { name: string; sort_order?: number }, sessionGeneration?: number) => {
+    const response = await api.post<ApiSuccess<MajorOption>>("/registration/admin/majors", payload, {
+      skipAppErrorOverlay: true,
+      _sessionGeneration: sessionGeneration,
+    });
     return response.data;
   },
-  updateMajor: async (majorId: number, payload: { name: string; sort_order?: number; is_active: boolean }) => {
-    const response = await api.put<ApiSuccess<MajorOption>>(`/registration/admin/majors/${majorId}`, payload);
+  updateMajor: async (
+    majorId: number,
+    payload: { name: string; sort_order?: number; is_active: boolean },
+    sessionGeneration?: number,
+  ) => {
+    const response = await api.put<ApiSuccess<MajorOption>>(`/registration/admin/majors/${majorId}`, payload, {
+      skipAppErrorOverlay: true,
+      _sessionGeneration: sessionGeneration,
+    });
     return response.data;
   },
-  reorderMajors: async (majorIds: number[], sessionGeneration: number) => {
-    const response = await api.put<ApiSuccess<MajorOption[]>>(
-      "/registration/admin/majors/order", { major_ids: majorIds },
+  reorderMajors: async (majorIds: number[], expectedMajorIds: number[], sessionGeneration?: number) => {
+    const response = await api.put<ApiSuccess<{ major_ids: number[] }>>(
+      "/registration/admin/majors/reorder",
+      { major_ids: majorIds, expected_major_ids: expectedMajorIds },
       { skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration },
     );
     return response.data;
   },
-  getAdminPrivacyPolicy: async () => {
-    const response = await api.get<ApiSuccess<PrivacyPolicyVersion>>("/registration/admin/privacy-policy");
+  getAdminPrivacyPolicy: async (sessionGeneration?: number) => {
+    const response = await api.get<ApiSuccess<PrivacyPolicyVersion>>(
+      "/registration/admin/privacy-policy",
+      { skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration },
+    );
     return response.data;
   },
-  updatePrivacyPolicy: async (payload: { version: string; effective_at: string }) => {
-    const response = await api.put<ApiSuccess<PrivacyPolicyVersion>>("/registration/admin/privacy-policy", payload);
+  publishPrivacyPolicy: async (payload: { body: string; expected_version: string }, sessionGeneration?: number) => {
+    const response = await api.post<ApiSuccess<PrivacyPolicyVersion>>(
+      "/registration/admin/privacy-policy",
+      payload,
+      { skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration },
+    );
+    return response.data;
+  },
+  getConsentedPrivacyPolicy: async (sessionGeneration?: number) => {
+    const response = await api.get<ApiSuccess<PrivacyPolicyVersion | null>>(
+      "/registration/privacy-policy/consented",
+      { skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration },
+    );
     return response.data;
   },
 };

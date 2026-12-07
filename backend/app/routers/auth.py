@@ -10,14 +10,19 @@ from app.account_deletion import ACCOUNT_DELETE_PURPOSE, delete_user_account
 from app.config import settings
 from app.deps import get_current_user, get_db
 from app.email import is_email_configured, send_email
-from app.email_templates import account_deletion_email, password_reset_email, verification_email
+from app.email_templates import (
+    account_deletion_email,
+    password_reset_email,
+    verification_email,
+)
 from app.errors import AppException
 from app.models.auth import EmailVerificationToken, PasswordResetToken, RefreshToken
 from app.models.notification import NotificationSetting
 from app.models.registration import MajorOption, PrivacyPolicyVersion
 from app.models.user import User
-from app.response import success_response
 from app.rate_limit import enforce_rate_limit
+from app.registration_policy import lock_privacy_policy
+from app.response import success_response
 from app.schemas.auth import (
     AccountDeletionRequest,
     AccountDeletionVerify,
@@ -291,6 +296,7 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
         raise AppException(status_code=422, message="Nickname is required.", code="VALIDATION_ERROR")
     if not payload.privacy_consent:
         raise AppException(status_code=400, message="Privacy consent is required.", code="PRIVACY_CONSENT_REQUIRED")
+    lock_privacy_policy(db, shared=True)
     active_policy = db.scalar(
         select(PrivacyPolicyVersion)
         .where(PrivacyPolicyVersion.is_active.is_(True))
@@ -304,6 +310,12 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
             status_code=409,
             message="Privacy policy version changed. Consent is required again.",
             code="PRIVACY_POLICY_VERSION_MISMATCH",
+        )
+    if active_policy.body is not None and payload.privacy_policy_body_sha256 != active_policy.body_sha256:
+        raise AppException(
+            status_code=409,
+            message="Use an updated client to review the current privacy policy and consent.",
+            code="PRIVACY_POLICY_CLIENT_UPDATE_REQUIRED",
         )
     major_exists = db.scalar(
         select(MajorOption.id).where(MajorOption.name == payload.major, MajorOption.is_active.is_(True))

@@ -883,20 +883,22 @@ export function IntroMemberEditor({
 
 export function MajorOptionEditor({
   item,
+  orderControls,
+  saving,
   onSave,
 }: {
   item: MajorOption;
-  onSave: (majorId: number, payload: { name: string; sort_order: number; is_active: boolean }) => Promise<void>;
+  orderControls: ReactNode;
+  saving: boolean;
+  onSave: (majorId: number, payload: { name: string; is_active: boolean }) => Promise<void>;
 }) {
   const [name, setName] = useState(item.name);
-  const [sortOrder, setSortOrder] = useState(String(item.sort_order));
   const [isActive, setIsActive] = useState(item.is_active);
 
   useEffect(() => {
     setName(item.name);
-    setSortOrder(String(item.sort_order));
     setIsActive(item.is_active);
-  }, [item.id, item.is_active, item.name, item.sort_order]);
+  }, [item.id, item.is_active, item.name]);
 
   return (
     <Panel>
@@ -906,11 +908,12 @@ export function MajorOptionEditor({
           <Chip active={isActive} label={isActive ? "활성" : "비활성"} onPress={() => setIsActive((current) => !current)} tone={isActive ? "success" : "muted"} />
         </View>
         <Field value={name} onChangeText={setName} placeholder="전공명" />
-        <Field value={sortOrder} onChangeText={(value) => setSortOrder(value.replace(/\D/g, ""))} placeholder="정렬 순서" />
+        {orderControls}
         <ActionButton
           icon="save-outline"
           label="전공 저장"
-          onPress={() => void onSave(item.id, { name: name.trim(), sort_order: Number(sortOrder || 0), is_active: isActive })}
+          disabled={saving}
+          onPress={() => void onSave(item.id, { name: name.trim(), is_active: isActive })}
         />
       </View>
     </Panel>

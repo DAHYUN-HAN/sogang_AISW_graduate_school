@@ -9,6 +9,7 @@ import {
   PRIVACY_POLICY_ONLY_SECTIONS,
   PRIVACY_POLICY_SECTIONS,
   PRIVACY_POLICY_VERSION,
+  privacyConsentSheetSections,
   resolvePrivacyPolicyMetadata,
   TERMS_OF_SERVICE_SECTIONS,
 } from "../utils/privacyPolicy";
@@ -121,6 +122,15 @@ test("개인정보 동의 화면은 현재 정본 조항을 유지하고 시행�
   assert.match(intro.body, /AI·SW 캠퍼스/);
   assert.doesNotMatch(intro.body, /개인정보 처리방침 버전:|시행일:/);
   assert.deepEqual(document.sections.slice(1), PRIVACY_POLICY_ONLY_SECTIONS.slice(1));
+});
+
+test("업로드된 개인정보 처리방침 본문은 기존 방침 부분만 교체한다", () => {
+  const body = "제1조 (새 방침)\n회원에게 공개하는 본문입니다.\n\n줄바꿈을 보존합니다.";
+  const uploaded = { title: "개인정보 처리방침", body };
+  const combined = privacyConsentSheetSections(body);
+  assert.deepEqual(combined, [...TERMS_OF_SERVICE_SECTIONS, uploaded]);
+  assert.deepEqual(createPrivacyConsentScreenDocument(undefined, body).sections, [uploaded]);
+  assert.deepEqual(privacyConsentSheetSections(null), privacyConsentSheetSections());
 });
 
 test("정책 제출 메타데이터는 현재 운영 버전과 시행일을 기본값으로 사용한다", () => {

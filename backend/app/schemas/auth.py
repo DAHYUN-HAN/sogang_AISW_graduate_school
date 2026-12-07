@@ -23,6 +23,7 @@ class RegisterRequest(BaseModel):
     major: str = Field(min_length=1, max_length=100)
     phone: str = Field(pattern=r"^01[016789]\d{7,8}$")
     privacy_policy_version: str = Field(min_length=1, max_length=50)
+    privacy_policy_body_sha256: str | None = None
     privacy_consent: bool
     company: str | None = None
     job_title: str | None = None

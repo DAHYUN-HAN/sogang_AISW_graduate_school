@@ -36,7 +36,7 @@ export default function AdminMemberEditor({ item, onClose }: { item: AdminUserIt
   const [leaveConfirmed, setLeaveConfirmed] = useState(false);
   const navigation = useNavigation();
   const pendingLeave = useRef<(() => void) | null>(null);
-  const majors = useQuery({ queryKey: ["admin-registration-majors"], queryFn: registrationApi.getAdminMajors });
+  const majors = useQuery({ queryKey: ["admin-registration-majors"], queryFn: () => registrationApi.getAdminMajors() });
   const activeMajors = majors.data?.data.filter(option => option.is_active) ?? [];
   const profileDirty = Object.keys(memberUpdatePayload(baseline, draft)).length > 0;
   const dirty = profileDirty || Boolean(newPassword || confirmation);

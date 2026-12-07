@@ -1,6 +1,7 @@
 from datetime import datetime
+from hashlib import sha256
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -26,13 +27,21 @@ class PrivacyPolicyVersion(Base):
             "is_active",
             unique=True,
             postgresql_where=text("is_active"),
+            sqlite_where=text("is_active"),
         ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     version: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
+    body: Mapped[str | None] = mapped_column(Text)
     effective_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+    @property
+    def body_sha256(self) -> str | None:
+        if self.body is None:
+            return None
+        return sha256(self.body.encode("utf-8")).hexdigest()

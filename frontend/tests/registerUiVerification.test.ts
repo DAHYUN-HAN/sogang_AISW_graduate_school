@@ -32,8 +32,7 @@ test("회원가입 이름은 동명이인을 오류로 처리하지 않는다", 
 
 
 test("개인정보 동의 체크와 전문 열기는 독립적으로 동작한다", () => {
-  // 2026-10-11 사용자 요청: 계정 설정과 같은 동의 시트(Figma PrivacyConsentSheet)를 같은 내용으로 연다.
-  assert.match(registerSource, /<PrivacyConsentSheet visible=\{privacyModalVisible\} onClose=\{\(\) => setPrivacyModalVisible\(false\)\} \/>/);
+  assert.match(registerSource, /<PrivacyConsentSheet\s+visible=\{privacyModalVisible\}[\s\S]+?body=\{privacyPolicy\?\.body\}/);
   assert.match(registerSource, /onPress=\{togglePrivacyConsent\}/);
   assert.match(registerSource, /accessibilityLabel="이용약관 및 개인정보 처리방침 전문 보기"/);
   assert.match(registerSource, /onPress=\{openPrivacyPolicy\}/);
@@ -44,12 +43,16 @@ test("개인정보 동의 체크와 전문 열기는 독립적으로 동작한�
   assert.match(termsScreenSource, /sections=\{TERMS_OF_SERVICE_SECTIONS\}/);
 });
 
-// 2026-10-11: 회원가입 약관 보기는 계정 설정과 같은 시트라 버전·시행일을 따로 보이지 않는다.
-test("이용약관 화면만 활성 정책 메타데이터를 표시한다", () => {
-  assert.match(registerSource, /useRegistrationOptionsQuery\(\)/);
-  assert.doesNotMatch(registerSource, /resolvePrivacyPolicyMetadata/);
+test("회원가입 동의는 체크한 정책 버전과 서버 본문에 연결된다", () => {
+  assert.match(registerSource, /consentedVersion === privacyPolicy\.version/);
+  assert.match(registerSource, /privacy_policy_version: consentedVersion \?\? ""/);
+  assert.match(registerSource, /privacy_policy_body_sha256: privacyPolicy\?\.body_sha256/);
+  assert.match(registerSource, /PRIVACY_POLICY_VERSION_MISMATCH[\s\S]+?setConsentedVersion\(null\)[\s\S]+?registrationOptionsQuery\.refetch\(\)/);
+});
+
+test("공개 처리방침은 적용된 본문을 사용하고 이용약관은 각 문서의 메타데이터를 표시한다", () => {
   assert.match(termsScreenSource, /useRegistrationOptionsQuery\(\)/);
   assert.match(termsScreenSource, /resolvePrivacyPolicyMetadata\(/);
-  assert.doesNotMatch(privacyScreenSource, /useRegistrationOptionsQuery|resolvePrivacyPolicyMetadata/);
+  assert.match(privacyScreenSource, /useRegistrationOptionsQuery\(\)/);
   assert.doesNotMatch(privacyScreenSource, /effectiveDate=|version=/);
 });

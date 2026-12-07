@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText as Text } from "./AppTypography";
@@ -18,9 +19,15 @@ const SHEET_BOTTOM_PADDING = 20;
 // "제1조 (목적)"처럼 조항이면 13, 문서·장 제목이면 14로 한 단계 크게 보인다.
 const ARTICLE_TITLE = /^제\s*\d+\s*조/;
 
-export default function PrivacyConsentSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+export default function PrivacyConsentSheet({ visible, onClose, body, contentStatus, notice }: {
+  visible: boolean;
+  onClose: () => void;
+  body?: string | null;
+  contentStatus?: ReactNode;
+  notice?: string;
+}) {
   const insets = useSafeAreaInsets();
-  const sections = privacyConsentSheetSections();
+  const sections = privacyConsentSheetSections(body);
   return (
     // 안드로이드 시스템 바 아래까지 그려 시트가 화면 끝에 붙게 한다(SelectionSheet와 같다).
     <Modal animationType="slide" transparent statusBarTranslucent navigationBarTranslucent visible={visible} onRequestClose={onClose}>
@@ -34,7 +41,8 @@ export default function PrivacyConsentSheet({ visible, onClose }: { visible: boo
           </View>
           <Text accessibilityRole="header" style={styles.title}>이용약관 및 개인정보 처리방침</Text>
           <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-            {sections.map((section, index) => {
+            {!contentStatus && notice ? <Text style={styles.body}>{notice}</Text> : null}
+            {contentStatus ?? sections.map((section, index) => {
               const article = ARTICLE_TITLE.test(section.title);
               return (
                 <View key={`${section.title}-${index}`} style={styles.section}>

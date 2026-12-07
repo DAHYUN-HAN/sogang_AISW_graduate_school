@@ -362,7 +362,9 @@ export const PRIVACY_POLICY_ONLY_SECTIONS: PrivacyPolicySection[] = [
 
 const PRIVACY_CONSENT_HIDDEN_META_LINE = /^• (?:개인정보 처리방침 버전|시행일):/;
 
-function privacyConsentDisplaySections() {
+function privacyConsentDisplaySections(body?: string | null): PrivacyPolicySection[] {
+  if (body) return [{ title: "개인정보 처리방침", body }];
+
   return PRIVACY_POLICY_ONLY_SECTIONS.map((section) => {
     if (section.title !== "개인정보 처리방침") return section;
 
@@ -376,17 +378,17 @@ function privacyConsentDisplaySections() {
   });
 }
 
-export function createPrivacyConsentScreenDocument(consentDate?: string | null) {
+export function createPrivacyConsentScreenDocument(consentDate?: string | null, body?: string | null) {
   return {
     title: "개인정보 수집 및 이용 동의",
     consentDate,
-    sections: privacyConsentDisplaySections(),
+    sections: privacyConsentDisplaySections(body),
   };
 }
 
 // 계정 설정의 동의 시트(Figma PrivacyConsentSheet): 회원가입 때 동의한 이용약관과 개인정보 처리방침 전문.
-export function privacyConsentSheetSections(): PrivacyPolicySection[] {
-  return [...TERMS_OF_SERVICE_SECTIONS, ...privacyConsentDisplaySections()];
+export function privacyConsentSheetSections(body?: string | null): PrivacyPolicySection[] {
+  return [...TERMS_OF_SERVICE_SECTIONS, ...privacyConsentDisplaySections(body)];
 }
 
 export const CONSENT_DOCUMENT_SECTIONS: PrivacyPolicySection[] = [

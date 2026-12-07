@@ -26,5 +26,19 @@ export function useRegistrationOptionsQuery() {
     queryKey: ["registration-options"],
     queryFn: registrationApi.getOptions,
     staleTime: 60_000,
+    refetchOnMount: "always",
+  });
+}
+
+export function useConsentedPrivacyPolicyQuery(visible: boolean) {
+  const isAuthenticated = useUserStore((state) => state.isAuthenticated);
+  const userId = useUserStore((state) => state.userId);
+  const sessionGeneration = useUserStore((state) => state.sessionGeneration);
+
+  return useQuery({
+    queryKey: ["consented-privacy-policy", userId, sessionGeneration],
+    queryFn: () => registrationApi.getConsentedPrivacyPolicy(sessionGeneration),
+    enabled: visible && isAuthenticated,
+    retry: false,
   });
 }

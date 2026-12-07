@@ -51,7 +51,7 @@ def test_major_order_can_be_omitted_and_equivalent_title_cannot_be_recreated(api
     second = api.client.post(MAJORS_PATH, headers=headers, json={"name": "인공지능"})
     assert second.status_code == 200
     created = second.json()["data"]
-    assert created["sort_order"] == 11
+    assert created["sort_order"] == 2
 
     duplicate = api.client.post(MAJORS_PATH, headers=headers, json={"name": "데이터사이언스 · 인공지능"})
     assert duplicate.status_code == 409
@@ -60,7 +60,7 @@ def test_major_order_can_be_omitted_and_equivalent_title_cannot_be_recreated(api
     path = f"{MAJORS_PATH}/{created['id']}"
     update = api.client.put(path, headers=headers, json={"name": "인공지능 전공", "is_active": True})
     assert update.status_code == 200
-    assert update.json()["data"]["sort_order"] == 11
+    assert update.json()["data"]["sort_order"] == 2
     duplicate_update = api.client.put(path, headers=headers, json={"name": "데이터사이언스·인공지능", "is_active": True})
     assert duplicate_update.status_code == 409
     legacy_update = api.client.put(path, headers=headers, json={"name": "인공지능 전공", "sort_order": 2, "is_active": True})

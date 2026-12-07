@@ -630,6 +630,8 @@ Migration `0023_registration_major_options` activates the current eight-option b
 - 블록체인
 - 보안 및 블록체인
 
+Migration `0042_major_option_merge` consolidates middle-dot aliases of the combined data science and AI major and assigns consecutive ranks. Account and roster major text is historical.
+
 ### `privacy_policy_versions`
 
 Purpose: preserve the active signup consent version and its activation history.
@@ -639,11 +641,12 @@ Columns:
 - `id`
 - `version VARCHAR(50) UNIQUE NOT NULL`
 - `effective_at DATETIME NOT NULL`
+- `body TEXT NULL` (added in `0043_privacy_policy_body` for documents published through the admin console)
 - `is_active BOOLEAN NOT NULL`
 - `created_by FK users.id NULL`
 - `created_at`, `updated_at`
 
-Only one version may be active. New users store the active version string and consent timestamp.
+Only one version may be active. Publishing creates a new version and keeps earlier documents available by version. New users store the accepted version string and timestamp. Legacy policies keep a null body.
 
 ## 4. Seed IA
 

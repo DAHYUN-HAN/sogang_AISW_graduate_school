@@ -623,6 +623,15 @@ Definition of done:
 
 ## Work Package 8: Phase 4 Admin Surface
 
+2026-12-07 P0 QA #15/#16 release candidate (WP8/WP9). Preserve the live
+`a8ce3f8` production lineage. Migration `0042_major_option_merge` codifies
+the existing nine-option roster and `0043_privacy_policy_body` stores policy
+documents by version. The admin console verifies draft and active text before
+and after publication. Signup uses the active text and exact fingerprint,
+and account settings can show the accepted archived revision. Deploy app
+1.0.8 before publishing the first uploaded policy so old signup clients can
+transition to a build that displays and acknowledges the document.
+
 - 2026-12-06 WP8: member management omits enrollment status from the account list, editor, and legacy cards.
 
 2026-11-23 P0 board management: the web management rail follows the member

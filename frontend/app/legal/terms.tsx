@@ -7,9 +7,8 @@ import {
 
 export default function TermsScreen() {
   const registrationOptionsQuery = useRegistrationOptionsQuery();
-  const policyMetadata = resolvePrivacyPolicyMetadata(
-    registrationOptionsQuery.data?.data.privacy_policy,
-  );
+  const privacyPolicy = registrationOptionsQuery.data?.data.privacy_policy;
+  const policyMetadata = resolvePrivacyPolicyMetadata(privacyPolicy?.body ? undefined : privacyPolicy);
   return (
     <LegalDocumentScreen
       title="이용약관"

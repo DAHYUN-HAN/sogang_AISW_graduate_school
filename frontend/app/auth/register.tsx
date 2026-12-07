@@ -106,7 +106,7 @@ export default function RegisterScreen() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
-  const [consented, setConsented] = useState(false);
+  const [consentedVersion, setConsentedVersion] = useState<string | null>(null);
   const [privacyModalVisible, setPrivacyModalVisible] = useState(false);
   const [majorModalVisible, setMajorModalVisible] = useState(false);
   const [profileValidationAttempted, setProfileValidationAttempted] = useState(false);
@@ -119,6 +119,7 @@ export default function RegisterScreen() {
   useLoadErrorOverlay(registrationOptionsQuery.error, () => void registrationOptionsQuery.refetch());
   const majorOptions = registrationOptionsQuery.data?.data.majors ?? [];
   const privacyPolicy = registrationOptionsQuery.data?.data.privacy_policy;
+  const consented = Boolean(privacyPolicy && consentedVersion === privacyPolicy.version);
 
   const email = composeSchoolEmail(emailId);
 
@@ -269,7 +270,8 @@ export default function RegisterScreen() {
   };
 
   const togglePrivacyConsent = () => {
-    setConsented((value) => !value);
+    if (!privacyPolicy) return;
+    setConsentedVersion((version) => version === privacyPolicy.version ? null : privacyPolicy.version);
     setErrors((current) => ({ ...current, consent: undefined }));
   };
 
@@ -289,7 +291,8 @@ export default function RegisterScreen() {
         cohort,
         major,
         phone,
-        privacy_policy_version: privacyPolicy?.version ?? "",
+        privacy_policy_version: consentedVersion ?? "",
+        privacy_policy_body_sha256: privacyPolicy?.body_sha256 ?? undefined,
         privacy_consent: consented,
       });
       setCreatedSession(response.data);
@@ -298,9 +301,14 @@ export default function RegisterScreen() {
     } catch (error) {
       const errorCode = apiErrorCode(error);
       if (errorCode === "PRIVACY_POLICY_VERSION_MISMATCH") {
-        setConsented(false);
+        setConsentedVersion(null);
         await registrationOptionsQuery.refetch();
         setErrors({ consent: "개인정보 처리방침이 변경되었어요. 내용을 확인하고 다시 동의해주세요." });
+        return;
+      }
+      if (errorCode === "PRIVACY_POLICY_CLIENT_UPDATE_REQUIRED") {
+        setConsentedVersion(null);
+        setErrors({ consent: "앱을 최신 버전으로 업데이트하거나 웹 화면을 새로고침한 뒤 다시 시도해주세요." });
         return;
       }
       if (errorCode === "VALIDATION_ERROR") {
@@ -554,7 +562,11 @@ export default function RegisterScreen() {
       </Modal>
 
       {/* 계정 설정과 같은 동의 시트(Figma PrivacyConsentSheet)를 쓴다. */}
-      <PrivacyConsentSheet visible={privacyModalVisible} onClose={() => setPrivacyModalVisible(false)} />
+      <PrivacyConsentSheet
+        visible={privacyModalVisible}
+        onClose={() => setPrivacyModalVisible(false)}
+        body={privacyPolicy?.body}
+      />
       <Toast toast={toast} onHide={hideToast} />
     </View>
   );

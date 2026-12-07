@@ -15,10 +15,11 @@ import { invalidatePostMutationCaches, postMutationCacheTargets } from "../../ho
 import { adminApi, bannerApi, boardApi, commentApi, eventApi, faqApi, postApi, registrationApi, reportApi } from "../../services/api";
 import { useUserStore } from "../../stores/userStore";
 import { requestWriteLeave, setWriteLeaveGuard } from "../../stores/writeLeaveGuard";
-import type { AdminAuditLog, AdminReportItem, AdminUserItem, BannerItem, Board, EventItem, EventPayload, FAQItem, MajorOption, MediaAsset, MutualAidStatus, PostListItem, PrivacyPolicyVersion, ReportStatus } from "../../types";
+import type { AdminAuditLog, AdminReportItem, AdminUserItem, BannerItem, Board, EventItem, EventPayload, FAQItem, MajorOption, MediaAsset, MutualAidStatus, PostListItem, ReportStatus } from "../../types";
 import { adminBoardSettingsDraft, adminBoardSettingsPayload, externalLinkMetadata, validateExternalHttpUrl, type AdminBoardSettingsDraft } from "../../utils/adminBoardSettings";
 import { adminBoardCapability, adminBoardContentControl, adminBoardDestinationForLegacySection, adminBoardDestinationForSlug, adminBoardNavigationTransition, adminCalendarQueryEnabled, adminDeferredEventGateInitialState, adminDeferredEventGateTransition, adminFaqQueryEnabled, adminPostListQueryParams, adminPostPageForContext, runAdminPostDelete, type AdminBoardContentKind, type AdminBoardDestination, type AdminBoardManagementTab, type AdminContentScope } from "../../utils/adminContentManagement";
 import { adminEventFormRouteTransition, adminEventNoticeChange, emptyEvent, eventSchema, type EventForm } from "../../utils/adminEventForm";
+import { adjacentMajorOrder } from "../../utils/adminMajorOrder";
 import { apiErrorCode, apiErrorStatus } from "../../utils/authValidation";
 import { runAdminMutation } from "../../utils/adminMutationCoordinator";
 import { adminEventDestination, adminSectionFromPath, adminSectionPath, resolveAdminSection } from "../../utils/adminNavigation";
@@ -242,14 +243,8 @@ export function useAdminController() {
   const externalLinkSavingRef = useRef(false);
 
   const [newMajorName, setNewMajorName] = useState("");
-
-  const [newMajorOrder, setNewMajorOrder] = useState("");
-  const [majorOrderSaving, setMajorOrderSaving] = useState(false);
-  const majorOrderSavingRef = useRef(false);
-
-  const [policyVersion, setPolicyVersion] = useState("");
-
-  const [policyEffectiveAt, setPolicyEffectiveAt] = useState("");
+  const majorSaveRef = useRef(false);
+  const [majorSavePending, setMajorSavePending] = useState(false);
 
   useEffect(() => {
     setAdminPostPagination((current) => current.contextKey === adminPostPaginationContextKey
@@ -381,13 +376,7 @@ export function useAdminController() {
 
   const adminMajorsQuery = useQuery({
     queryKey: adminMajorOptionsKey,
-    queryFn: registrationApi.getAdminMajors,
-    enabled: isAdmin && section === "registration",
-  });
-
-  const adminPrivacyPolicyQuery = useQuery({
-    queryKey: ["admin-registration-privacy-policy"],
-    queryFn: registrationApi.getAdminPrivacyPolicy,
+    queryFn: () => registrationApi.getAdminMajors(useUserStore.getState().sessionGeneration),
     enabled: isAdmin && section === "registration",
   });
 
@@ -705,15 +694,6 @@ export function useAdminController() {
   }, [bannerForm.sort_order, bannersQuery.data?.data, editingBannerId]);
 
   useEffect(() => {
-    const policy = adminPrivacyPolicyQuery.data?.data;
-    if (!policy) {
-      return;
-    }
-    setPolicyVersion(policy.version);
-    setPolicyEffectiveAt(policy.effective_at.slice(0, 16));
-  }, [adminPrivacyPolicyQuery.data?.data]);
-
-  useEffect(() => {
     if (!executivesBoard) return;
     const current = currentCouncilFormsFromMetadata(executivesBoard.metadata)[0];
     setCurrentCouncils([{ ...(current ?? emptyCurrentCouncil), members: [...(current?.members ?? [])] }]);
@@ -743,8 +723,6 @@ export function useAdminController() {
   const faqs = faqsQuery.data?.data ?? [];
 
   const adminMajors: MajorOption[] = adminMajorsQuery.data?.data ?? [];
-
-  const adminPrivacyPolicy: PrivacyPolicyVersion | undefined = adminPrivacyPolicyQuery.data?.data;
 
   const events = adminEventList;
 
@@ -859,92 +837,69 @@ export function useAdminController() {
     }
   };
 
-  const invalidateMajorOptions = (refetchType: "active" | "none" = "active") => Promise.all([
-    queryClient.invalidateQueries({ queryKey: adminMajorOptionsKey, refetchType }),
+  const refreshMajorOptions = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: adminMajorOptionsKey }),
     queryClient.invalidateQueries({ queryKey: ["registration-options"] }),
     queryClient.invalidateQueries({ queryKey: ["admin-audit-logs"] }),
   ]);
 
-  const handleCreateMajor = async (sortOrder?: number) => {
-    if (!newMajorName.trim()) {
-      Alert.alert("입력 확인", "전공명을 입력해주세요.");
-      return;
-    }
+  const saveMajorChange = async (request: (sessionGeneration: number) => Promise<unknown>, failureMessage: string, onSuccess?: () => void) => {
+    if (majorSaveRef.current) return;
+    const sessionGeneration = useUserStore.getState().sessionGeneration;
+    majorSaveRef.current = true;
+    setMajorSavePending(true);
     try {
-      await registrationApi.createMajor({ name: newMajorName.trim(), sort_order: sortOrder });
-      setNewMajorName("");
-      setNewMajorOrder("");
-      await invalidateMajorOptions();
-    } catch {
-      Alert.alert("저장 실패", "같은 이름의 전공이 있는지 확인해주세요.");
+      await request(sessionGeneration);
+      if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
+      onSuccess?.();
+      await refreshMajorOptions();
+    } catch (error) {
+      if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
+      if (apiErrorCode(error) === "MAJOR_ORDER_CONFLICT") {
+        await refreshMajorOptions();
+        if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
+        Alert.alert("저장 실패", "전공 목록이 변경되었습니다. 목록을 확인하고 다시 시도해 주세요.");
+      } else {
+        Alert.alert("저장 실패", failureMessage);
+      }
+    } finally {
+      majorSaveRef.current = false;
+      setMajorSavePending(false);
     }
   };
 
-  const handleSaveMajor = async (
-    majorId: number,
-    payload: { name: string; sort_order?: number; is_active: boolean }
-  ) => {
+  const handleCreateMajor = async () => {
+    const name = newMajorName.trim();
+    if (!name) {
+      Alert.alert("입력 확인", "전공명을 입력해주세요.");
+      return;
+    }
+    await saveMajorChange(
+      (sessionGeneration) => registrationApi.createMajor({ name }, sessionGeneration),
+      "같은 이름의 전공이 있는지 확인해주세요.",
+      () => setNewMajorName(current => current === newMajorName ? "" : current),
+    );
+  };
+
+  const handleSaveMajor = async (majorId: number, payload: { name: string; is_active: boolean }) => {
     if (!payload.name) {
       Alert.alert("입력 확인", "전공명을 입력해주세요.");
       return;
     }
-    try {
-      await registrationApi.updateMajor(majorId, payload);
-      await invalidateMajorOptions();
-    } catch {
-      Alert.alert("저장 실패", "중복 전공명 또는 최소 1개의 활성 전공 조건을 확인해주세요.");
-    }
+    await saveMajorChange(
+      (sessionGeneration) => registrationApi.updateMajor(majorId, payload, sessionGeneration),
+      "중복 전공명 또는 최소 1개의 활성 전공 조건을 확인해주세요.",
+    );
   };
 
-  const handleMoveMajor = async (majorId: number, offset: -1 | 1) => {
-    if (majorOrderSavingRef.current) return;
-    const position = adminMajors.findIndex(item => item.id === majorId);
-    const nextPosition = position + offset;
-    if (position < 0 || nextPosition < 0 || nextPosition >= adminMajors.length) return;
-
-    const orderedIds = adminMajors.map(item => item.id);
-    [orderedIds[position], orderedIds[nextPosition]] = [orderedIds[nextPosition], orderedIds[position]];
-    const sessionGeneration = useUserStore.getState().sessionGeneration;
-    majorOrderSavingRef.current = true;
-    setMajorOrderSaving(true);
-    try {
-      const result = await registrationApi.reorderMajors(orderedIds, sessionGeneration);
-      if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
-      await queryClient.cancelQueries({ queryKey: adminMajorOptionsKey });
-      if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
-      queryClient.setQueryData(adminMajorOptionsKey, result);
-      await invalidateMajorOptions("none");
-    } catch (error) {
-      if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
-      await queryClient.invalidateQueries({ queryKey: adminMajorOptionsKey });
-      Alert.alert("순서 변경 실패", apiErrorCode(error) === "MAJOR_ORDER_CHANGED"
-        ? "전공 목록이 바뀌었습니다. 갱신된 목록에서 다시 시도해주세요."
-        : "표시 순서를 저장할 수 없습니다. 다시 시도해주세요.");
-    } finally {
-      majorOrderSavingRef.current = false;
-      setMajorOrderSaving(false);
-    }
-  };
-
-  const handleSavePrivacyPolicy = async () => {
-    if (!policyVersion.trim() || !policyEffectiveAt) {
-      Alert.alert("입력 확인", "정책 버전과 시행일시를 입력해주세요.");
-      return;
-    }
-    try {
-      await registrationApi.updatePrivacyPolicy({
-        version: policyVersion.trim(),
-        effective_at: policyEffectiveAt,
-      });
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["admin-registration-privacy-policy"] }),
-        queryClient.invalidateQueries({ queryKey: ["registration-options"] }),
-        queryClient.invalidateQueries({ queryKey: ["admin-audit-logs"] }),
-      ]);
-      Alert.alert("저장 완료", "신규 회원가입에 적용할 개인정보 처리방침 버전을 변경했습니다.");
-    } catch {
-      Alert.alert("저장 실패", "정책 버전과 시행일시를 확인해주세요.");
-    }
+  const handleMoveMajor = async (majorId: number, step: -1 | 1) => {
+    const currentOrder = adminMajors.map(item => item.id);
+    const order = adjacentMajorOrder(currentOrder, majorId, step);
+    if (!order) return;
+    await saveMajorChange(
+      (sessionGeneration) => registrationApi.reorderMajors(order, currentOrder, sessionGeneration),
+      "전공 순서를 저장하지 못했습니다. 다시 시도해 주세요.",
+    );
   };
 
   const syncPushReceipts = async () => {
@@ -3020,8 +2975,6 @@ export function useAdminController() {
     adminPostTotal,
     adminPosts,
     adminPostsQuery,
-    adminPrivacyPolicy,
-    adminPrivacyPolicyQuery,
     auditLogs,
     auditLogsQuery,
     auditPage,
@@ -3067,20 +3020,18 @@ export function useAdminController() {
     handleSaveBanner,
     handleSaveBoardSettings,
     handleSaveMajor,
-    handleSavePrivacyPolicy,
     handleSelectNoticeBoard,
     handleUploadBannerImage,
     handleUserActiveToggle,
     handleUserRoleToggle,
     hasManagedContentTarget,
     isAdmin,
-    majorOrderSaving,
+    majorSavePending,
     managedContentRenderers,
     managedContentTarget,
     managedNavigationLocked,
     networkingProgramsBoard,
     newMajorName,
-    newMajorOrder,
     nextBannerPosition,
     noticeBoards,
     noticePosts,
@@ -3093,8 +3044,6 @@ export function useAdminController() {
     pendingAdminPostDelete,
     pendingBoardNavigationIntent,
     pendingSuggestionCount,
-    policyEffectiveAt,
-    policyVersion,
     previewBannerPosition,
     previewBannerTotal,
     processingMutualAidCount,
@@ -3126,9 +3075,6 @@ export function useAdminController() {
     setPageOperationPending,
     setMemberSavePending,
     setNewMajorName,
-    setNewMajorOrder,
-    setPolicyEffectiveAt,
-    setPolicyVersion,
     setReportStatus,
     setSaveSuccessFeedback,
     setSuggestionFilter,
