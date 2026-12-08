@@ -5,6 +5,7 @@ import { AppText as Text } from "./AppTypography";
 import { privacyConsentSheetSections } from "../utils/privacyPolicy";
 import { BUTTON_TEXT } from "../utils/buttonText";
 import { DIM_BACKDROP } from "../utils/dimBackdrop";
+import { SHEET_COLORS } from "../utils/sheetColors";
 import { BUTTON_HEIGHT } from "../utils/buttonHeight";
 
 // 계정 설정의 "개인정보 수집 및 이용 동의"를 누르면 아래에서 올라오는 시트.
@@ -13,7 +14,6 @@ const COLORS = {
   primary: "#2761FF",
   text: "#15171C",
   body: "#4A5261",
-  handle: "#D1D6DB",
   bg: "#FFFFFF",
 };
 
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   // Figma: 360x640 시트. 작은 화면에서는 위를 조금 남긴다.
   card: { width: "100%", maxWidth: 405, height: 640, maxHeight: "90%", borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: COLORS.bg },
   handleWrap: { height: 35, alignItems: "center", paddingTop: 12 }, // Figma 핸들래퍼 35, 막대 y12
-  handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: COLORS.handle },
+  handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: SHEET_COLORS.handle },
   // Figma 헤더 36: 제목 17 Medium, 위 4 → 제목 y39
   title: { height: 36, paddingTop: 4, paddingHorizontal: 20, color: COLORS.text, fontSize: 17, lineHeight: 20, fontWeight: "500" },
   scroll: { flex: 1 },

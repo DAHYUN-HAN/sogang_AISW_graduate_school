@@ -67,3 +67,19 @@ test("시트 목록 줄 간격은 51이고 마지막 줄에는 구분선이 없�
   assert.match(readFileSync("app/auth/register.tsx", "utf8"), /index === majorOptions\.length - 1 \? styles\.modalOptionLast : null/);
   assert.match(readFileSync(`${D}/settings/profile.tsx`, "utf8"), /index === majorOptions\.length - 1 \? styles\.modalOptionLast : null/);
 });
+
+// 피그마 시트 손잡이 수정(2026-12-08): 손잡이 36×4 #C7CCD4, 목록 구분선·탭 밑줄 #E1E4E9. 값은 utils/sheetColors.ts 한 곳.
+test("시트 손잡이·구분선 색은 SHEET_COLORS 한 곳에서 가져온다", () => {
+  const D = "app/(tabs)/(home,notices,community,participation,council)";
+  assert.match(readFileSync("utils/sheetColors.ts", "utf8"), /handle: "#C7CCD4",\s+divider: "#E1E4E9",/);
+  const files = ["components/SelectionSheet.tsx", "components/NoticePollCard.tsx", "components/PrivacyConsentSheet.tsx", "app/auth/register.tsx", `${D}/settings/profile.tsx`, `${D}/board/post/[postId].tsx`];
+  for (const path of files) {
+    const source = readFileSync(path, "utf8");
+    assert.match(source, /SHEET_COLORS\.handle/, `${path} 손잡이`);
+    assert.doesNotMatch(source, /#D1D6DB/, `${path}에 옛 손잡이 색이 남았다`);
+    assert.doesNotMatch(source, /width: 42,\s+height: 4,/, `${path}에 옛 손잡이 폭이 남았다`);
+  }
+  for (const path of files.filter((path) => !path.includes("PrivacyConsent"))) {
+    assert.match(readFileSync(path, "utf8"), /SHEET_COLORS\.divider/, `${path} 구분선`);
+  }
+});

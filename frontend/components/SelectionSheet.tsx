@@ -4,6 +4,7 @@ import { AppText as Text } from "./AppTypography";
 import { SheetCheckIcon } from "./icons";
 import LoadingState from "./LoadingState";
 import { DIM_BACKDROP } from "../utils/dimBackdrop";
+import { SHEET_COLORS } from "../utils/sheetColors";
 
 // 아래에서 올라오는 선택 시트. 글쓰기의 게시판·동아리·경조사 선택과 글 수정의
 // 게시판 이동이 같은 모양을 쓰도록 한곳에 둔다.
@@ -90,7 +91,7 @@ const styles = StyleSheet.create({
     height: 4,
     alignSelf: "center",
     borderRadius: 2,
-    backgroundColor: "#C7CCD4",
+    backgroundColor: SHEET_COLORS.handle,
     // 디자인의 손잡이 영역은 27 높이(막대 4 + 아래 23)라 제목이 그만큼 내려온다.
     marginBottom: 23,
   },
@@ -110,7 +111,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#EAECEF",
+    borderBottomColor: SHEET_COLORS.divider,
   },
   sheetOptionLast: {
     minHeight: 50,

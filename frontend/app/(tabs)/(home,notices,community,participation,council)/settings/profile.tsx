@@ -21,6 +21,7 @@ import { DefaultAvatarIcon, FieldErrorIcon } from "../../../../components/icons"
 import { backToMyPage } from "../../../../utils/tabNavigation";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
 import { DIM_BACKDROP } from "../../../../utils/dimBackdrop";
+import { SHEET_COLORS } from "../../../../utils/sheetColors";
 import BusyOverlay from "../../../../components/BusyOverlay";
 import { BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
 const COLORS = {
@@ -444,11 +445,11 @@ const styles = StyleSheet.create({
     paddingBottom: 34,
   },
   modalHandle: {
-    width: 42,
+    width: 36,
     height: 4,
     alignSelf: "center",
     borderRadius: 2,
-    backgroundColor: COLORS.border,
+    backgroundColor: SHEET_COLORS.handle,
     // Figma ProfilePhotoSelect: 손잡이 영역 27(막대 4 + 아래 23) → 제목 y39
     marginBottom: 23,
   },
@@ -468,7 +469,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#EAECEF",
+    borderBottomColor: SHEET_COLORS.divider,
   },
   modalOptionLast: {
     minHeight: 50,

@@ -44,6 +44,7 @@ import { BUTTON_TEXT } from "../../utils/buttonText";
 import { STEP_DOT_COLORS } from "../../utils/stepDots";
 import { DISABLED_BUTTON } from "../../utils/disabledButton";
 import { DIM_BACKDROP } from "../../utils/dimBackdrop";
+import { SHEET_COLORS } from "../../utils/sheetColors";
 import BusyOverlay from "../../components/BusyOverlay";
 import { BUTTON_HEIGHT } from "../../utils/buttonHeight";
 const COLORS = {
@@ -622,9 +623,9 @@ const styles = StyleSheet.create({
   completeButton: { width: 280, alignSelf: "center" }, // Figma: w-280
   modalBackdrop: { flex: 1, justifyContent: "flex-end", alignItems: "center", backgroundColor: DIM_BACKDROP },
   modalCard: { width: "100%", maxWidth: 405, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: COLORS.bg, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28 },
-  modalHandle: { width: 36, height: 4, alignSelf: "center", borderRadius: 2, backgroundColor: "#C7CCD4", marginBottom: 23 }, // Figma 손잡이 영역 27(막대 4 + 아래 23) → 제목 y39
+  modalHandle: { width: 36, height: 4, alignSelf: "center", borderRadius: 2, backgroundColor: SHEET_COLORS.handle, marginBottom: 23 }, // Figma 손잡이 영역 27(막대 4 + 아래 23) → 제목 y39
   modalTitle: { color: COLORS.text, fontSize: 17, fontWeight: "500", lineHeight: 20, marginBottom: 8 }, // Figma: 시트 제목 17 Medium
-  modalOption: { minHeight: 51, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: "#EAECEF" }, // Figma: 줄 50 + 구분선 1 → 간격 51
+  modalOption: { minHeight: 51, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: SHEET_COLORS.divider }, // Figma: 줄 50 + 구분선 1 → 간격 51
   modalOptionLast: { minHeight: 50, borderBottomWidth: 0 }, // Figma: 마지막 줄 아래에는 구분선 없음
   modalOptionText: { color: COLORS.text, fontSize: 15, fontWeight: "400" }, // Figma: Regular 15
   modalOptionTextSelected: { color: COLORS.primary, fontWeight: "500" }, // Figma: selected = primary Medium

@@ -21,6 +21,7 @@ import { isAdminUser } from "../utils/permissions";
 import { DISABLED_BUTTON } from "../utils/disabledButton";
 import { RADIO_BORDER } from "../utils/radioBorder";
 import { DIM_BACKDROP } from "../utils/dimBackdrop";
+import { SHEET_COLORS } from "../utils/sheetColors";
 import { CLOSED_CHIP } from "../utils/closedChip";
 
 // 투표를 처음 불러오지 못하면 앱 전체 LoadError로 덮고, 투표 저장 실패는 onSaveError로 화면이 토스트를 띄운다.
@@ -285,11 +286,11 @@ const styles = StyleSheet.create({
   sheet: {width: "100%", backgroundColor: "#FFF", borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: "hidden", paddingHorizontal: 20},
   // Figma Vote-VoterList: 핸들래퍼 35(막대 y12) + 제목 36(위 4, 17 Medium, 아래 12) → 제목 y39, 탭 y71.
   handleButton: {height: 35, paddingTop: 12, alignItems: "center"},
-  handle: {width: 36, height: 4, borderRadius: 2, backgroundColor: "#D1D6DB"},
+  handle: {width: 36, height: 4, borderRadius: 2, backgroundColor: SHEET_COLORS.handle},
   sheetTitle: {fontSize: 17, lineHeight: 20, fontWeight: "500", color: "#15171C", paddingTop: 4, paddingBottom: 12},
   tabs: {flexDirection: "row", alignItems: "flex-start"},
   tab: {flex: 1, minHeight: 44, gap: 8},
-  tabLine: {height: 1, backgroundColor: "#E7E9EE"}, activeTabLine: {height: 2, backgroundColor: "#2761FF"},
+  tabLine: {height: 1, backgroundColor: SHEET_COLORS.divider}, activeTabLine: {height: 2, backgroundColor: "#2761FF"},
   tabLabel: {paddingVertical: 10, textAlign: "center", fontSize: 14, lineHeight: 17, fontWeight: "500", color: "#A6ACB7"},
   activeTabLabel: {fontWeight: "600", color: "#15171C"},
   peopleScroll: {flexGrow: 0, flexShrink: 1},

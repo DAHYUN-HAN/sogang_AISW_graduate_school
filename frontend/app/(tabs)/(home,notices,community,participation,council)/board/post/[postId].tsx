@@ -90,6 +90,7 @@ import { useAdminAlert } from "../../../../../utils/adminAlert";
 import { BUTTON_TEXT } from "../../../../../utils/buttonText";
 import { RADIO_BORDER } from "../../../../../utils/radioBorder";
 import { DIM_BACKDROP } from "../../../../../utils/dimBackdrop";
+import { SHEET_COLORS } from "../../../../../utils/sheetColors";
 import { CLOSED_CHIP } from "../../../../../utils/closedChip";
 import BusyOverlay from "../../../../../components/BusyOverlay";
 import { BUTTON_HEIGHT } from "../../../../../utils/buttonHeight";
@@ -1842,7 +1843,7 @@ const styles = StyleSheet.create({
     height: 4,
     alignSelf: "center",
     borderRadius: 2,
-    backgroundColor: "#C7CCD4",
+    backgroundColor: SHEET_COLORS.handle,
     marginBottom: 16,
   },
   sheetMenuItem: {
@@ -1853,7 +1854,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#EAECEF",
+    borderBottomColor: SHEET_COLORS.divider,
   },
   sheetMenuText: {
     color: COLORS.text,
@@ -1905,7 +1906,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "#EAECEF",
+    borderBottomColor: SHEET_COLORS.divider,
   },
   reportReasonItemLast: {
     minHeight: 50,
