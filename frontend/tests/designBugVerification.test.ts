@@ -127,7 +127,7 @@ test("활동 인증 상세 이미지는 게시판별 관리자 규칙을 사용�
 test("#64·65 상세 더보기와 북마크는 디자인 아이콘과 하단 시트를 사용한다", () => {
   assert.match(postDetailSource, /<BookmarkIcon filled=\{isBookmarked\}/);
   assert.match(postDetailSource, /<MoreIcon color=\{COLORS\.text\} \/>/);
-  assert.match(postDetailSource, /style=\{styles\.menuSheet\}/);
+  assert.match(postDetailSource, /<BottomSheet\s+visible=\{showPostMenu \|\| Boolean\(reportTarget\)\}/);
   assert.match(postDetailSource, /<FlagIcon size=\{20\}/);
   // 작성자 차단 항목은 디자인(Report/MoreMenu)에 없어 제거됐다
   assert.doesNotMatch(postDetailSource, /작성자 차단/);

@@ -75,6 +75,11 @@ function harness(initialPoll: NoticePoll, failures = 0, holdVote = false, access
     if (id.endsWith("/icons")) return {VoterAvatarIcon: "VoterAvatarIcon"};
     if (id.endsWith("/NetworkErrorState")) return {__esModule: true, default: "NetworkErrorState", LoadErrorState: "LoadErrorState", useLoadErrorOverlay: () => {}};
     if (id.endsWith("/admin/AdminNoticePollDues")) return {__esModule: true, default: "AdminNoticePollDues"};
+    // 겉틀 BottomSheet는 실제 react-native를 불러오므로, 같은 뼈대(창·바깥 닫기 판·제목·내용)만 흉내 낸다.
+    if (id.endsWith("/BottomSheet")) return {__esModule: true, default: (props: any) => react.createElement("Modal",
+      {visible: props.visible, transparent: true, onRequestClose: props.onClose},
+      react.createElement("Pressable", {accessibilityLabel: props.closeLabel, onPress: props.onClose}),
+      props.title ? react.createElement("Text", null, props.title) : null, props.children)};
     return nativeRequire(id);
   };
   new Function("module", "exports", "require", compiled)(module, module.exports, loader);
@@ -280,7 +285,7 @@ test("participants open a dismissible bottom sheet with only option tabs and pro
   nodes = view.render();
   assert.equal(label(nodes, "식당 0명").props["aria-selected"], true);
   assert.deepEqual(view.queryKeys.at(-1), ["notice-poll-participants", 1, 50, 10, 21, "voted"]);
-  label(nodes, "참여자 닫기").props.onPress();
+  label(nodes, "참여자 창 닫기").props.onPress();
   assert.ok(!view.render().some(node => node.type === "Modal"));
 });
 

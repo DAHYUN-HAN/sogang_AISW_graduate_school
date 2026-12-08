@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText as Text } from "./AppTypography";
 import AdminNoticePollDues from "./admin/AdminNoticePollDues";
+import BottomSheet from "./BottomSheet";
 import MediaImage from "./MediaImage";
 import PersonListCard from "./PersonListCard";
 import { VoterAvatarIcon } from "./icons";
@@ -20,7 +21,6 @@ import { BUTTON_TEXT } from "../utils/buttonText";
 import { isAdminUser } from "../utils/permissions";
 import { DISABLED_BUTTON } from "../utils/disabledButton";
 import { RADIO_BORDER } from "../utils/radioBorder";
-import { DIM_BACKDROP } from "../utils/dimBackdrop";
 import { SHEET_COLORS } from "../utils/sheetColors";
 import { CLOSED_CHIP } from "../utils/closedChip";
 
@@ -180,35 +180,25 @@ function Participants({postId, userId, question, adminWorkspace, onClose}: {post
     window.addEventListener("storage", closeAfterSessionChange);
     return () => window.removeEventListener("storage", closeAfterSessionChange);
   }, [showDues, userId, onClose]);
-  const {height, width} = useWindowDimensions();
+  const {height} = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  // Draw under Android's system bars so the sheet reaches the screen edge like the design.
-  return <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType="slide" onRequestClose={onClose}>
-    <View style={styles.backdrop}>
-      <Pressable accessibilityRole="button" accessibilityLabel="참여자 창 닫기" onPress={onClose} style={StyleSheet.absoluteFillObject} />
-      <View style={[styles.sheet, {maxWidth: showDues ? 860 : Platform.OS === "web" && width > 430 ? 405 : 420,
-        maxHeight: Math.min(height * .85, height - insets.top - 12), paddingBottom: Math.max(insets.bottom - LIST_BOTTOM_PADDING, 0)}]}
-        accessibilityViewIsModal>
-        <Pressable accessibilityRole="button" accessibilityLabel="참여자 닫기" onPress={onClose} style={styles.handleButton}>
-          <View style={styles.handle} />
-        </Pressable>
-        <Text style={styles.sheetTitle}>참여자</Text>
-        {showDues ? <AdminNoticePollDues key={adminSessionGeneration} postId={postId} question={question} userId={userId}
-          sessionGeneration={adminSessionGeneration} /> : <>
-          <View accessibilityRole="tablist" style={styles.tabs}>{question.options.map(option =>
-            <Pressable key={option.id} accessibilityRole="tab" accessibilityLabel={`${pollOptionLabel(option.label, question.kind)} ${option.vote_count}명`}
-              accessibilityState={{selected: optionId === option.id}} aria-selected={optionId === option.id}
-              onPress={() => setOptionId(option.id)} style={styles.tab}>
-              <Text style={[styles.tabLabel, optionId === option.id && styles.activeTabLabel]}>
-                {pollOptionLabel(option.label, question.kind)} {option.vote_count}
-              </Text>
-              <View style={[styles.tabLine, optionId === option.id && styles.activeTabLine]} />
-            </Pressable>)}</View>
-          <PeopleList key={optionId} postId={postId} userId={userId} question={question} optionId={optionId} />
-        </>}
-      </View>
-    </View>
-  </Modal>;
+  // 겉틀(모서리·손잡이·제목·여백·바깥 누르기)은 다른 시트와 같은 BottomSheet. 관리자 회비 표만 폭이 넓다.
+  return <BottomSheet visible onClose={onClose} closeLabel="참여자 창 닫기" title="참여자" titleGap={12}
+    style={[{maxHeight: Math.min(height * .85, height - insets.top - 12)}, showDues ? styles.duesSheet : null]}>
+    {showDues ? <AdminNoticePollDues key={adminSessionGeneration} postId={postId} question={question} userId={userId}
+      sessionGeneration={adminSessionGeneration} /> : <>
+      <View accessibilityRole="tablist" style={styles.tabs}>{question.options.map(option =>
+        <Pressable key={option.id} accessibilityRole="tab" accessibilityLabel={`${pollOptionLabel(option.label, question.kind)} ${option.vote_count}명`}
+          accessibilityState={{selected: optionId === option.id}} aria-selected={optionId === option.id}
+          onPress={() => setOptionId(option.id)} style={styles.tab}>
+          <Text style={[styles.tabLabel, optionId === option.id && styles.activeTabLabel]}>
+            {pollOptionLabel(option.label, question.kind)} {option.vote_count}
+          </Text>
+          <View style={[styles.tabLine, optionId === option.id && styles.activeTabLine]} />
+        </Pressable>)}</View>
+      <PeopleList key={optionId} postId={postId} userId={userId} question={question} optionId={optionId} />
+    </>}
+  </BottomSheet>;
 }
 
 function PeopleList({postId, userId, question, optionId}: {postId: number; userId: number | null;
@@ -247,8 +237,8 @@ function PeopleList({postId, userId, question, optionId}: {postId: number; userI
   </ScrollView>;
 }
 
-const LIST_BOTTOM_PADDING = 20;
 const styles = StyleSheet.create({
+  duesSheet: {maxWidth: 860},
   cards: {gap: 16, marginTop: 22},
   container: {padding: 16, gap: 12, borderWidth: 1, borderColor: "#E7E9EE", borderRadius: 12, backgroundColor: "#FFF"},
   header: {gap: 4},
@@ -282,20 +272,13 @@ const styles = StyleSheet.create({
   participants: {fontSize: 13, lineHeight: 18, color: "#6B7280"},
   peopleButton: {minHeight: 32, justifyContent: "center", paddingLeft: 12},
   peopleLabel: {fontSize: 13, lineHeight: 18, fontWeight: "500", color: "#2761FF"},
-  backdrop: {flex: 1, justifyContent: "flex-end", alignItems: "center", backgroundColor: DIM_BACKDROP},
-  sheet: {width: "100%", backgroundColor: "#FFF", borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: "hidden", paddingHorizontal: 20},
-  // Figma Vote-VoterList: 핸들래퍼 35(막대 y12) + 제목 36(위 4, 17 Medium, 아래 12) → 제목 y39, 탭 y71.
-  handleButton: {height: 35, paddingTop: 12, alignItems: "center"},
-  handle: {width: 36, height: 4, borderRadius: 2, backgroundColor: SHEET_COLORS.handle},
-  sheetTitle: {fontSize: 17, lineHeight: 20, fontWeight: "500", color: "#15171C", paddingTop: 4, paddingBottom: 12},
   tabs: {flexDirection: "row", alignItems: "flex-start"},
   tab: {flex: 1, minHeight: 44, gap: 8},
   tabLine: {height: 1, backgroundColor: SHEET_COLORS.divider}, activeTabLine: {height: 2, backgroundColor: "#2761FF"},
   tabLabel: {paddingVertical: 10, textAlign: "center", fontSize: 14, lineHeight: 17, fontWeight: "500", color: "#A6ACB7"},
   activeTabLabel: {fontWeight: "600", color: "#15171C"},
   peopleScroll: {flexGrow: 0, flexShrink: 1},
-  // The design's bottom padding doubles as the home-indicator area, so it is not added twice.
-  peopleContent: {paddingTop: 16, paddingBottom: LIST_BOTTOM_PADDING, gap: 8},
+  peopleContent: {paddingTop: 16, gap: 8},
   loadState: {paddingVertical: 16},
   emptyPeople: {paddingTop: 40, paddingBottom: 48, textAlign: "center", fontSize: 13, lineHeight: 18, color: "#A6ACB7"},
 });

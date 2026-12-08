@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../../components/AppTypography";
 import AppBar from "../../../../components/AppBar";
 import { FIELD_ERROR_COLOR, FIELD_PLACEHOLDER_COLOR, FieldInput } from "../../../../components/FieldBorder";
@@ -20,9 +20,8 @@ import { TOAST_ERROR_MESSAGES, TOAST_SUCCESS_MESSAGES, queueToastForNextScreen }
 import { DefaultAvatarIcon, FieldErrorIcon } from "../../../../components/icons";
 import { backToMyPage } from "../../../../utils/tabNavigation";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
-import { DIM_BACKDROP } from "../../../../utils/dimBackdrop";
-import { SHEET_COLORS } from "../../../../utils/sheetColors";
 import BusyOverlay from "../../../../components/BusyOverlay";
+import SelectionSheet, { type SelectionOption } from "../../../../components/SelectionSheet";
 import { BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF",
@@ -41,6 +40,12 @@ type FieldValues = {
   major: string;
   phone: string;
 };
+
+// 피그마 MyPage/ProfilePhotoSelect.
+const PHOTO_OPTIONS: SelectionOption[] = [
+  { key: "album", label: "앨범에서 사진 선택" },
+  { key: "default", label: "기본 이미지 적용" },
+];
 
 export default function ProfileSettingsScreen() {
   const { toast, showToast, hideToast } = useToast();
@@ -248,57 +253,35 @@ export default function ProfileSettingsScreen() {
         </ScrollView>
       )}
 
-      <Modal animationType="slide" transparent visible={majorModalVisible} onRequestClose={() => setMajorModalVisible(false)}>
-        <Pressable onPress={() => setMajorModalVisible(false)} style={styles.modalBackdrop}>
-          <Pressable onPress={() => undefined} style={styles.modalCard}>
-            <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>전공 선택</Text>
-            {majorOptions.map((option, index) => (
-              <Pressable
-                key={option.id}
-                onPress={() => {
-                  setFields((current) => ({ ...current, major: option.name }));
-                  setFieldError("");
-                  setMajorModalVisible(false);
-                }}
-                style={[styles.modalOption, index === majorOptions.length - 1 ? styles.modalOptionLast : null]}
-              >
-                <Text style={styles.modalOptionText}>{option.name}</Text>
-                {fields.major === option.name ? <Ionicons name="checkmark" size={19} color={COLORS.primary} /> : null}
-              </Pressable>
-            ))}
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <SelectionSheet
+        visible={majorModalVisible}
+        title="전공 선택"
+        options={majorOptions.map((option) => ({ key: option.name, label: option.name }))}
+        loading={registrationOptionsQuery.isLoading}
+        selectedKey={fields.major}
+        onClose={() => setMajorModalVisible(false)}
+        onSelect={(option) => {
+          setFields((current) => ({ ...current, major: option.key }));
+          setFieldError("");
+          setMajorModalVisible(false);
+        }}
+      />
 
-      <Modal animationType="slide" transparent visible={photoSheetVisible} onRequestClose={() => setPhotoSheetVisible(false)}>
-        <Pressable onPress={() => setPhotoSheetVisible(false)} style={styles.modalBackdrop}>
-          <Pressable onPress={() => undefined} style={styles.modalCard}>
-            <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>프로필 사진 변경</Text>
-            <Pressable
-              onPress={() => {
-                setPhotoSheetVisible(false);
-                void selectProfileImage();
-              }}
-              style={styles.modalOption}
-            >
-              <Text style={styles.modalOptionText}>앨범에서 사진 선택</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                setProfileImageUrl(null);
-                setProfileImageMediaId(null);
-                setPhotoSheetVisible(false);
-              }}
-              // Figma MyPage/ProfilePhotoSelect: 마지막 항목 아래에는 구분선을 긋지 않는다.
-              style={[styles.modalOption, styles.modalOptionLast]}
-            >
-              <Text style={styles.modalOptionText}>기본 이미지 적용</Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <SelectionSheet
+        visible={photoSheetVisible}
+        title="프로필 사진 변경"
+        options={PHOTO_OPTIONS}
+        onClose={() => setPhotoSheetVisible(false)}
+        onSelect={(option) => {
+          setPhotoSheetVisible(false);
+          if (option.key === "album") {
+            void selectProfileImage();
+            return;
+          }
+          setProfileImageUrl(null);
+          setProfileImageMediaId(null);
+        }}
+      />
       <BusyOverlay busy={isSubmitting || isUploadingImage} />
       <Toast toast={toast} onHide={hideToast} />
     </View>
@@ -427,58 +410,6 @@ const styles = StyleSheet.create({
   },
   selectPlaceholder: {
     color: COLORS.subtle,
-  },
-  modalBackdrop: {
-    flex: 1,
-    justifyContent: "flex-end",
-    alignItems: "center",
-    backgroundColor: DIM_BACKDROP,
-  },
-  modalCard: {
-    width: "100%",
-    maxWidth: 405,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    backgroundColor: COLORS.bg,
-    paddingHorizontal: 24,
-    paddingTop: 12,
-    paddingBottom: 34,
-  },
-  modalHandle: {
-    width: 36,
-    height: 4,
-    alignSelf: "center",
-    borderRadius: 2,
-    backgroundColor: SHEET_COLORS.handle,
-    // Figma ProfilePhotoSelect: 손잡이 영역 27(막대 4 + 아래 23) → 제목 y39
-    marginBottom: 23,
-  },
-  modalTitle: {
-    color: COLORS.text,
-    fontSize: 17,
-    fontWeight: "500",
-    lineHeight: 20,
-    // Figma ProfilePhotoSelect: 제목 아래 8 → 첫 항목 y67
-    marginBottom: 8,
-  },
-  modalOption: {
-    // Figma: 줄 50 + 구분선 1 → 줄 간격 51. 마지막 줄은 구분선 없이 50.
-    minHeight: 51,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: SHEET_COLORS.divider,
-  },
-  modalOptionLast: {
-    minHeight: 50,
-    borderBottomWidth: 0,
-  },
-  modalOptionText: {
-    color: COLORS.text,
-    fontSize: 15,
-    fontWeight: "400",
   },
   primaryButton: {
     height: BUTTON_HEIGHT,

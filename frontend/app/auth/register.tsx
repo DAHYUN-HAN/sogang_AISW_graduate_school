@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { AppText as Text } from "../../components/AppTypography";
 import AppBar from "../../components/AppBar";
 import { FIELD_ERROR_COLOR, FieldInput, fieldBorder } from "../../components/FieldBorder";
@@ -10,7 +10,8 @@ import SchoolEmailInput from "../../components/SchoolEmailInput";
 import Toast from "../../components/Toast";
 import { useToast } from "../../hooks/useToast";
 import { TOAST_ERROR_MESSAGES } from "../../utils/toast";
-import { CheckboxCheckIcon, ConsentChevronIcon, SheetCheckIcon } from "../../components/icons";
+import { CheckboxCheckIcon, ConsentChevronIcon } from "../../components/icons";
+import SelectionSheet from "../../components/SelectionSheet";
 import { useRegistrationOptionsQuery } from "../../hooks/useApi";
 import { authApi } from "../../services/api";
 import { useUserStore } from "../../stores/userStore";
@@ -43,8 +44,6 @@ import { useLoadErrorOverlay } from "../../components/NetworkErrorState";
 import { BUTTON_TEXT } from "../../utils/buttonText";
 import { STEP_DOT_COLORS } from "../../utils/stepDots";
 import { DISABLED_BUTTON } from "../../utils/disabledButton";
-import { DIM_BACKDROP } from "../../utils/dimBackdrop";
-import { SHEET_COLORS } from "../../utils/sheetColors";
 import BusyOverlay from "../../components/BusyOverlay";
 import { BUTTON_HEIGHT } from "../../utils/buttonHeight";
 const COLORS = {
@@ -543,21 +542,19 @@ export default function RegisterScreen() {
         </ScrollView>
       )}
 
-      <Modal animationType="slide" transparent visible={majorModalVisible} onRequestClose={() => setMajorModalVisible(false)}>
-        <Pressable onPress={() => setMajorModalVisible(false)} style={styles.modalBackdrop}>
-          <Pressable onPress={() => undefined} style={styles.modalCard}>
-            <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>전공 선택</Text>
-            {majorOptions.map((option, index) => (
-              <Pressable key={option.id} onPress={() => { setMajor(option.name); setErrors((current) => ({ ...current, major: undefined })); setMajorModalVisible(false); }} style={[styles.modalOption, index === majorOptions.length - 1 ? styles.modalOptionLast : null]}>
-                <Text style={[styles.modalOptionText, major === option.name ? styles.modalOptionTextSelected : null]}>{option.name}</Text>
-                {major === option.name ? <SheetCheckIcon color={COLORS.primary} /> : null}
-              </Pressable>
-            ))}
-            {registrationOptionsQuery.isLoading ? <Text style={styles.modalStateText}>전공 목록을 불러오는 중이에요.</Text> : null}
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <SelectionSheet
+        visible={majorModalVisible}
+        title="전공 선택"
+        options={majorOptions.map((option) => ({ key: option.name, label: option.name }))}
+        loading={registrationOptionsQuery.isLoading}
+        selectedKey={major}
+        onClose={() => setMajorModalVisible(false)}
+        onSelect={(option) => {
+          setMajor(option.key);
+          setErrors((current) => ({ ...current, major: undefined }));
+          setMajorModalVisible(false);
+        }}
+      />
 
       {/* 계정 설정과 같은 동의 시트(Figma PrivacyConsentSheet)를 쓴다. */}
       <PrivacyConsentSheet
@@ -621,13 +618,4 @@ const styles = StyleSheet.create({
   completeContent: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24, gap: 16 }, // Figma: gap 16
   completeTitle: { color: COLORS.text, fontSize: 24, fontWeight: "500" }, // Figma: Inter Medium 24
   completeButton: { width: 280, alignSelf: "center" }, // Figma: w-280
-  modalBackdrop: { flex: 1, justifyContent: "flex-end", alignItems: "center", backgroundColor: DIM_BACKDROP },
-  modalCard: { width: "100%", maxWidth: 405, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: COLORS.bg, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28 },
-  modalHandle: { width: 36, height: 4, alignSelf: "center", borderRadius: 2, backgroundColor: SHEET_COLORS.handle, marginBottom: 23 }, // Figma 손잡이 영역 27(막대 4 + 아래 23) → 제목 y39
-  modalTitle: { color: COLORS.text, fontSize: 17, fontWeight: "500", lineHeight: 20, marginBottom: 8 }, // Figma: 시트 제목 17 Medium
-  modalOption: { minHeight: 51, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: SHEET_COLORS.divider }, // Figma: 줄 50 + 구분선 1 → 간격 51
-  modalOptionLast: { minHeight: 50, borderBottomWidth: 0 }, // Figma: 마지막 줄 아래에는 구분선 없음
-  modalOptionText: { color: COLORS.text, fontSize: 15, fontWeight: "400" }, // Figma: Regular 15
-  modalOptionTextSelected: { color: COLORS.primary, fontWeight: "500" }, // Figma: selected = primary Medium
-  modalStateText: { color: COLORS.muted, fontSize: 13, fontWeight: "700", paddingVertical: 14 },
 });
