@@ -98,6 +98,7 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontSize: 17,
     fontWeight: "500",
+    lineHeight: 20,
     marginBottom: 8,
   },
   sheetOption: {

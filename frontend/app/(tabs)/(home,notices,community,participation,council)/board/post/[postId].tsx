@@ -1879,11 +1879,13 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 20,
   },
+  // Figma ReasonSheet: 시트 제목 17 Medium, 위에서 39(위 12 + 막대 4 + 16 + 7).
   reportSheetTitle: {
     color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "600",
-    marginTop: 6,
+    fontSize: 17,
+    fontWeight: "500",
+    lineHeight: 20,
+    marginTop: 7,
   },
   reportSheetSubtitle: {
     color: "#6B727D",

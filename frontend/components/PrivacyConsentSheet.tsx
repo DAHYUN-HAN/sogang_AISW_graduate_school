@@ -69,10 +69,10 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: "flex-end", alignItems: "center", backgroundColor: DIM_BACKDROP },
   // Figma: 360x640 시트. 작은 화면에서는 위를 조금 남긴다.
   card: { width: "100%", maxWidth: 405, height: 640, maxHeight: "90%", borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: COLORS.bg },
-  handleWrap: { height: 22, alignItems: "center", paddingTop: 10 }, // Figma 핸들래퍼 22, 막대 y10
+  handleWrap: { height: 35, alignItems: "center", paddingTop: 12 }, // Figma 핸들래퍼 35, 막대 y12
   handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: COLORS.handle },
-  // Figma 헤더 36: 제목 17 SemiBold, 위 4
-  title: { height: 36, paddingTop: 4, paddingHorizontal: 20, color: COLORS.text, fontSize: 17, lineHeight: 20, fontWeight: "600" },
+  // Figma 헤더 36: 제목 17 Medium, 위 4 → 제목 y39
+  title: { height: 36, paddingTop: 4, paddingHorizontal: 20, color: COLORS.text, fontSize: 17, lineHeight: 20, fontWeight: "500" },
   scroll: { flex: 1 },
   // Figma 본문: 위 4, 블록 사이 14, 제목과 본문 사이 4
   content: { paddingTop: 4, paddingHorizontal: 20, paddingBottom: 16, gap: 14 },

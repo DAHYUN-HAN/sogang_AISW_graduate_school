@@ -436,8 +436,8 @@ const styles = StyleSheet.create({
   modalCard: {
     width: "100%",
     maxWidth: 405,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     backgroundColor: COLORS.bg,
     paddingHorizontal: 24,
     paddingTop: 12,
@@ -449,13 +449,16 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     borderRadius: 2,
     backgroundColor: COLORS.border,
-    marginBottom: 18,
+    // Figma ProfilePhotoSelect: 손잡이 영역 27(막대 4 + 아래 23) → 제목 y39
+    marginBottom: 23,
   },
   modalTitle: {
     color: COLORS.text,
     fontSize: 17,
     fontWeight: "500",
-    marginBottom: 10,
+    lineHeight: 20,
+    // Figma ProfilePhotoSelect: 제목 아래 8 → 첫 항목 y67
+    marginBottom: 8,
   },
   modalOption: {
     minHeight: 50,
