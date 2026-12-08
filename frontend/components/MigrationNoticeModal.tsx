@@ -1,6 +1,7 @@
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "./AppTypography";
 import { BUTTON_TEXT } from "../utils/buttonText";
+import { BUTTON_HEIGHT } from "../utils/buttonHeight";
 
 // Figma: Screen/Common/MigrationNoticeModal-TextOnly (1329:45)
 // 카드 300x196, 안쪽 여백 24/20/20, 블록 사이 10. ×는 카드 위 오른쪽,
@@ -100,7 +101,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   primaryButton: {
-    height: 48,
+    height: BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,

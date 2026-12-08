@@ -58,7 +58,7 @@ test("비밀번호 찾기 재전송 상태는 발송 중과 만료·잠금을 �
       isSubmitting: true,
       resendCooldown: 120,
     }),
-    { visible: true, disabled: true, label: "발송 중" }
+    { visible: true, disabled: true, label: "재전송 (02:00)" }
   );
   assert.equal(
     passwordResetUi.passwordResetResendControl({
@@ -86,6 +86,6 @@ test("비밀번호 찾기 화면은 3단계 진행 점을 현재 단계에 맞�
   assert.equal(passwordResetProgressDotIndex("reset"), 2);
   assert.equal(passwordResetProgressDotIndex("complete"), 2);
   assert.match(passwordResetSource, /<StepDots mode=\{mode\} \/>/);
-  assert.match(passwordResetSource, /stepDot: \{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#E0E3E8" \}/);
-  assert.match(passwordResetSource, /stepDotActive: \{ backgroundColor: "#2661FF" \}/);
+  assert.match(passwordResetSource, /stepDot: \{ width: 8, height: 8, borderRadius: 4, backgroundColor: STEP_DOT_COLORS\.off \}/);
+  assert.match(passwordResetSource, /stepDotActive: \{ backgroundColor: STEP_DOT_COLORS\.on \}/);
 });

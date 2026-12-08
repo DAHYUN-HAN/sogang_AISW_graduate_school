@@ -19,9 +19,9 @@ const createSource = readFileSync("app/(tabs)/(home,notices,community,participat
 const toastSource = readFileSync("components/Toast.tsx", "utf8");
 
 test("토스트 문구는 디자인에 적힌 문장을 그대로 쓴다", () => {
-  assert.equal(TOAST_MESSAGES.linkFormatError, "올바른 링크 주소가 아니에요. 다시 확인해주세요");
-  assert.equal(TOAST_MESSAGES.requiredFieldError, "필수 항목을 모두 입력해주세요");
-  assert.equal(TOAST_MESSAGES.error, "오류가 발생했어요. 다시 시도해주세요");
+  assert.equal(TOAST_MESSAGES.linkFormatError, "올바른 링크 주소가 아니에요. 다시 확인해주세요.");
+  assert.equal(TOAST_MESSAGES.requiredFieldError, "필수 항목을 모두 입력해주세요.");
+  assert.equal(TOAST_MESSAGES.error, "오류가 발생했어요. 다시 시도해주세요.");
 });
 
 test("토스트는 바로 떴다가 3초에 걸쳐 서서히 사라진다", () => {

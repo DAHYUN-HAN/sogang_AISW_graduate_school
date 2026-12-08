@@ -118,12 +118,12 @@ test("활동 인증 목록 이미지는 Figma 인증피드카드의 328x219 비�
   assert.match(boardSource, /cardContent:[\s\S]*paddingHorizontal: 16/);
 });
 
-test("활동 인증 상세 이미지는 게시판별 관리자 규칙을 사용하고 사진첩만 240px 프레임을 유지한다", () => {
+test("활동 인증 상세 이미지는 게시판별 관리자 규칙을 사용하고 사진첩만 360:500 비율 칸을 쓴다", () => {
   assert.match(postDetailSource, /activityImageLayoutFromMetadata\(board\?\.metadata\?\.activity_image_layout\)/);
   assert.match(postDetailSource, /<ActivityCertificationMediaImage[\s\S]*?layout=\{activityImageLayout\}/);
-  assert.match(postDetailSource, /isPhotoAlbum \? styles\.visualHeroAlbum : null/);
-  assert.doesNotMatch(postDetailSource, /isPhotoAlbum \|\| isActivityCertification \? styles\.visualHeroAlbum : null/);
-  assert.match(postDetailSource, /visualHeroAlbum:[\s\S]*height: 240/);
+  // Figma PhotoTab/Detail-v2: 사진첩 칸은 고정 240이 아니라 utils/albumPhotoLayout 계산 높이
+  assert.match(postDetailSource, /isPhotoAlbum \? \{ height: albumPhotoHeight \} : null/);
+  assert.doesNotMatch(postDetailSource, /isActivityCertification \? \{ height: albumPhotoHeight \}/);
 });
 
 test("#64·65 상세 더보기와 북마크는 디자인 아이콘과 하단 시트를 사용한다", () => {

@@ -3,7 +3,7 @@ import * as Clipboard from "expo-clipboard";
 import { LinearGradient } from "expo-linear-gradient";
 import { router as expoRouter, usePathname, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert as NativeAlert, BackHandler, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, type TextInputKeyPressEvent, type TextStyle, View } from "react-native";
+import { Alert as NativeAlert, BackHandler, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, type TextInputKeyPressEvent, type TextStyle, useWindowDimensions, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../../../../../components/AppTypography";
 import { FieldInput } from "../../../../../components/FieldBorder";
 import { NetworkErrorFallback } from "../../../../../components/NetworkErrorState";
@@ -19,6 +19,9 @@ import Toast from "../../../../../components/Toast";
 import ImageViewerModal from "../../../../../components/ImageViewerModal";
 import MediaImage, { MediaImageBackground } from "../../../../../components/MediaImage";
 import PhotoPager from "../../../../../components/PhotoPager";
+import AlbumPhotoPage from "../../../../../components/AlbumPhotoPage";
+import { albumPhotoAreaHeight } from "../../../../../utils/albumPhotoLayout";
+import AlbumThumbStrip from "../../../../../components/AlbumThumbStrip";
 import NaturalAspectMediaImage from "../../../../../components/NaturalAspectMediaImage";
 import { AttachDocIcon, AttachLinkIcon, BackIcon, BookmarkIcon, CalendarSmallIcon, DownloadIcon, EmptyCalendarIcon, ExternalLinkIcon, FlagIcon, ImagePlaceholderIcon, MoreIcon, PencilIcon, SendIcon, SliderNextIcon, SliderPrevIcon, TrashIcon } from "../../../../../components/icons";
 import { useBoardsQuery } from "../../../../../hooks/useApi";
@@ -82,6 +85,11 @@ import { RESOURCE_SUBJECT_SEPARATOR, resourceSubjectSegments, type ResourceSubje
 import { adminPostRouter } from "../../../../../utils/adminPostRouter";
 import { useAdminAlert } from "../../../../../utils/adminAlert";
 import { BUTTON_TEXT } from "../../../../../utils/buttonText";
+import { RADIO_BORDER } from "../../../../../utils/radioBorder";
+import { DIM_BACKDROP } from "../../../../../utils/dimBackdrop";
+import { CLOSED_CHIP } from "../../../../../utils/closedChip";
+import BusyOverlay from "../../../../../components/BusyOverlay";
+import { BUTTON_HEIGHT } from "../../../../../utils/buttonHeight";
 
 const COLORS = {
   primary: "#2761FF",
@@ -92,8 +100,6 @@ const COLORS = {
   divider: "#EEF0F3",
   surface: "#FFFFFF",
   page: "#FFFFFF",
-  danger: "#B91C1C",
-  danger50: "#FFF1F2",
   cyan50: "#E6F9FB",
   cyan700: "#14788A",
   green50: "#EAF8EF",
@@ -165,7 +171,7 @@ function categoryTone(label: string) {
   if (label.includes("종합")) return { bg: COLORS.yellow50, fg: COLORS.yellow700 };
   if (label.includes("행사") || label.includes("시험") || label.includes("족보")) return { bg: COLORS.pink50, fg: COLORS.pink700 };
   if (label.includes("진행중")) return { bg: COLORS.lime50, fg: COLORS.lime700 };
-  if (label === "마감") return { bg: COLORS.gray50, fg: COLORS.muted };
+  if (label === "마감") return CLOSED_CHIP;
   if (label.includes("졸업") || label.includes("논문")) return { bg: COLORS.lime50, fg: COLORS.lime700 };
   if (label.includes("인증") || label.includes("완료")) return { bg: COLORS.green50, fg: COLORS.green700 };
   if (label.includes("대기")) return { bg: COLORS.yellow50, fg: COLORS.yellow700 };
@@ -342,6 +348,9 @@ export default function PostDetailScreen() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [pendingDeleteCommentId, setPendingDeleteCommentId] = useState<number | null>(null);
   const [galleryIndex, setGalleryIndex] = useState(0);
+  // 사진첩 사진 칸 높이 계산용: 화면 폭과 상단 바 아래 스크롤 영역 높이
+  const { width: windowWidth } = useWindowDimensions();
+  const [scrollerHeight, setScrollerHeight] = useState(0);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   // 사진을 좌우로 쓸어 넘긴다. 제스처를 '움직였을 때만' 가져오므로 그냥 탭하면
@@ -659,6 +668,7 @@ export default function PostDetailScreen() {
       ? imageAttachments[normalizedGalleryIndex]
       : imageAttachments[0];
   const galleryTotal = Math.max(imageAttachments.length, 1);
+  const albumPhotoHeight = albumPhotoAreaHeight(windowWidth, scrollerHeight, imageAttachments.length > 1);
   const hasVisualHero = board?.board_type === "album" || isActivityCertification || hasCouncilGallery;
   // 사진첩·활동인증은 PhotoPager가 네이티브 스크롤로 처리하므로 여기서는 끈다.
   // 원우회 활동만 사진 원래 비율로 보여 주는 디자인이라 아직 PanResponder를 쓴다.
@@ -900,15 +910,15 @@ export default function PostDetailScreen() {
         {...gallerySwipe.panHandlers}
         style={[
           hasNaturalHero ? styles.visualHeroNatural : styles.visualHero,
-          isPhotoAlbum ? styles.visualHeroAlbum : null,
+          isPhotoAlbum ? { height: albumPhotoHeight } : null,
           isActivityCertification && imageAttachments.length > 0 && activityPagerHeight !== undefined
             ? { height: activityPagerHeight }
             : null,
         ]}
       >
         {isPhotoAlbum && imageAttachments.length > 0 ? (
-          // 사진첩은 높이가 240으로 고정이라 페이지마다 높이가 같다. 그래서 네이티브
-          // 가로 스크롤 페이징을 쓸 수 있고, 손가락을 따라 사진이 밀린다.
+          // 사진첩은 모든 장이 같은 칸 높이를 쓴다. 그래서 네이티브 가로 스크롤
+          // 페이징을 쓸 수 있고, 손가락을 따라 사진이 밀린다. "1 / N"도 장마다 그린다.
           <PhotoPager
             index={normalizedGalleryIndex}
             items={imageAttachments}
@@ -921,7 +931,13 @@ export default function PostDetailScreen() {
                 onPress={() => setViewerIndex(itemIndex)}
                 style={styles.albumPage}
               >
-                <MediaImage media={attachment} resizeMode="contain" style={styles.visualHeroImage} />
+                <AlbumPhotoPage
+                  height={albumPhotoHeight}
+                  media={attachment}
+                  position={itemIndex + 1}
+                  total={imageAttachments.length}
+                  width={windowWidth}
+                />
               </Pressable>
             )}
           />
@@ -998,45 +1014,26 @@ export default function PostDetailScreen() {
           <>
             {imageAttachments.length > 1 ? (
               <>
-                <Pressable accessibilityLabel="이전 사진" onPress={showPreviousImage} style={[styles.galleryArrow, styles.galleryArrowLeft]}>
+                <Pressable accessibilityLabel="이전 사진" onPress={showPreviousImage} style={[styles.galleryArrow, styles.galleryArrowLeft, isPhotoAlbum ? styles.albumArrowLeft : null]}>
                   <SliderPrevIcon size={28} />
                 </Pressable>
-                <Pressable accessibilityLabel="다음 사진" onPress={showNextImage} style={[styles.galleryArrow, styles.galleryArrowRight]}>
+                <Pressable accessibilityLabel="다음 사진" onPress={showNextImage} style={[styles.galleryArrow, styles.galleryArrowRight, isPhotoAlbum ? styles.albumArrowRight : null]}>
                   <SliderNextIcon size={28} />
                 </Pressable>
               </>
             ) : null}
-            {!isPhotoAlbum || imageAttachments.length > 0 ? (
-              <View pointerEvents="none" style={[styles.galleryCount, isPhotoAlbum ? styles.albumGalleryCount : null]}>
-                <Text style={[styles.galleryCountText, isPhotoAlbum ? styles.albumGalleryCountText : null]}>{normalizedGalleryIndex + 1} / {galleryTotal}</Text>
+            {/* 사진첩은 AlbumPhotoPage가 사진 모서리에 직접 그린다. */}
+            {!isPhotoAlbum ? (
+              <View pointerEvents="none" style={styles.galleryCount}>
+                <Text style={styles.galleryCountText}>{normalizedGalleryIndex + 1} / {galleryTotal}</Text>
               </View>
             ) : null}
           </>
         ) : null}
       </View>
       {board?.board_type === "album" && imageAttachments.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.galleryThumbs}>
-          {(imageAttachments.length > 0 ? imageAttachments : [null, null, null, null]).map((attachment, index) => {
-            return (
-              <Pressable
-                key={attachment?.id ?? `fallback-${index}`}
-                accessibilityLabel={`${index + 1}번째 사진`}
-                disabled={!attachment}
-                onPress={() => setGalleryIndex(index)}
-                style={[styles.galleryThumb, index === normalizedGalleryIndex ? styles.galleryThumbActive : null]}
-              >
-                {attachment ? (
-                  <MediaImage media={attachment} style={styles.galleryThumbImage} />
-                ) : (
-                  <LinearGradient
-                    colors={ALBUM_FALLBACK_GRADIENTS[index % ALBUM_FALLBACK_GRADIENTS.length]}
-                    style={styles.galleryThumbFallback}
-                  />
-                )}
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        // 위 사진을 넘기면 썸네일 줄도 따라가 선택된 칸이 가운데에 온다.
+        <AlbumThumbStrip items={imageAttachments} index={normalizedGalleryIndex} onSelect={setGalleryIndex} />
       ) : null}
     </View>
   ) : null;
@@ -1073,7 +1070,10 @@ export default function PostDetailScreen() {
         </View>
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroller} contentContainerStyle={[styles.content, isAdminParticipationGuide || isCouncilActivityEntry || isPhotoAlbum || commentsDisabled ? styles.contentWithoutCommentBar : null]}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        onLayout={(event) => setScrollerHeight(event.nativeEvent.layout.height)}
+        style={styles.scroller} contentContainerStyle={[styles.content, isAdminParticipationGuide || isCouncilActivityEntry || isPhotoAlbum || commentsDisabled ? styles.contentWithoutCommentBar : null]}>
         {!isAdminParticipationGuide ? visualHeroSection : null}
 
         {board?.board_type !== "album" ? (
@@ -1395,7 +1395,7 @@ export default function PostDetailScreen() {
                   }}
                   style={styles.replySaveButton}
                 >
-                  <Text style={styles.replySaveText}>{updateSuggestionMutation.isPending ? "저장 중" : "답변 저장"}</Text>
+                  <Text style={styles.replySaveText}>답변 저장</Text>
                 </Pressable>
             </View>
           </View>
@@ -1467,7 +1467,7 @@ export default function PostDetailScreen() {
                   }}
                   style={styles.replySaveButton}
                 >
-                  <Text style={styles.replySaveText}>{updateMutualAidMutation.isPending ? "저장 중" : "상태 저장"}</Text>
+                  <Text style={styles.replySaveText}>상태 저장</Text>
                 </Pressable>
               </View>
             ) : null}
@@ -1663,9 +1663,7 @@ export default function PostDetailScreen() {
                       onPress={() => setReportReason(reason.value)}
                       style={[styles.reportReasonItem, isLast ? styles.reportReasonItemLast : null, { outlineStyle: "none" } as never]}
                     >
-                      <View style={[styles.radioOuter, selected ? styles.radioOuterSelected : null]}>
-                        {selected ? <View style={styles.radioInner} /> : null}
-                      </View>
+                      <View style={[styles.radioOuter, selected ? styles.radioOuterSelected : null]} />
                       <Text style={[styles.reportReasonText, selected ? styles.reportReasonTextSelected : null]}>{reason.label}</Text>
                     </Pressable>
                   );
@@ -1686,9 +1684,9 @@ export default function PostDetailScreen() {
               <Pressable
                 disabled={isReporting || !canSubmitReport}
                 onPress={submitReport}
-                style={[styles.reportPrimaryButton, isReporting || !canSubmitReport ? styles.buttonDisabled : null]}
+                style={[styles.reportPrimaryButton, !canSubmitReport ? styles.buttonDisabled : null]}
               >
-                <Text style={styles.reportPrimaryButtonText}>{isReporting ? "제출 중" : "제출"}</Text>
+                <Text style={styles.reportPrimaryButtonText}>제출</Text>
               </Pressable>
             </ScrollView>
           </Pressable>
@@ -1716,8 +1714,8 @@ export default function PostDetailScreen() {
               >
                 <Text style={styles.confirmCancelText}>취소</Text>
               </Pressable>
-              <Pressable disabled={deletePostMutation.isPending} onPress={confirmDeletePost} style={[styles.confirmDeleteButton, deletePostMutation.isPending ? styles.buttonDisabled : null]}>
-                <Text style={styles.confirmDeleteText}>{deletePostMutation.isPending ? "삭제 중" : "삭제"}</Text>
+              <Pressable disabled={deletePostMutation.isPending} onPress={confirmDeletePost} style={styles.confirmDeleteButton}>
+                <Text style={styles.confirmDeleteText}>삭제</Text>
               </Pressable>
             </View>
           </Pressable>
@@ -1736,14 +1734,15 @@ export default function PostDetailScreen() {
               <Pressable
                 disabled={deleteCommentMutation.isPending}
                 onPress={confirmDeleteComment}
-                style={[styles.confirmDeleteButton, deleteCommentMutation.isPending ? styles.buttonDisabled : null]}
+                style={styles.confirmDeleteButton}
               >
-                <Text style={styles.confirmDeleteText}>{deleteCommentMutation.isPending ? "삭제 중" : "삭제"}</Text>
+                <Text style={styles.confirmDeleteText}>삭제</Text>
               </Pressable>
             </View>
           </Pressable>
         </Pressable>
       ) : null}
+      <BusyOverlay busy={isReporting || deletePostMutation.isPending || deleteCommentMutation.isPending || updateSuggestionMutation.isPending || updateMutualAidMutation.isPending} />
       <Toast toast={toast} onHide={hideToast} />
     </EdgeSwipeBack>
   );
@@ -1783,11 +1782,13 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: COLORS.primary,
     paddingHorizontal: 18,
-    paddingVertical: 10,
+    height: BUTTON_HEIGHT,
+    alignItems: "center",
+    justifyContent: "center",
   },
   retryButtonText: {
     color: "#FFFFFF",
-    fontSize: 13,
+    ...BUTTON_TEXT,
     fontWeight: "700",
   },
   appBar: {
@@ -1836,7 +1837,7 @@ const styles = StyleSheet.create({
   modalBackdrop: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: "flex-end",
-    backgroundColor: "rgba(17, 24, 39, 0.38)",
+    backgroundColor: DIM_BACKDROP,
     zIndex: 50,
   },
   menuOverlay: {
@@ -1960,20 +1961,13 @@ const styles = StyleSheet.create({
   radioOuter: {
     width: 18,
     height: 18,
-    alignItems: "center",
-    justifyContent: "center",
     borderRadius: 9,
-    borderWidth: 1.5,
-    borderColor: "#CBD1DA",
+    ...RADIO_BORDER,
   },
+  // Figma ReasonSheet: 고른 동그라미는 안쪽 5px 파란 테두리만(가운데는 비어 있음).
   radioOuterSelected: {
+    borderWidth: 5,
     borderColor: COLORS.primary,
-  },
-  radioInner: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    backgroundColor: COLORS.primary,
   },
   reportReasonText: {
     flex: 1,
@@ -1994,12 +1988,11 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   reportPrimaryButton: {
-    minHeight: 48,
+    height: BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: COLORS.primary,
-    paddingVertical: 14,
     marginTop: 16,
   },
   reportPrimaryButtonText: {
@@ -2014,7 +2007,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.4)", // Figma 딤드배경
+    backgroundColor: DIM_BACKDROP,
     paddingHorizontal: 28,
     zIndex: 60,
   },
@@ -2151,9 +2144,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: "#EEF2F7",
   },
-  visualHeroAlbum: {
-    height: 240, // Figma: 사진첩 큰사진 슬라이더 240h
-  },
   visualHeroNatural: {
     position: "relative",
     width: "100%",
@@ -2235,46 +2225,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  albumGalleryCount: {
-    right: 17,
-    bottom: 17,
-    zIndex: 4,
+  // Figma PhotoTab/Detail-v2: 화살표는 좌우 가장자리에서 12
+  albumArrowLeft: {
+    paddingLeft: 12,
   },
-  albumGalleryCountText: {
-    lineHeight: 14,
+  albumArrowRight: {
+    paddingRight: 12,
   },
   galleryCountText: {
     color: "#FFFFFF",
     fontSize: 12,
     fontWeight: "400",
     lineHeight: 15,
-  },
-  galleryThumbs: {
-    // Figma: 썸네일 스트립 52px, gap 8, padding 12/16/16
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 16,
-  },
-  galleryThumb: {
-    width: 52,
-    height: 52,
-    borderRadius: 6,
-    // Keep the width set when deselecting; Android can otherwise clip the image.
-    borderWidth: 2,
-    borderColor: "transparent",
-    overflow: "hidden",
-    backgroundColor: "#E5E7EB",
-  },
-  galleryThumbActive: {
-    borderColor: COLORS.primary,
-  },
-  galleryThumbImage: {
-    width: "100%",
-    height: "100%",
-  },
-  galleryThumbFallback: {
-    flex: 1,
   },
   title: {
     color: COLORS.text,
@@ -2469,7 +2431,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   joinButton: {
-    height: 48,
+    height: BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
@@ -2708,102 +2670,6 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     fontSize: 13,
     fontWeight: "400",
-  },
-  ownerActions: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 14,
-  },
-  ownerButton: {
-    flex: 1,
-    alignItems: "center",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: COLORS.divider,
-    paddingVertical: 11,
-  },
-  ownerButtonText: {
-    color: COLORS.text,
-    fontWeight: "900",
-  },
-  deleteButton: {
-    borderColor: "#FECACA",
-  },
-  deleteButtonText: {
-    color: COLORS.danger,
-    fontWeight: "900",
-  },
-  reportBox: {
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#FECACA",
-    backgroundColor: COLORS.danger50,
-    padding: 14,
-    marginTop: 18,
-  },
-  reportTitle: {
-    color: COLORS.danger,
-    fontSize: 15,
-    fontWeight: "900",
-  },
-  reasonGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginTop: 10,
-  },
-  reasonChip: {
-    borderRadius: 16,
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-  },
-  reasonChipActive: {
-    backgroundColor: COLORS.danger,
-  },
-  reasonText: {
-    color: COLORS.danger,
-    fontSize: 12,
-    fontWeight: "900",
-  },
-  reasonTextActive: {
-    color: "#FFFFFF",
-  },
-  reportInput: {
-    minHeight: 76,
-    borderRadius: 8,
-    backgroundColor: "#FFFFFF",
-    color: COLORS.text,
-    padding: 12,
-    marginTop: 10,
-    textAlignVertical: "top",
-  },
-  reportActions: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 10,
-  },
-  reportSubmit: {
-    flex: 1,
-    alignItems: "center",
-    borderRadius: 8,
-    backgroundColor: COLORS.danger,
-    paddingVertical: 11,
-  },
-  reportSubmitText: {
-    color: "#FFFFFF",
-    fontWeight: "900",
-  },
-  reportCancel: {
-    flex: 1,
-    alignItems: "center",
-    borderRadius: 8,
-    backgroundColor: "#FFFFFF",
-    paddingVertical: 11,
-  },
-  reportCancelText: {
-    color: COLORS.text,
-    fontWeight: "900",
   },
   commentSection: {
     marginTop: 16,

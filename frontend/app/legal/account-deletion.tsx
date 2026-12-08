@@ -28,6 +28,8 @@ import {
 import { clearStoredPushToken } from "../../utils/pushTokenStorage";
 
 import { BackIcon } from "../../components/icons";
+import { BUTTON_TEXT } from "../../utils/buttonText";
+import { BUTTON_HEIGHT } from "../../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF",
   text: "#15171C",
@@ -596,7 +598,7 @@ const styles = StyleSheet.create({
   retryText: { color: COLORS.danger, fontSize: 13, fontWeight: "700" },
   retryDisabled: { color: COLORS.subtle },
   primaryButton: {
-    minHeight: 50,
+    height: BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
@@ -604,7 +606,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   deleteButton: {
-    minHeight: 50,
+    height: BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
@@ -612,7 +614,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   buttonDisabled: { backgroundColor: COLORS.disabled },
-  primaryButtonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
+  primaryButtonText: { color: "#FFFFFF", ...BUTTON_TEXT, fontWeight: "700" },
   securityNote: { color: COLORS.muted, fontSize: 11, lineHeight: 17, textAlign: "center" },
   successContent: {
     flex: 1,

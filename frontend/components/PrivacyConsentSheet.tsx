@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText as Text } from "./AppTypography";
 import { privacyConsentSheetSections } from "../utils/privacyPolicy";
 import { BUTTON_TEXT } from "../utils/buttonText";
+import { DIM_BACKDROP } from "../utils/dimBackdrop";
+import { BUTTON_HEIGHT } from "../utils/buttonHeight";
 
 // 계정 설정의 "개인정보 수집 및 이용 동의"를 누르면 아래에서 올라오는 시트.
 // 피그마 Screen/MyPage/PrivacyConsentSheet.
@@ -64,7 +66,7 @@ export default function PrivacyConsentSheet({ visible, onClose, body, contentSta
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: "flex-end", alignItems: "center", backgroundColor: "rgba(17, 24, 39, 0.42)" },
+  backdrop: { flex: 1, justifyContent: "flex-end", alignItems: "center", backgroundColor: DIM_BACKDROP },
   // Figma: 360x640 시트. 작은 화면에서는 위를 조금 남긴다.
   card: { width: "100%", maxWidth: 405, height: 640, maxHeight: "90%", borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: COLORS.bg },
   handleWrap: { height: 22, alignItems: "center", paddingTop: 10 }, // Figma 핸들래퍼 22, 막대 y10
@@ -80,6 +82,6 @@ const styles = StyleSheet.create({
   body: { color: COLORS.body, fontSize: 13, lineHeight: 20, fontWeight: "400" },
   // Figma 닫기래퍼: 위 12, 버튼 46(r10), 아래 20
   footer: { paddingTop: 12, paddingHorizontal: 20 },
-  closeButton: { height: 46, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.primary },
+  closeButton: { height: BUTTON_HEIGHT, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.primary },
   closeText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "600" },
 });

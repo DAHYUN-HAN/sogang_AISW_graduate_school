@@ -60,6 +60,8 @@ import {
 import type { ResourceFilter } from "../../../../utils/resourceBoards";
 import { formatCohortName } from "../../../../utils/userLabel";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
+import { CLOSED_CHIP } from "../../../../utils/closedChip";
+import { BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
 
 const COLORS = {
   primary: "#2761FF",
@@ -823,7 +825,7 @@ function AlbumTile({ post, index, onPress }: { post: PostListItem; index: number
 
 function guideBadgeTone(label: string) {
   if (label.includes("상시")) return { bg: "#EEEDFE", fg: "#3C3489" };
-  if (label.includes("마감")) return { bg: "#F0F0EE", fg: "#5B5B57" };
+  if (label.includes("마감")) return CLOSED_CHIP;
   return { bg: "#E6F1FB", fg: "#0C447C" };
 }
 
@@ -1757,7 +1759,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: COLORS.primary,
-    paddingVertical: 12,
+    height: BUTTON_HEIGHT,
     paddingHorizontal: 18,
   },
   accountingButtonText: {

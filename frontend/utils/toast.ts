@@ -13,11 +13,11 @@ export function toastHoldMs(durationMs = TOAST_DURATION_MS): number {
 
 export const TOAST_MESSAGES = {
   /** Component/Toast-LinkFormatError */
-  linkFormatError: "올바른 링크 주소가 아니에요. 다시 확인해주세요",
+  linkFormatError: "올바른 링크 주소가 아니에요. 다시 확인해주세요.",
   /** Component/Toast-RequiredFieldError */
-  requiredFieldError: "필수 항목을 모두 입력해주세요",
+  requiredFieldError: "필수 항목을 모두 입력해주세요.",
   /** Component/Toast-Error */
-  error: "오류가 발생했어요. 다시 시도해주세요",
+  error: "오류가 발생했어요. 다시 시도해주세요.",
 } as const;
 
 // 피그마 Spec/앱 알림 → 토스트 전환. 휴대폰 기본 알림창을 쓰던 곳을 토스트로 바꿨다.

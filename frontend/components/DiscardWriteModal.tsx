@@ -1,6 +1,7 @@
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "./AppTypography";
 import { BUTTON_TEXT } from "../utils/buttonText";
+import { DIM_BACKDROP } from "../utils/dimBackdrop";
 
 // Figma: Screen/Common/DiscardWriteModal (node 1344:45)
 //        Screen/Common/BoardChangeConfirmModal (node 1527:54)
@@ -73,7 +74,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.4)", // Figma 딤드배경
+    backgroundColor: DIM_BACKDROP,
     paddingHorizontal: 28,
   },
   card: {

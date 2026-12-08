@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText as Text } from "./AppTypography";
 import { SheetCheckIcon } from "./icons";
 import LoadingState from "./LoadingState";
+import { DIM_BACKDROP } from "../utils/dimBackdrop";
 
 // 아래에서 올라오는 선택 시트. 글쓰기의 게시판·동아리·경조사 선택과 글 수정의
 // 게시판 이동이 같은 모양을 쓰도록 한곳에 둔다.
@@ -72,7 +73,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "flex-end",
     alignItems: "center",
-    backgroundColor: "rgba(17, 24, 39, 0.42)",
+    backgroundColor: DIM_BACKDROP,
   },
   sheetCard: {
     width: "100%",

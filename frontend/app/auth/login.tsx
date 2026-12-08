@@ -14,6 +14,8 @@ import { composeSchoolEmail, emailIdError } from "../../utils/authValidation";
 import { dismissMigrationNoticeForNow, hideMigrationNoticeForever, isMigrationNoticeHidden } from "../../utils/migrationNotice";
 import { BUTTON_TEXT } from "../../utils/buttonText";
 import { PostLinkContinuationContext, readSharedPostId } from "../../utils/postLinkContinuation";
+import BusyOverlay from "../../components/BusyOverlay";
+import { BUTTON_HEIGHT } from "../../utils/buttonHeight";
 
 const COLORS = {
   primary: "#2761FF", // primary/500
@@ -127,8 +129,8 @@ export default function LoginScreen() {
           </View>
         ) : null}
 
-        <Pressable disabled={isSubmitting} onPress={handleLogin} style={[styles.primaryButton, isSubmitting ? styles.disabledButton : null]}>
-          <Text style={styles.primaryButtonText}>{isSubmitting ? "로그인 중" : "로그인"}</Text>
+        <Pressable disabled={isSubmitting} onPress={handleLogin} style={styles.primaryButton}>
+          <Text style={styles.primaryButtonText}>로그인</Text>
         </Pressable>
 
         <View style={styles.links}>
@@ -140,6 +142,8 @@ export default function LoginScreen() {
           </Pressable>
         </View>
       </ScrollView>
+
+      <BusyOverlay busy={isSubmitting} />
 
       <MigrationNoticeModal
         visible={migrationNoticeVisible}
@@ -213,7 +217,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   primaryButton: {
-    height: 48,
+    height: BUTTON_HEIGHT,
     outlineStyle: "none" as never,
     alignItems: "center",
     justifyContent: "center",
@@ -233,9 +237,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 14,
     fontWeight: "400", // Figma 에러행: Regular 12/14
-  },
-  disabledButton: {
-    opacity: 0.55,
   },
   primaryButtonText: {
     ...BUTTON_TEXT,

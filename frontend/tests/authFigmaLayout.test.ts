@@ -42,7 +42,7 @@ test("signup typography, code input, steps, and action match the Figma signup fr
   assert.match(styleBlock(source, "content"), /paddingTop: 24/);
   assert.match(styleBlock(source, "stepDots"), /gap: 6/);
   assert.doesNotMatch(styleBlock(source, "stepDots"), /paddingBottom/);
-  assert.match(styleBlock(source, "stepDot"), /#DDE2EA/);
+  assert.match(styleBlock(source, "stepDot"), /STEP_DOT_COLORS\.off/);
   assert.match(styleBlock(source, "heading"), /fontSize: 20/);
   assert.match(styleBlock(source, "heading"), /lineHeight: 28/);
   assert.match(styleBlock(source, "helper"), /fontSize: 13/);

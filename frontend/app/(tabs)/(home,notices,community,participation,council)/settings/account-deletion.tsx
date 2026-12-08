@@ -14,6 +14,9 @@ import { clearStoredPushToken } from "../../../../utils/pushTokenStorage";
 
 import { AlertCircleIcon, BackIcon, FieldErrorIcon, NoticeAlertIcon } from "../../../../components/icons";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
+import { DISABLED_BUTTON } from "../../../../utils/disabledButton";
+import { DIM_BACKDROP } from "../../../../utils/dimBackdrop";
+import { BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF",
   text: "#15171C",
@@ -305,21 +308,21 @@ const styles = StyleSheet.create({
   },
   confirmText: { flex: 1, color: COLORS.text, fontSize: 13, fontWeight: "400", lineHeight: 16 },
   deleteButton: {
-    height: 48,
+    height: BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: COLORS.danger,
     paddingHorizontal: 16,
   },
-  deleteButtonDisabled: { backgroundColor: COLORS.border }, // Figma: 비활성 #E1E4E9
+  deleteButtonDisabled: { backgroundColor: DISABLED_BUTTON.bg },
   deleteButtonText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "500" },
-  deleteButtonTextDisabled: { color: "#8A919C" },
+  deleteButtonTextDisabled: { color: DISABLED_BUTTON.fg },
   modalBackdrop: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(17, 24, 39, 0.38)",
+    backgroundColor: DIM_BACKDROP,
     paddingHorizontal: 24,
   },
   // Figma PasswordModal: 300 폭, 라운드 16, 위 24 / 좌우·아래 20, 간격 14
@@ -345,7 +348,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: "#F4F5F7",
-    paddingVertical: 13,
+    height: BUTTON_HEIGHT,
   },
   modalCancelText: { ...BUTTON_TEXT, color: COLORS.muted, fontWeight: "500" },
   modalDeleteButton: {
@@ -354,7 +357,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: COLORS.danger,
-    paddingVertical: 13,
+    height: BUTTON_HEIGHT,
   },
   modalDeleteText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "600" },
 });

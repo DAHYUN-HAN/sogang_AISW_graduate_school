@@ -15,6 +15,8 @@ import { TOAST_ERROR_MESSAGES } from "../../../../utils/toast";
 
 import { BackIcon } from "../../../../components/icons";
 import { backToMyPage } from "../../../../utils/tabNavigation";
+import { BUTTON_TEXT } from "../../../../utils/buttonText";
+import { BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
 function Toggle({ value, disabled, onValueChange }: { value: boolean; disabled?: boolean; onValueChange: (next: boolean) => void }) {
   return (
     <Pressable
@@ -189,11 +191,13 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: COLORS.primary,
     paddingHorizontal: 18,
-    paddingVertical: 10,
+    height: BUTTON_HEIGHT,
+    alignItems: "center",
+    justifyContent: "center",
   },
   retryButtonText: {
     color: "#FFFFFF",
-    fontSize: 13,
+    ...BUTTON_TEXT,
     fontWeight: "700",
   },
   list: {
@@ -230,7 +234,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
   loginButton: {
-    height: 48,
+    height: BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
@@ -239,7 +243,7 @@ const styles = StyleSheet.create({
   },
   loginButtonText: {
     color: "#FFFFFF",
-    fontSize: 15,
+    ...BUTTON_TEXT,
     fontWeight: "500",
   },
 });

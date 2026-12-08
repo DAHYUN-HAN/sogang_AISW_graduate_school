@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../../components/AppTypography";
-import { FieldInput } from "../../../../components/FieldBorder";
+import { FIELD_ERROR_COLOR, FIELD_PLACEHOLDER_COLOR, FieldInput } from "../../../../components/FieldBorder";
 import { useLoadErrorOverlay } from "../../../../components/NetworkErrorState";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -17,9 +17,12 @@ import { apiErrorCode, phoneError } from "../../../../utils/authValidation";
 import { buildProfileUpdatePayload } from "../../../../utils/profileUpdate";
 import { TOAST_ERROR_MESSAGES, TOAST_SUCCESS_MESSAGES, queueToastForNextScreen } from "../../../../utils/toast";
 
-import { BackIcon, DefaultAvatarIcon } from "../../../../components/icons";
+import { BackIcon, DefaultAvatarIcon, FieldErrorIcon } from "../../../../components/icons";
 import { backToMyPage } from "../../../../utils/tabNavigation";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
+import { DIM_BACKDROP } from "../../../../utils/dimBackdrop";
+import BusyOverlay from "../../../../components/BusyOverlay";
+import { BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF",
   primary50: "#E6F1FB",
@@ -69,6 +72,8 @@ export default function ProfileSettingsScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [fieldError, setFieldError] = useState("");
+  // 연락처 칸 오류는 칸 바로 아래에 붙인다 (Figma EditProfile-Error-Empty / -InvalidFormat).
+  const [phoneFieldError, setPhoneFieldError] = useState("");
   const [majorModalVisible, setMajorModalVisible] = useState(false);
   const [photoSheetVisible, setPhotoSheetVisible] = useState(false);
 
@@ -119,9 +124,13 @@ export default function ProfileSettingsScreen() {
       return;
     }
     const changedPhone = "phone" in updatePayload ? updatePayload.phone ?? "" : "";
-    const nextPhoneError = changedPhone ? phoneError(changedPhone.replace(/\D/g, "")) : null;
+    const nextPhoneError = !fields.phone.trim()
+      ? "연락처를 입력해주세요."
+      : changedPhone
+        ? phoneError(changedPhone.replace(/\D/g, ""))
+        : null;
     if (nextPhoneError) {
-      setFieldError(nextPhoneError);
+      setPhoneFieldError(nextPhoneError);
       return;
     }
     try {
@@ -219,24 +228,32 @@ export default function ProfileSettingsScreen() {
           <View style={styles.fieldGroup}>
             <Text style={styles.fieldLabel}>연락처</Text>
             <FieldInput
+              hasError={Boolean(phoneFieldError)}
               keyboardType="phone-pad"
               maxLength={11}
               onChangeText={(next) => {
                 setFields((current) => ({ ...current, phone: next.replace(/\D/g, "").slice(0, 11) }));
                 setFieldError("");
+                setPhoneFieldError("");
               }}
-              placeholder="연락처"
-              placeholderTextColor={COLORS.subtle}
+              placeholder="휴대폰 번호를 입력해주세요"
+              placeholderTextColor={FIELD_PLACEHOLDER_COLOR}
               style={styles.input}
               value={fields.phone}
             />
+            {phoneFieldError ? (
+              <View style={styles.fieldErrorRow}>
+                <FieldErrorIcon size={14} color={FIELD_ERROR_COLOR} />
+                <Text style={styles.fieldErrorText}>{phoneFieldError}</Text>
+              </View>
+            ) : null}
           </View>
         </View>
 
         {fieldError ? <Text style={styles.errorText}>{fieldError}</Text> : null}
 
-        <Pressable disabled={saveDisabled} onPress={save} style={[styles.primaryButton, saveDisabled ? styles.disabledButton : null]}>
-          <Text style={styles.primaryButtonText}>{isSubmitting ? "저장 중" : "완료"}</Text>
+        <Pressable disabled={saveDisabled} onPress={save} style={styles.primaryButton}>
+          <Text style={styles.primaryButtonText}>완료</Text>
         </Pressable>
         </ScrollView>
       )}
@@ -292,6 +309,7 @@ export default function ProfileSettingsScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+      <BusyOverlay busy={isSubmitting || isUploadingImage} />
       <Toast toast={toast} onHide={hideToast} />
     </View>
   );
@@ -377,6 +395,19 @@ const styles = StyleSheet.create({
   fieldGroup: {
     gap: 6,
   },
+  // Figma EditProfile-Error: 칸 아래 6(fieldGroup gap)에 아이콘 14 + 간격 4 + 문구 Regular 12/14
+  fieldErrorRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 4,
+  },
+  fieldErrorText: {
+    flexShrink: 1,
+    color: FIELD_ERROR_COLOR,
+    fontSize: 12,
+    fontWeight: "400",
+    lineHeight: 14,
+  },
   fieldLabel: {
     color: COLORS.muted,
     fontSize: 13,
@@ -431,7 +462,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "flex-end",
     alignItems: "center",
-    backgroundColor: "rgba(17,24,39,0.38)",
+    backgroundColor: DIM_BACKDROP,
   },
   modalCard: {
     width: "100%",
@@ -475,15 +506,12 @@ const styles = StyleSheet.create({
     fontWeight: "400",
   },
   primaryButton: {
-    height: 48,
+    height: BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: COLORS.primary,
     marginTop: 12,
-  },
-  disabledButton: {
-    opacity: 0.55,
   },
   primaryButtonText: {
     ...BUTTON_TEXT,

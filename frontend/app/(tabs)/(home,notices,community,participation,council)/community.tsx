@@ -8,6 +8,8 @@ import LoadingState from "../../../components/LoadingState";
 import { useBoardsQuery } from "../../../hooks/useApi";
 import { useIsStackRoot } from "../../../hooks/useIsStackRoot";
 import { useTabRootResetStore } from "../../../stores/tabRootResetStore";
+import { BUTTON_TEXT } from "../../../utils/buttonText";
+import { BUTTON_HEIGHT } from "../../../utils/buttonHeight";
 
 const COLORS = {
   primary: "#2761FF",
@@ -79,11 +81,13 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: COLORS.primary,
     paddingHorizontal: 18,
-    paddingVertical: 10,
+    height: BUTTON_HEIGHT,
+    alignItems: "center",
+    justifyContent: "center",
   },
   retryButtonText: {
     color: "#FFFFFF",
-    fontSize: 13,
+    ...BUTTON_TEXT,
     fontWeight: "700",
   },
 });

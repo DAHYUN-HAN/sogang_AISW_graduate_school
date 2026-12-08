@@ -7,6 +7,7 @@ import type { CommentNode } from "../types";
 import { commentEditSubmissionValue, getCommentActionState } from "../utils/commentPresentation";
 import { formatBoardDate, formatRelativeTime } from "../utils/dateFormat";
 import { formatCohortName } from "../utils/userLabel";
+import BusyOverlay from "./BusyOverlay";
 
 type CommentReportTarget = {
   type: "comment";
@@ -179,10 +180,12 @@ export default function CommentItem({
           {actionState.showSave ? (
             <Pressable disabled={isSaving} onPress={saveEdit}>
               <Text style={{ color: "#2761FF", fontSize: 13, fontWeight: "500", lineHeight: 16 }}>
-                {isSaving ? "저장 중" : "저장"}
+                저장
               </Text>
             </Pressable>
           ) : null}
+
+          <BusyOverlay busy={isSaving} />
 
           {actionState.showCancel ? (
             <Pressable

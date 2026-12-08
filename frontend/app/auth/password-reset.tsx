@@ -28,6 +28,10 @@ import { passwordResetProgressDotIndex, passwordResetResendControl } from "../..
 import { BackIcon } from "../../components/icons";
 import { resendCountdownLabel } from "../../utils/signupVerificationUi";
 import { BUTTON_TEXT } from "../../utils/buttonText";
+import { STEP_DOT_COLORS } from "../../utils/stepDots";
+import { DISABLED_BUTTON } from "../../utils/disabledButton";
+import BusyOverlay from "../../components/BusyOverlay";
+import { BUTTON_HEIGHT } from "../../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF", // primary/500
   text: "#15171C", // gray/900 (Figma)
@@ -39,7 +43,6 @@ const COLORS = {
   successText: "#3B6D11", // Figma 재전송 완료 안내
   success: "#2E9E5B", // success/500 (complete icon)
   bg: "#FFFFFF",
-  disabled: "#D1D5DB",
 };
 
 type Mode = "request" | "code" | "reset" | "complete";
@@ -47,7 +50,7 @@ type Errors = Partial<Record<"email" | "code" | "password" | "passwordConfirm" |
 type VerificationMessage = { type: "success" | "error"; text: string } | null;
 type VerificationFailureState = "expired" | "attempts" | null;
 
-// Figma Body 상단 진행 점: 8px 원 3개, gap 6, 현재 단계만 #2661FF.
+// Figma Body 상단 진행 점: 8px 원 3개, gap 6, 현재 단계만 켜짐 색.
 function StepDots({ mode }: { mode: Mode }) {
   const activeStep = passwordResetProgressDotIndex(mode);
   return (
@@ -321,9 +324,9 @@ export default function PasswordResetScreen() {
               <Pressable
                 disabled={isSubmitting || rateLimited}
                 onPress={() => void requestCode(false)}
-                style={[styles.primaryButton, rateLimited ? styles.disabledButton : isSubmitting ? styles.submittingButton : null]}
+                style={[styles.primaryButton, rateLimited ? styles.disabledButton : null]}
               >
-                <Text style={styles.primaryButtonText}>{rateLimited ? "다음" : isSubmitting ? "발송 중" : "인증코드 받기"}</Text>
+                <Text style={[styles.primaryButtonText, rateLimited ? styles.disabledButtonText : null]}>{rateLimited ? "다음" : "인증코드 받기"}</Text>
               </Pressable>
             </>
           ) : null}
@@ -393,10 +396,10 @@ export default function PasswordResetScreen() {
                 <Pressable
                   disabled={isSubmitting || resendCooldown > 0}
                   onPress={() => void requestCode(true)}
-                  style={[styles.primaryButton, isSubmitting || resendCooldown > 0 ? styles.submittingButton : null]}
+                  style={[styles.primaryButton, resendCooldown > 0 ? styles.validationDisabledButton : null]}
                 >
-                  <Text style={styles.primaryButtonText}>
-                    {isSubmitting ? "발송 중" : resendCooldown > 0 ? resendCountdownLabel(resendCooldown) : "재전송"}
+                  <Text style={[styles.primaryButtonText, resendCooldown > 0 ? styles.disabledButtonText : null]}>
+                    {resendCooldown > 0 ? resendCountdownLabel(resendCooldown) : "재전송"}
                   </Text>
                 </Pressable>
               ) : (
@@ -405,11 +408,10 @@ export default function PasswordResetScreen() {
                   onPress={() => void verifyCode()}
                   style={[
                     styles.primaryButton,
-                    isSubmitting ? styles.submittingButton : null,
                     verificationAttemptsLocked ? styles.validationDisabledButton : null,
                   ]}
                 >
-                  <Text style={styles.primaryButtonText}>{isSubmitting ? "확인 중" : "다음"}</Text>
+                  <Text style={[styles.primaryButtonText, verificationAttemptsLocked ? styles.disabledButtonText : null]}>다음</Text>
                 </Pressable>
               )}
             </>
@@ -460,16 +462,16 @@ export default function PasswordResetScreen() {
                 onPress={() => void confirmReset()}
                 style={[
                   styles.primaryButton,
-                  isSubmitting ? styles.submittingButton : null,
                   resetButtonDisabled && !isSubmitting ? styles.validationDisabledButton : null,
                 ]}
               >
-                <Text style={styles.primaryButtonText}>{isSubmitting ? "변경 중" : "변경 완료"}</Text>
+                <Text style={[styles.primaryButtonText, resetButtonDisabled && !isSubmitting ? styles.disabledButtonText : null]}>변경 완료</Text>
               </Pressable>
             </>
           ) : null}
         </ScrollView>
       )}
+      <BusyOverlay busy={isSubmitting} />
       <Toast toast={toast} onHide={hideToast} />
     </View>
   );
@@ -520,20 +522,20 @@ const styles = StyleSheet.create({
   resendLinkDisabled: { color: "#999EA8" }, // Figma FindPassword-Resent: 재전송 뒤 카운트다운은 회색 (처음 발송은 파랑, FindPassword-Sent)
   passwordHelper: { color: COLORS.subtle, fontSize: 12, fontWeight: "400", lineHeight: 18 }, // Figma: Regular 12
   primaryButton: {
-    height: 48,
+    height: BUTTON_HEIGHT,
     outlineStyle: "none" as never,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: COLORS.primary,
   },
-  submittingButton: { opacity: 0.55 },
-  disabledButton: { backgroundColor: "#D1D5DB" },
-  validationDisabledButton: { backgroundColor: COLORS.disabled },
+  disabledButton: { backgroundColor: DISABLED_BUTTON.bg },
+  validationDisabledButton: { backgroundColor: DISABLED_BUTTON.bg },
+  disabledButtonText: { color: DISABLED_BUTTON.fg },
   primaryButtonText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "500" }, // Figma: Medium 16 (줄 높이는 버튼 공통 19)
   stepDots: { flexDirection: "row", gap: 6 }, // Figma: 36w = 8x3 + 6x2
-  stepDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#E0E3E8" },
-  stepDotActive: { backgroundColor: "#2661FF" },
+  stepDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: STEP_DOT_COLORS.off },
+  stepDotActive: { backgroundColor: STEP_DOT_COLORS.on },
   completeContent: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24, gap: 16 }, // Figma: gap 16
   completeTitle: { color: COLORS.text, fontSize: 24, fontWeight: "500" }, // Figma: Inter Medium 24
   completeButton: { width: 280, alignSelf: "center" }, // Figma: w-280

@@ -20,6 +20,7 @@ import { takeQueuedToast } from "../../../../utils/toast";
 
 import { BackIcon, ChevronRightIcon } from "../../../../components/icons";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
+import { BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF",
   primary50: "#EDF2FE",
@@ -263,7 +264,7 @@ const styles = StyleSheet.create({
     lineHeight: 17, // Figma 14/17
   },
   loginButton: {
-    height: 52,
+    height: BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,

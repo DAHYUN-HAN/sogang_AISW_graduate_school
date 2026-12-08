@@ -111,7 +111,7 @@ export default function PostAttachmentEditor({ attachments, onChange, onUploadin
         <View style={styles.addActions}>
           <Pressable accessibilityRole="button" accessibilityLabel="파일 추가" disabled={unavailable} onPress={() => upload()} style={[styles.privateAdd, unavailable && styles.disabled]}>
             <Ionicons name="attach" size={20} color="#46556C" />
-            <Text style={styles.privateAddText}>{uploading ? "업로드 중" : "파일 추가"}</Text>
+            <Text style={styles.privateAddText}>파일 추가</Text>
           </Pressable>
         </View>
         {preview ? <ImageViewerModal images={[preview]} initialIndex={0} onClose={() => setPreview(null)} /> : null}
@@ -125,7 +125,7 @@ export default function PostAttachmentEditor({ attachments, onChange, onUploadin
         <Pressable accessibilityRole="button" accessibilityLabel="파일 첨부" disabled={unavailable} onPress={() => upload()} style={[styles.add, unavailable && styles.disabled]}>
           <View style={styles.addVisual}>
             <AttachFileIcon size={16} color="#6B7280" />
-            <Text style={styles.addText}>{uploading ? "업로드 중" : "파일 첨부"}</Text>
+            <Text style={styles.addText}>파일 첨부</Text>
           </View>
         </Pressable>
       </View>

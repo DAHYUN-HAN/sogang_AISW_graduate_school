@@ -18,6 +18,8 @@ import {
 import { navigateToTabRoot } from "../../../utils/tabNavigation";
 
 import { BackIcon, EmptyDocumentIcon } from "../../../components/icons";
+import { BUTTON_TEXT } from "../../../utils/buttonText";
+import { BUTTON_HEIGHT } from "../../../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF",
   qBadgeBg: "#E6F1FB", // Figma 62:77 Q badge
@@ -196,11 +198,13 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: COLORS.primary,
     paddingHorizontal: 18,
-    paddingVertical: 10,
+    height: BUTTON_HEIGHT,
+    alignItems: "center",
+    justifyContent: "center",
   },
   retryButtonText: {
     color: "#FFFFFF",
-    fontSize: 13,
+    ...BUTTON_TEXT,
     fontWeight: "700",
   },
   faqItem: {

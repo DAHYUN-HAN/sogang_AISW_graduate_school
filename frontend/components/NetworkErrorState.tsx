@@ -6,6 +6,7 @@ import { AppText as Text } from "./AppTypography";
 import { isLoadFailure, isNetworkError, isServerLoadError } from "../utils/networkError";
 import { registerNetworkRetry, useNetworkStatusStore } from "../stores/networkStatusStore";
 import { BUTTON_TEXT } from "../utils/buttonText";
+import { BUTTON_HEIGHT } from "../utils/buttonHeight";
 
 export function NetworkErrorFallback({ error, onRetry, children }: { error: unknown; onRetry: () => void; children: ReactNode }) {
   const focused = useIsFocused();
@@ -74,6 +75,6 @@ const styles = StyleSheet.create({
   wifi: { marginLeft: 1 },
   title: { marginTop: 16, color: "#15171C", fontWeight: "500", fontSize: 16, lineHeight: 19, textAlign: "center" },
   description: { marginTop: 6, color: "#6B7280", fontWeight: "400", fontSize: 13, lineHeight: 16, textAlign: "center" },
-  retryButton: { marginTop: 24, minWidth: 100, minHeight: 48, paddingHorizontal: 24, paddingVertical: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#2761FF", borderRadius: 8 },
+  retryButton: { marginTop: 24, minWidth: 100, height: BUTTON_HEIGHT, paddingHorizontal: 24, alignItems: "center", justifyContent: "center", backgroundColor: "#2761FF", borderRadius: 8 },
   retryText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "500" },
 });

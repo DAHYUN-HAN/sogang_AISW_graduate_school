@@ -18,6 +18,10 @@ import { formatCohortName } from "../utils/userLabel";
 import { isNetworkError } from "../utils/networkError";
 import { BUTTON_TEXT } from "../utils/buttonText";
 import { isAdminUser } from "../utils/permissions";
+import { DISABLED_BUTTON } from "../utils/disabledButton";
+import { RADIO_BORDER } from "../utils/radioBorder";
+import { DIM_BACKDROP } from "../utils/dimBackdrop";
+import { CLOSED_CHIP } from "../utils/closedChip";
 
 // 투표를 처음 불러오지 못하면 앱 전체 LoadError로 덮고, 투표 저장 실패는 onSaveError로 화면이 토스트를 띄운다.
 export default function NoticePollCard({postId, adminWorkspace = false, onSaveError}: {
@@ -249,8 +253,9 @@ const styles = StyleSheet.create({
   header: {gap: 4},
   titleRow: {flexDirection: "row", alignItems: "center", gap: 6},
   questionTitle: {flexShrink: 1, fontSize: 15, lineHeight: 20, fontWeight: "600", color: "#15171C"},
-  closedBadge: {paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: "#F4F5F7"},
-  closedBadgeText: {fontSize: 11, lineHeight: 14, fontWeight: "500", color: "#6B7280"},
+  // 피그마 Notice/Detail-Vote-Closed 마감뱃지: 36x17, 11 Medium(목록·상세 마감 칩은 Regular).
+  closedBadge: {paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, backgroundColor: CLOSED_CHIP.bg},
+  closedBadgeText: {fontSize: 11, lineHeight: 13, fontWeight: "500", color: CLOSED_CHIP.fg},
   subtitle: {fontSize: 12, lineHeight: 16, color: "#6B7280"},
   muted: {fontSize: 11, color: "#7B8291", lineHeight: 18},
   option: {minHeight: 46, borderRadius: 8, borderWidth: 1.5, borderColor: "transparent", backgroundColor: "#F4F5F7", overflow: "hidden", justifyContent: "center", outlineColor: "#2761FF"},
@@ -258,7 +263,7 @@ const styles = StyleSheet.create({
   bar: {position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: "#D5E0FE", borderRadius: 8},
   optionContent: {flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, paddingLeft: 12, paddingRight: 14, paddingVertical: 10},
   optionLeft: {flex: 1, flexDirection: "row", alignItems: "center", gap: 10},
-  radio: {width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: "#C4C8D0", backgroundColor: "#FFF", alignItems: "center", justifyContent: "center"},
+  radio: {width: 20, height: 20, borderRadius: 10, ...RADIO_BORDER, backgroundColor: "#FFF", alignItems: "center", justifyContent: "center"},
   radioSelected: {borderColor: "#2761FF", backgroundColor: "#2761FF"},
   radioCheck: {fontSize: 11, lineHeight: 13, fontWeight: "700", color: "#FFF"},
   optionLabel: {flexShrink: 1, color: "#15171C", fontSize: 14, lineHeight: 20, fontWeight: "600"},
@@ -266,17 +271,17 @@ const styles = StyleSheet.create({
   count: {fontSize: 13, lineHeight: 18, fontWeight: "500", color: "#6B7280"},
   // Every state keeps the same 1px border so all buttons are 41px and switching never moves the card.
   voteButton: {paddingVertical: 11, borderRadius: 8, borderWidth: 1, borderColor: "transparent", alignItems: "center", justifyContent: "center"},
-  voteButtonDisabled: {backgroundColor: "#F4F5F7"},
+  voteButtonDisabled: {backgroundColor: DISABLED_BUTTON.bg},
   voteButtonActive: {backgroundColor: "#2761FF"},
   revoteButton: {backgroundColor: "#FFF", borderColor: "#E7E9EE"},
-  voteLabel: { ...BUTTON_TEXT, fontWeight: "500", color: "#A6ACB7" },
+  voteLabel: { ...BUTTON_TEXT, fontWeight: "500", color: DISABLED_BUTTON.fg },
   voteLabelActive: {fontWeight: "600", color: "#FFF"},
   revoteLabel: { ...BUTTON_TEXT, fontWeight: "500", color: "#000" },
   footer: {flexDirection: "row", justifyContent: "space-between", alignItems: "center"},
   participants: {fontSize: 13, lineHeight: 18, color: "#6B7280"},
   peopleButton: {minHeight: 32, justifyContent: "center", paddingLeft: 12},
   peopleLabel: {fontSize: 13, lineHeight: 18, fontWeight: "500", color: "#2761FF"},
-  backdrop: {flex: 1, justifyContent: "flex-end", alignItems: "center", backgroundColor: "rgba(0,0,0,.12)"},
+  backdrop: {flex: 1, justifyContent: "flex-end", alignItems: "center", backgroundColor: DIM_BACKDROP},
   sheet: {width: "100%", backgroundColor: "#FFF", borderTopLeftRadius: 16, borderTopRightRadius: 16, overflow: "hidden", paddingHorizontal: 20},
   handleButton: {minHeight: 24, paddingVertical: 10, alignItems: "center", justifyContent: "center"},
   handle: {width: 36, height: 4, borderRadius: 2, backgroundColor: "#D1D6DB"},

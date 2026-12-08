@@ -3,6 +3,7 @@ import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../components/AppTypography";
 
 import LegalDocumentScreen from "../../components/LegalDocumentScreen";
+import { BUTTON_HEIGHT } from "../../utils/buttonHeight";
 
 const OPERATOR_NAME = process.env.EXPO_PUBLIC_OPERATOR_NAME?.trim() || "운영 주체 승인 필요";
 const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim() || "";
@@ -66,7 +67,7 @@ export default function SupportScreen() {
 const styles = StyleSheet.create({
   footer: { gap: 10 },
   primaryButton: {
-    minHeight: 48,
+    height: BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,

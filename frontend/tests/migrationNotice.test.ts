@@ -39,7 +39,7 @@ test("문구와 디자인 값은 Figma 1329:45를 따른다", () => {
   assert.match(modalSource, /paddingTop: 24,\r?\n\s+paddingBottom: 20,\r?\n\s+gap: 10,/);
   // 버튼 48h / r8 / #2761FF
   assert.match(modalSource, /primary: "#2761FF"/);
-  assert.match(modalSource, /height: 48,[\s\S]*?borderRadius: 8,\r?\n\s+backgroundColor: COLORS\.primary,/);
+  assert.match(modalSource, /height: BUTTON_HEIGHT,[\s\S]*?borderRadius: 8,\r?\n\s+backgroundColor: COLORS\.primary,/);
 });
 
 test("로그인 화면이 안내를 띄우고 세 가지 닫기를 구분한다", () => {

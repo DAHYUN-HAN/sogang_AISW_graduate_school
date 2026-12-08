@@ -17,6 +17,9 @@ import { TOAST_ERROR_MESSAGES } from "../../../../utils/toast";
 
 import { BackIcon } from "../../../../components/icons";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
+import { DISABLED_BUTTON } from "../../../../utils/disabledButton";
+import BusyOverlay from "../../../../components/BusyOverlay";
+import { BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF",
   text: "#15171C",
@@ -24,7 +27,6 @@ const COLORS = {
   placeholder: "#A6ACB7",
   bg: "#FFFFFF",
   danger: FIELD_ERROR_COLOR,
-  disabled: "#D1D5DB",
 };
 
 function ErrorRow({ message }: { message: string }) {
@@ -167,10 +169,11 @@ export default function PasswordChangeScreen() {
           {confirmError ? <ErrorRow message={confirmError} /> : null}
         </View>
 
-        <Pressable disabled={!canSubmit} onPress={changePassword} style={[styles.primaryButton, canSubmit ? null : styles.primaryButtonDisabled]}>
-          <Text style={styles.primaryButtonText}>{isSubmitting ? "변경 중" : "변경 완료"}</Text>
+        <Pressable disabled={!canSubmit} onPress={changePassword} style={[styles.primaryButton, canSubmit || isSubmitting ? null : styles.primaryButtonDisabled]}>
+          <Text style={[styles.primaryButtonText, canSubmit || isSubmitting ? null : styles.primaryButtonTextDisabled]}>변경 완료</Text>
         </Pressable>
       </ScrollView>
+      <BusyOverlay busy={isSubmitting} />
       <Toast toast={toast} onHide={hideToast} />
       {/* Figma Screen/MyPage/PasswordChanged-ReloginModal */}
       <NoticeModal
@@ -218,8 +221,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: COLORS.primary,
-    paddingVertical: 14,
+    height: BUTTON_HEIGHT,
   },
-  primaryButtonDisabled: { backgroundColor: COLORS.disabled },
+  primaryButtonDisabled: { backgroundColor: DISABLED_BUTTON.bg },
+  primaryButtonTextDisabled: { color: DISABLED_BUTTON.fg },
   primaryButtonText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "500" },
 });
