@@ -252,7 +252,7 @@ export default function ProfileSettingsScreen() {
           <Pressable onPress={() => undefined} style={styles.modalCard}>
             <View style={styles.modalHandle} />
             <Text style={styles.modalTitle}>전공 선택</Text>
-            {majorOptions.map((option) => (
+            {majorOptions.map((option, index) => (
               <Pressable
                 key={option.id}
                 onPress={() => {
@@ -260,7 +260,7 @@ export default function ProfileSettingsScreen() {
                   setFieldError("");
                   setMajorModalVisible(false);
                 }}
-                style={styles.modalOption}
+                style={[styles.modalOption, index === majorOptions.length - 1 ? styles.modalOptionLast : null]}
               >
                 <Text style={styles.modalOptionText}>{option.name}</Text>
                 {fields.major === option.name ? <Ionicons name="checkmark" size={19} color={COLORS.primary} /> : null}
@@ -461,15 +461,17 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   modalOption: {
-    minHeight: 50,
+    // Figma: 줄 50 + 구분선 1 → 줄 간격 51. 마지막 줄은 구분선 없이 50.
+    minHeight: 51,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 14,
-    borderBottomWidth: 0.5,
+    borderBottomWidth: 1,
     borderBottomColor: "#EAECEF",
   },
   modalOptionLast: {
+    minHeight: 50,
     borderBottomWidth: 0,
   },
   modalOptionText: {

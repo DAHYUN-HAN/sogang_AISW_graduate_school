@@ -547,8 +547,8 @@ export default function RegisterScreen() {
           <Pressable onPress={() => undefined} style={styles.modalCard}>
             <View style={styles.modalHandle} />
             <Text style={styles.modalTitle}>전공 선택</Text>
-            {majorOptions.map((option) => (
-              <Pressable key={option.id} onPress={() => { setMajor(option.name); setErrors((current) => ({ ...current, major: undefined })); setMajorModalVisible(false); }} style={styles.modalOption}>
+            {majorOptions.map((option, index) => (
+              <Pressable key={option.id} onPress={() => { setMajor(option.name); setErrors((current) => ({ ...current, major: undefined })); setMajorModalVisible(false); }} style={[styles.modalOption, index === majorOptions.length - 1 ? styles.modalOptionLast : null]}>
                 <Text style={[styles.modalOptionText, major === option.name ? styles.modalOptionTextSelected : null]}>{option.name}</Text>
                 {major === option.name ? <SheetCheckIcon color={COLORS.primary} /> : null}
               </Pressable>
@@ -624,7 +624,8 @@ const styles = StyleSheet.create({
   modalCard: { width: "100%", maxWidth: 405, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: COLORS.bg, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28 },
   modalHandle: { width: 36, height: 4, alignSelf: "center", borderRadius: 2, backgroundColor: "#C7CCD4", marginBottom: 23 }, // Figma 손잡이 영역 27(막대 4 + 아래 23) → 제목 y39
   modalTitle: { color: COLORS.text, fontSize: 17, fontWeight: "500", lineHeight: 20, marginBottom: 8 }, // Figma: 시트 제목 17 Medium
-  modalOption: { minHeight: 50, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: "#EAECEF" }, // Figma divider
+  modalOption: { minHeight: 51, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: "#EAECEF" }, // Figma: 줄 50 + 구분선 1 → 간격 51
+  modalOptionLast: { minHeight: 50, borderBottomWidth: 0 }, // Figma: 마지막 줄 아래에는 구분선 없음
   modalOptionText: { color: COLORS.text, fontSize: 15, fontWeight: "400" }, // Figma: Regular 15
   modalOptionTextSelected: { color: COLORS.primary, fontWeight: "500" }, // Figma: selected = primary Medium
   modalStateText: { color: COLORS.muted, fontSize: 13, fontWeight: "700", paddingVertical: 14 },

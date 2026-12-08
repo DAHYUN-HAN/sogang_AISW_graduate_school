@@ -48,3 +48,22 @@ test("시트 제목은 17 Medium이고 시트 위에서 39에 놓인다", () => 
   assert.match(poll, /handleButton: \{height: 35, paddingTop: 12, alignItems: "center"\}/);
   assert.match(poll, /sheetTitle: \{fontSize: 17, lineHeight: 20, fontWeight: "500", color: "#15171C", paddingTop: 4, paddingBottom: 12\}/);
 });
+
+// 피그마 수정 요청 4번(2026-12-08 반영): 시트 목록은 줄 50 + 구분선 1 = 간격 51, 마지막 줄은 구분선 없이 50.
+test("시트 목록 줄 간격은 51이고 마지막 줄에는 구분선이 없다", () => {
+  const D = "app/(tabs)/(home,notices,community,participation,council)";
+  const rows: [string, string, string][] = [
+    ["components/SelectionSheet.tsx", "sheetOption", "sheetOptionLast"],
+    ["app/auth/register.tsx", "modalOption", "modalOptionLast"],
+    [`${D}/settings/profile.tsx`, "modalOption", "modalOptionLast"],
+    [`${D}/board/post/[postId].tsx`, "reportReasonItem", "reportReasonItemLast"],
+    [`${D}/board/post/[postId].tsx`, "sheetMenuItem", "sheetMenuItemLast"],
+  ];
+  for (const [path, row, last] of rows) {
+    const source = readFileSync(path, "utf8");
+    assert.match(source, new RegExp(`  ${row}: \\{[^}]*minHeight: 51,[^}]*borderBottomWidth: 1,`), `${path} ${row}`);
+    assert.match(source, new RegExp(`  ${last}: \\{\\s*minHeight: 50,\\s*borderBottomWidth: 0`), `${path} ${last}`);
+  }
+  assert.match(readFileSync("app/auth/register.tsx", "utf8"), /index === majorOptions\.length - 1 \? styles\.modalOptionLast : null/);
+  assert.match(readFileSync(`${D}/settings/profile.tsx`, "utf8"), /index === majorOptions\.length - 1 \? styles\.modalOptionLast : null/);
+});

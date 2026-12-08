@@ -1846,7 +1846,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sheetMenuItem: {
-    minHeight: 50,
+    // Figma Report/MoreMenu: 줄 50 + 구분선 1 → 줄 간격 51. 마지막 줄은 50.
+    minHeight: 51,
     paddingVertical: 14,
     flexDirection: "row",
     alignItems: "center",
@@ -1898,7 +1899,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   reportReasonItem: {
-    minHeight: 50,
+    // Figma: 줄 50 + 구분선 1 → 줄 간격 51. 마지막 줄은 구분선 없이 50.
+    minHeight: 51,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
@@ -1906,6 +1908,7 @@ const styles = StyleSheet.create({
     borderBottomColor: "#EAECEF",
   },
   reportReasonItemLast: {
+    minHeight: 50,
     borderBottomWidth: 0,
   },
   radioOuter: {
@@ -1989,6 +1992,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   sheetMenuItemLast: {
+    minHeight: 50,
     borderBottomWidth: 0,
   },
   confirmActions: {

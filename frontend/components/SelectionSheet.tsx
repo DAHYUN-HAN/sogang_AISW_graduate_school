@@ -102,7 +102,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   sheetOption: {
-    minHeight: 50,
+    // Figma: 줄 50 + 구분선 1 → 줄 간격 51. 마지막 줄은 구분선 없이 50.
+    minHeight: 51,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -112,6 +113,7 @@ const styles = StyleSheet.create({
     borderBottomColor: "#EAECEF",
   },
   sheetOptionLast: {
+    minHeight: 50,
     borderBottomWidth: 0,
   },
   sheetOptionText: {
