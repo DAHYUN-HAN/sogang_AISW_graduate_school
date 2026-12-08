@@ -4,10 +4,10 @@ import { router } from "expo-router";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../components/AppTypography";
 import AppBar from "../../../components/AppBar";
+import EmptyState from "../../../components/EmptyState";
 import { NetworkErrorFallback } from "../../../components/NetworkErrorState";
 
 import {
-  EmptyCalendarIcon,
   NotificationCommentIcon,
   NotificationNoticeIcon,
   NotificationCouncilIcon,
@@ -30,9 +30,6 @@ const COLORS = {
   subtle: "#A6ACB7",
   border: "#E1E4E9",
   bg: "#FFFFFF",
-  emptyIcon: "#A6ACB7",
-  emptyTitle: "#2C3038",
-  emptySub: "#8A919C",
 };
 
 // 디자인 원본 SVG가 있는 타입은 전용 아이콘(배경 원 포함)을 쓴다.
@@ -152,18 +149,14 @@ export default function NotificationsScreen() {
           contentContainerStyle={[styles.listContent, rows.length === 0 ? styles.emptyContent : null]}
           ListEmptyComponent={
             <NetworkErrorFallback error={isError ? error : null} onRetry={() => void refetch()}>
-              <View style={styles.emptyBox}>
-                {isError ? (
+              {isError ? (
+                <View style={styles.emptyBox}>
                   <Text style={styles.emptyText}>알림을 불러오지 못했습니다. 당겨서 다시 시도해주세요.</Text>
-                ) : (
-                  <>
-                    {/* Figma Notification/Center-Empty: 다른 빈 화면과 같은 빈 달력 */}
-                    <EmptyCalendarIcon size={32} color={COLORS.emptyIcon} />
-                    <Text style={styles.emptyTitle}>아직 알림이 없어요</Text>
-                    <Text style={styles.emptySub}>새로운 소식이 있으면 알려드릴게요</Text>
-                  </>
-                )}
-              </View>
+                </View>
+              ) : (
+                // Figma Notification/Center-Empty
+                <EmptyState title="아직 알림이 없어요" description="새로운 소식이 있으면 알려드릴게요" />
+              )}
             </NetworkErrorFallback>
           }
           ListFooterComponent={isFetchingNextPage ? <ActivityIndicator color={COLORS.primary} style={{ marginVertical: 18 }} /> : null}
@@ -217,6 +210,7 @@ const styles = StyleSheet.create({
   },
   emptyContent: {
     flexGrow: 1,
+    paddingBottom: 0,
   },
   emptyBox: {
     flex: 1,
@@ -229,19 +223,6 @@ const styles = StyleSheet.create({
     color: COLORS.subtle,
     fontSize: 14,
     fontWeight: "400",
-  },
-  emptyTitle: {
-    color: COLORS.emptyTitle,
-    fontSize: 18,
-    fontWeight: "500",
-    lineHeight: 26,
-    marginTop: 2,
-  },
-  emptySub: {
-    color: COLORS.emptySub,
-    fontSize: 13,
-    fontWeight: "400",
-    lineHeight: 18,
   },
   sectionLabel: {
     color: COLORS.muted,

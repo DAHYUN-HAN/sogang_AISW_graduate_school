@@ -10,7 +10,8 @@ import { useLoadErrorOverlay } from "../../../../components/NetworkErrorState";
 import EdgeSwipeBack from "../../../../components/EdgeSwipeBack";
 import ImageViewerModal from "../../../../components/ImageViewerModal";
 import MediaImage, { MediaImageBackground } from "../../../../components/MediaImage";
-import { EmptyCalendarIcon, LedgerIcon, SearchIcon } from "../../../../components/icons";
+import EmptyState from "../../../../components/EmptyState";
+import { LedgerIcon, SearchIcon } from "../../../../components/icons";
 import LoadingState from "../../../../components/LoadingState";
 import Toast from "../../../../components/Toast";
 import PostCard from "../../../../components/PostCard";
@@ -387,9 +388,7 @@ function CohortLeaderScreen({
           contentContainerStyle={[styles.executiveContent, leaders.length === 0 ? styles.emptyContent : null]}
           ListEmptyComponent={
             isError ? null : (
-              <View style={styles.emptyBox}>
-                <Text style={styles.emptyText}>기장단 정보가 없습니다.</Text>
-              </View>
+              <EmptyState icon={null} title="기장단 정보가 없습니다." />
             )
           }
           renderItem={({ item }) => (
@@ -518,7 +517,7 @@ function PastCouncilScreen({
         data={councils}
         keyExtractor={(item) => item.id}
         contentContainerStyle={[styles.executiveContent, councils.length === 0 ? styles.emptyContent : null]}
-        ListEmptyComponent={<View style={styles.emptyBox}><Text style={styles.emptyText}>등록된 역대 원우회가 없습니다.</Text></View>}
+        ListEmptyComponent={<EmptyState icon={null} title="등록된 역대 원우회가 없습니다." />}
         renderItem={({ item }) => (
           <PersonListCard onPress={() => openCouncilCard(board, item.id)} badge={item.cohort} captionFirst
             {...councilListSummary(item.listSummary, item.members, "원우회 소개")} />
@@ -572,9 +571,7 @@ export function CouncilCardDetailScreen() {
         <LoadingState />
       ) : (
         <View style={[styles.executiveContent, styles.emptyContent]}>
-          <View style={styles.emptyBox}>
-            <Text style={styles.emptyText}>{isPastCouncil ? "등록된 역대 원우회가 없습니다." : "기장단 정보가 없습니다."}</Text>
-          </View>
+          <EmptyState icon={null} title={isPastCouncil ? "등록된 역대 원우회가 없습니다." : "기장단 정보가 없습니다."} />
         </View>
       )}
     </View>
@@ -606,10 +603,7 @@ function ExecutiveIntroScreen({ board, onBack }: { board?: Board | null; onBack:
           intro={council.intro}
         />
       ) : (
-        <View style={styles.executiveEmptyState}>
-          <Ionicons name="people-outline" size={32} color="#AAB2BF" />
-          <Text style={styles.executiveEmptyTitle}>등록된 원우회 소개가 없어요</Text>
-        </View>
+        <EmptyState icon={<Ionicons name="people-outline" size={32} color="#AAB2BF" />} title="등록된 원우회 소개가 없어요" />
       )}
     </View>
   );
@@ -681,9 +675,7 @@ function CouncilActivityHistoryScreen({
           }
           ListEmptyComponent={
             isError ? null : (
-              <View style={styles.emptyBox}>
-                <Text style={styles.emptyText}>활동내역이 없습니다.</Text>
-              </View>
+              <EmptyState icon={null} title="활동내역이 없습니다." />
             )
           }
           renderItem={({ item }) => (
@@ -1229,20 +1221,15 @@ export default function BoardPostsScreen({ initialBoardId, isTabRoot = initialBo
           onRefresh={() => void feedController.refreshFirstPage()}
           contentContainerStyle={[
             isAlbum ? styles.albumContent : isParticipationGuideCards ? styles.guideContent : isActivityCards ? styles.cardContent : styles.listContent,
-            posts.length === 0 ? styles.emptyContent : null,
+            posts.length === 0 ? styles.feedEmptyContent : null,
           ]}
           columnWrapperStyle={isAlbum ? styles.albumRow : undefined}
           ListEmptyComponent={
             isError ? null : (
-              <View style={styles.emptyBox}>
-                <EmptyCalendarIcon size={32} />
-                <Text style={styles.emptyText}>
-                  {query ? "검색 결과가 없어요" : isMutualAid ? "등록된 상조회 신청이 없어요" : isSuggestion ? "등록된 건의사항이 없어요" : board?.slug === "study-recruit" ? "모집 중인 스터디가 없어요" : isParticipationGuideCards ? (participationGroupKey(board) === "networking" ? "등록된 네트워킹이 없어요" : "등록된 동아리가 없어요") : isAlbum ? "등록된 사진이 없어요" : isActivityCards ? "등록된 활동인증이 없어요" : "아직 게시물이 없어요"}
-                </Text>
-                <Text style={styles.emptySubText}>
-                  {query ? "다른 검색어로 다시 시도해보세요" : isMutualAid ? "경조사 발생 시 신청해보세요" : isSuggestion ? "원우회에 건의하고 싶은 내용을 남겨보세요" : board?.slug === "study-recruit" ? "첫 스터디를 모집해보세요" : isParticipationGuideCards ? (participationGroupKey(board) === "networking" ? "새로운 네트워킹이 등록되면 알려드릴게요" : "새로운 동아리가 등록되면 알려드릴게요") : isAlbum ? "행사 사진이 등록되면 알려드릴게요" : isActivityCards ? "첫 활동을 인증해보세요" : "첫 게시글을 남겨보세요"}
-                </Text>
-              </View>
+              <EmptyState
+                title={query ? "검색 결과가 없어요" : isMutualAid ? "등록된 상조회 신청이 없어요" : isSuggestion ? "등록된 건의사항이 없어요" : board?.slug === "study-recruit" ? "모집 중인 스터디가 없어요" : isParticipationGuideCards ? (participationGroupKey(board) === "networking" ? "등록된 네트워킹이 없어요" : "등록된 동아리가 없어요") : isAlbum ? "등록된 사진이 없어요" : isActivityCards ? "등록된 활동인증이 없어요" : "아직 게시물이 없어요"}
+                description={query ? "다른 검색어로 다시 시도해보세요" : isMutualAid ? "경조사 발생 시 신청해보세요" : isSuggestion ? "원우회에 건의하고 싶은 내용을 남겨보세요" : board?.slug === "study-recruit" ? "첫 스터디를 모집해보세요" : isParticipationGuideCards ? (participationGroupKey(board) === "networking" ? "새로운 네트워킹이 등록되면 알려드릴게요" : "새로운 동아리가 등록되면 알려드릴게요") : isAlbum ? "행사 사진이 등록되면 알려드릴게요" : isActivityCards ? "첫 활동을 인증해보세요" : "첫 게시글을 남겨보세요"}
+              />
             )
           }
           renderItem={({ item, index }) => {
@@ -1666,20 +1653,6 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 28,
   },
-  executiveEmptyState: {
-    flex: 1,
-    minHeight: 320,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 24,
-  },
-  executiveEmptyTitle: {
-    color: "#2C3038",
-    fontSize: 18,
-    fontWeight: "500",
-    lineHeight: 26,
-    marginTop: 8,
-  },
   councilActivityRow: {
     minHeight: 60,
     justifyContent: "center",
@@ -1781,25 +1754,11 @@ const styles = StyleSheet.create({
   emptyContent: {
     flexGrow: 1,
   },
-  emptyBox: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-  },
-  emptyText: {
-    color: "#2C3038",
-    fontSize: 18,
-    fontWeight: "500",
-    lineHeight: 26,
-    marginTop: 8,
-  },
-  emptySubText: {
-    color: "#8A919C",
-    fontSize: 13,
-    fontWeight: "400",
-    lineHeight: 18,
-    marginTop: 8,
+  // 빈 화면은 결과 영역 정가운데에 둔다. 글 목록용 위아래 여백(FAB 자리 92 등)을 빼야 가운데가 맞는다.
+  feedEmptyContent: {
+    flexGrow: 1,
+    paddingTop: 0,
+    paddingBottom: 0,
   },
   fab: {
     // Figma: FAB 52px, + 아이콘 22px

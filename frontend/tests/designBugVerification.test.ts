@@ -106,7 +106,7 @@ test("#62·63 공지 목록은 공통 로딩과 중앙 빈 상태 레이아웃�
   assert.match(noticeListSource, /<LoadingState compact \/>/);
   assert.match(councilSource, /return <LoadingState \/>/);
   assert.match(noticeListSource, /listContentEmpty:[\s\S]*flexGrow: 1/);
-  assert.match(noticeListSource, /emptyState:[\s\S]*justifyContent: "center"/);
+  assert.match(noticeListSource, /<EmptyState title="등록된 공지사항이 없어요"/);
 });
 
 test("활동 인증 목록 이미지는 Figma 인증피드카드의 328x219 비율을 쓴다", () => {

@@ -5,6 +5,7 @@ import { router as expoRouter, usePathname, useFocusEffect, useLocalSearchParams
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert as NativeAlert, BackHandler, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, type TextInputKeyPressEvent, type TextStyle, useWindowDimensions, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../../../../../components/AppTypography";
+import EmptyState from "../../../../../components/EmptyState";
 import { FieldInput } from "../../../../../components/FieldBorder";
 import { NetworkErrorFallback } from "../../../../../components/NetworkErrorState";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,7 +25,7 @@ import { APP_WEB_FRAME_WIDTH } from "../../../../../components/AppWebFrame";
 import { albumPhotoAreaHeight } from "../../../../../utils/albumPhotoLayout";
 import AlbumThumbStrip from "../../../../../components/AlbumThumbStrip";
 import NaturalAspectMediaImage from "../../../../../components/NaturalAspectMediaImage";
-import { AttachDocIcon, AttachLinkIcon, BookmarkIcon, CalendarSmallIcon, DownloadIcon, EmptyCalendarIcon, ExternalLinkIcon, FlagIcon, ImagePlaceholderIcon, MoreIcon, PencilIcon, SendIcon, SliderNextIcon, SliderPrevIcon, TrashIcon } from "../../../../../components/icons";
+import { AttachDocIcon, AttachLinkIcon, BookmarkIcon, CalendarSmallIcon, DownloadIcon, ExternalLinkIcon, FlagIcon, ImagePlaceholderIcon, MoreIcon, PencilIcon, SendIcon, SliderNextIcon, SliderPrevIcon, TrashIcon } from "../../../../../components/icons";
 import { useBoardsQuery } from "../../../../../hooks/useApi";
 import { useBoardTabHighlight } from "../../../../../hooks/useBoardTabHighlight";
 import { useToast } from "../../../../../hooks/useToast";
@@ -508,10 +509,7 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
     return (
       <View style={styles.screen}>
         {navigationHeader}
-        <View style={styles.deletedState}>
-          <EmptyCalendarIcon size={32} />
-          <Text style={styles.deletedTitle}>삭제된 게시물이에요</Text>
-        </View>
+        <EmptyState title="삭제된 게시물이에요" style={styles.deletedState} />
       </View>
     );
   }
@@ -1760,18 +1758,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.page,
   },
   deletedState: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    padding: 24,
     backgroundColor: COLORS.page,
-  },
-  deletedTitle: {
-    color: "#2C3038",
-    fontSize: 18,
-    fontWeight: "500",
-    lineHeight: 26,
   },
   loadErrorText: {
     color: COLORS.muted,

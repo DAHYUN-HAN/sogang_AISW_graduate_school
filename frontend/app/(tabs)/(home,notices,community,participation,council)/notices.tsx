@@ -1,4 +1,5 @@
-import { EmptyCalendarIcon, SearchIcon } from "../../../components/icons";
+import { SearchIcon } from "../../../components/icons";
+import EmptyState from "../../../components/EmptyState";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
@@ -59,16 +60,6 @@ function flattenBoards(groups?: { boards: Board[] }[]) {
 
 function LoadingRows() {
   return <LoadingState compact />;
-}
-
-function EmptyState({ title, description }: { title: string; description?: string }) {
-  return (
-    <View style={styles.emptyState}>
-      <EmptyCalendarIcon size={32} />
-      <Text style={styles.emptyTitle}>{title}</Text>
-      {description ? <Text style={styles.emptyDescription}>{description}</Text> : null}
-    </View>
-  );
 }
 
 export default function NoticesScreen() {
@@ -264,6 +255,7 @@ const styles = StyleSheet.create({
   },
   listContentEmpty: {
     flexGrow: 1,
+    paddingBottom: 0,
   },
   loadingWrap: {
     minHeight: 160,
@@ -275,25 +267,5 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     fontSize: 13,
     fontWeight: "800",
-  },
-  emptyState: {
-    flex: 1,
-    minHeight: 300,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    padding: 24,
-  },
-  emptyTitle: {
-    color: "#2C3038",
-    fontSize: 18,
-    fontWeight: "500",
-    lineHeight: 26,
-  },
-  emptyDescription: {
-    color: "#8A919C",
-    fontSize: 13,
-    fontWeight: "400",
-    lineHeight: 18,
   },
 });

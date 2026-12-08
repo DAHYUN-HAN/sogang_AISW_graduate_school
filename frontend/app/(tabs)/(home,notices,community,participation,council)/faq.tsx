@@ -17,6 +17,7 @@ import {
 } from "../../../utils/faqAccordion";
 import { navigateToTabRoot } from "../../../utils/tabNavigation";
 
+import EmptyState from "../../../components/EmptyState";
 import { EmptyDocumentIcon } from "../../../components/icons";
 import { BUTTON_TEXT } from "../../../utils/buttonText";
 import { BUTTON_HEIGHT } from "../../../utils/buttonHeight";
@@ -91,13 +92,9 @@ export default function FAQScreen() {
           </View>
         </NetworkErrorFallback>
       ) : (
-        <ScrollView style={styles.scroller} contentContainerStyle={styles.content}>
+        <ScrollView style={styles.scroller} contentContainerStyle={[styles.content, visibleFAQs.length === 0 ? styles.contentEmpty : null]}>
           {visibleFAQs.length === 0 ? (
-            <View style={styles.emptyBox}>
-              <EmptyDocumentIcon size={32} />
-              <Text style={styles.emptyTitle}>등록된 자주 묻는 질문이 없어요</Text>
-              <Text style={styles.emptyDescription}>궁금한 점은 건의사항에 남겨주세요</Text>
-            </View>
+            <EmptyState icon={<EmptyDocumentIcon size={32} />} title="등록된 자주 묻는 질문이 없어요" description="궁금한 점은 건의사항에 남겨주세요" />
           ) : null}
 
           {visibleFAQs.map((item, index) => {
@@ -156,6 +153,9 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: 16,
     paddingBottom: 20,
+  },
+  contentEmpty: {
+    paddingBottom: 0,
   },
   center: {
     flex: 1,
@@ -249,25 +249,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "400", // Figma: Regular
     lineHeight: 20,
-  },
-  emptyBox: {
-    flex: 1,
-    minHeight: 300,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    padding: 24,
-  },
-  emptyTitle: {
-    color: "#2C3038",
-    fontSize: 18,
-    fontWeight: "500",
-    lineHeight: 26,
-  },
-  emptyDescription: {
-    color: "#8A919C",
-    fontSize: 13,
-    fontWeight: "400",
-    lineHeight: 18,
   },
 });

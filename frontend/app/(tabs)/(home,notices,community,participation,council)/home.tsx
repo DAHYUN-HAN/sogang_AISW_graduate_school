@@ -7,6 +7,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Linking, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, PanResponder, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { AppText as Text } from "../../../components/AppTypography";
+import EmptyState from "../../../components/EmptyState";
 import MyPageDrawer from "../../../components/MyPageDrawer";
 import NetworkErrorState, { useLoadErrorOverlay } from "../../../components/NetworkErrorState";
 import { isNetworkError } from "../../../utils/networkError";
@@ -274,13 +275,7 @@ function HomeEmptyState({ type }: { type: "notices" | "album" }) {
     },
   }[type];
 
-  return (
-    <View style={styles.emptyState}>
-      {content.icon}
-      <Text style={styles.emptyStateTitle}>{content.title}</Text>
-      <Text style={styles.emptyStateDescription}>{content.description}</Text>
-    </View>
-  );
+  return <EmptyState icon={content.icon} title={content.title} description={content.description} style={styles.emptyState} />;
 }
 
 // 한 칸만 실패해도(4xx 포함) 홈 전체를 앱 전체 LoadError로 덮는다. 칸 자리에는 아무것도 그리지 않는다.
@@ -1099,26 +1094,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
   },
+  // 홈 칸 안의 빈 화면은 결과 영역을 채우지 않고 내용 높이만큼의 회색 상자로 둔다(Home-Empty).
   emptyState: {
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
+    flex: 0,
     borderRadius: 12,
     backgroundColor: COLORS.surface,
-  },
-  emptyStateTitle: {
-    color: "#2C3038",
-    fontSize: 18,
-    fontWeight: "500",
-    lineHeight: 26,
-    marginTop: 8,
-  },
-  emptyStateDescription: {
-    color: "#8A919C",
-    fontSize: 13,
-    fontWeight: "400",
-    lineHeight: 18,
-    marginTop: 8,
   },
   noticeList: {
     borderRadius: 0,

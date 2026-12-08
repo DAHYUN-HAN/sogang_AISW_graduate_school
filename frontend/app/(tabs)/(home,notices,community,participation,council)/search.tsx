@@ -12,7 +12,7 @@ import type { SearchResult } from "../../../types";
 import { formatBoardDate } from "../../../utils/dateFormat";
 import { navigateToTabRoot } from "../../../utils/tabNavigation";
 
-import { EmptyCalendarIcon } from "../../../components/icons";
+import EmptyState from "../../../components/EmptyState";
 const COLORS = {
   primary: "#2761FF",
   text: "#15171C", // Figma Notice/Search 입력 글자
@@ -40,13 +40,7 @@ function noticeCategoryLabel(item: SearchResult) {
 }
 
 function NoticeEmptyState() {
-  return (
-    <View style={styles.noticeEmptyState}>
-      <EmptyCalendarIcon size={32} />
-      <Text style={styles.noticeEmptyTitle}>검색 결과가 없어요</Text>
-      <Text style={styles.noticeEmptyDescription}>다른 검색어로 다시 시도해보세요</Text>
-    </View>
-  );
+  return <EmptyState title="검색 결과가 없어요" description="다른 검색어로 다시 시도해보세요" />;
 }
 
 // 앱에서 들어오는 검색은 공지사항 검색(/search?scope=notices) 하나뿐이다.
@@ -185,9 +179,6 @@ const styles = StyleSheet.create({
   noticeFilterActive: { borderColor: "#15171C", backgroundColor: "#15171C" },
   noticeFilterText: { color: COLORS.muted, fontSize: 13, fontWeight: "400" },
   noticeFilterTextActive: { color: "#FFFFFF" },
-  noticeEmptyState: { flex: 1, minHeight: 300, alignItems: "center", justifyContent: "center", paddingHorizontal: 24, paddingBottom: 70 },
-  noticeEmptyTitle: { color: "#2C3038", fontSize: 18, fontWeight: "500", lineHeight: 26, marginTop: 8 },
-  noticeEmptyDescription: { color: "#8A919C", fontSize: 13, fontWeight: "400", lineHeight: 18, marginTop: 8 },
   listContent: { paddingHorizontal: 16, paddingBottom: 20 },
-  emptyContent: { flexGrow: 1 },
+  emptyContent: { flexGrow: 1, paddingBottom: 0 },
 });
