@@ -11,7 +11,8 @@ function findBack(node: unknown): Element | undefined {
   if (!node || typeof node !== "object") return undefined;
   if (Array.isArray(node)) return node.map(findBack).find(Boolean);
   const element = node as Element;
-  return element.props.accessibilityLabel === "뒤로" ? element : findBack(element.props.children);
+  // 상단 바는 공통 AppBar가 그린다. 뒤로 동작은 onBack으로 넘긴다.
+  return element.type === "AppBar" ? element : findBack(element.props.children);
 }
 function findList(node: unknown): Element | undefined {
   if (!node || typeof node !== "object") return undefined;
@@ -41,7 +42,8 @@ for (const type of ["posts", "bookmarks", "comments"]) {
       "react-native-safe-area-context": { useSafeAreaInsets: () => ({ top: 24 }) },
       "../../../../components/LoadingState": { default: "LoadingState" },
       "../../../../components/NetworkErrorState": { NetworkErrorFallback: "NetworkErrorFallback" },
-      "../../../../components/icons": { BackIcon: "BackIcon" },
+      "../../../../components/AppBar": { default: "AppBar" },
+      "../../../../components/icons": { BookmarkIcon: "BookmarkIcon" },
       "../../../../utils/tabNavigation": { backToMyPage: () => calls.push("back-to-my-page") },
       "../../../../services/api": {}, "../../../../utils/appRoutes": appRoutes,
       "../../../../utils/dateFormat": { formatBoardDate: () => "26.09.10(목)" },
@@ -56,7 +58,7 @@ for (const type of ["posts", "bookmarks", "comments"]) {
       assert.ok(name in modules, name); return modules[name];
     } });
     const tree = exports.default();
-    (findBack(tree)!.props.onPress as () => void)();
+    (findBack(tree)!.props.onBack as () => void)();
     assert.deepEqual(calls, ["back-to-my-page"]);
     calls.length = 0;
     const renderItem = findList(tree)!.props.renderItem as (args: { item: Record<string, unknown> }) => Element;

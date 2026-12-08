@@ -3,8 +3,8 @@ import { router } from "expo-router";
 import { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../components/AppTypography";
+import AppBar from "../../../components/AppBar";
 import { useLoadErrorOverlay } from "../../../components/NetworkErrorState";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import LoadingState from "../../../components/LoadingState";
 import { useBoardsQuery } from "../../../hooks/useApi";
@@ -51,7 +51,6 @@ function MenuRow({ item, board }: { item: MenuItem; board?: Board }) {
 }
 
 export default function CouncilScreen() {
-  const insets = useSafeAreaInsets();
   const { data, isLoading, error, refetch } = useBoardsQuery();
   const boards = useMemo(() => flattenBoards(data?.data), [data?.data]);
   useLoadErrorOverlay(error, () => void refetch());
@@ -62,11 +61,7 @@ export default function CouncilScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        <View style={styles.iconButton} />
-        <Text style={styles.appBarTitle}>원우회</Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar title="원우회" />
 
       <ScrollView style={styles.scroller} contentContainerStyle={styles.content}>
         <View style={styles.menuList}>
@@ -84,24 +79,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.bg,
   },
-  appBar: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: COLORS.bg,
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-  },
-  iconButton: {
-    width: 42,
-    height: 42,
-  },
-  appBarTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "500",
-  },
   scroller: {
     flex: 1,
   },
@@ -115,8 +92,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: COLORS.bg,
   },
+  // 피그마 Council/Hub(2026-12-08): 헤더 끝에서 첫 메뉴 글자까지 16 = 위 여백 3 + 줄 위 여백 13.
   menuList: {
-    paddingTop: 12,
+    paddingTop: 3,
   },
   menuRow: {
     minHeight: 36,

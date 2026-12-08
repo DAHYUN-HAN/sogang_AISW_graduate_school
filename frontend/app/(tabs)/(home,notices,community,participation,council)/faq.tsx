@@ -3,8 +3,8 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../components/AppTypography";
+import AppBar from "../../../components/AppBar";
 import { NetworkErrorFallback } from "../../../components/NetworkErrorState";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import LoadingState from "../../../components/LoadingState";
 import NaturalAspectMediaImage from "../../../components/NaturalAspectMediaImage";
@@ -17,7 +17,7 @@ import {
 } from "../../../utils/faqAccordion";
 import { navigateToTabRoot } from "../../../utils/tabNavigation";
 
-import { BackIcon, EmptyDocumentIcon } from "../../../components/icons";
+import { EmptyDocumentIcon } from "../../../components/icons";
 import { BUTTON_TEXT } from "../../../utils/buttonText";
 import { BUTTON_HEIGHT } from "../../../utils/buttonHeight";
 const COLORS = {
@@ -31,7 +31,6 @@ const COLORS = {
 };
 
 export default function FAQScreen() {
-  const insets = useSafeAreaInsets();
   const [faqs, setFaqs] = useState<FAQItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isError, setIsError] = useState(false);
@@ -78,13 +77,7 @@ export default function FAQScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        <Pressable accessibilityLabel="뒤로" onPress={handleBack} style={styles.iconButton}>
-          <BackIcon size={24} color={COLORS.text} />
-        </Pressable>
-        <Text style={styles.appBarTitle}>자주 묻는 질문</Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar title="자주 묻는 질문" onBack={handleBack} />
 
       {isLoading ? (
         <LoadingState />
@@ -155,26 +148,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.bg,
-  },
-  appBar: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: COLORS.bg,
-    paddingHorizontal: 18,
-    paddingBottom: 10,
-  },
-  iconButton: {
-    width: 42,
-    height: 42,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  appBarTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "500", // Figma: Inter Medium
   },
   scroller: {
     flex: 1,

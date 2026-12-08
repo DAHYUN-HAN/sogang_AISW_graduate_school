@@ -18,21 +18,12 @@ function styleBlock(source: string, styleName: string) {
 test("auth headers retain the Figma 360px geometry", () => {
   for (const screen of ["app/auth/login.tsx", "app/auth/register.tsx", "app/auth/password-reset.tsx"]) {
     const source = readSource(screen);
-    const appBar = styleBlock(source, "appBar");
-    const iconButton = styleBlock(source, "iconButton");
-    const appBarTitle = styleBlock(source, "appBarTitle");
-
-    assert.match(source, /paddingTop: Math\.max\(insets\.top, 18\)/, screen);
+    // 2026-12-08 헤더 통일: 공통 AppBar의 로그인 쪽 모양(상태 표시줄 아래 52, 가운데 30)을 쓴다.
+    assert.match(source, /<AppBar title=[^>]*variant="auth" \/>/, screen);
     // 로그인은 게스트가 처음 닿는 화면이라 돌아갈 곳이 없다. Figma TopBar(194:22)도
-    // 아이콘 없는 22x22 자리다. 나머지 두 화면은 로그인에서 밀려 들어오므로 뒤로가 있다.
-    if (screen === "app/auth/login.tsx") assert.doesNotMatch(source, /<BackIcon/, screen);
-    else assert.match(source, /<BackIcon size=\{22\}/, screen);
-    assert.match(appBar, /minHeight: 56/);
-    assert.match(appBar, /paddingHorizontal: 16/);
-    assert.match(appBar, /paddingBottom: 12/);
-    assert.match(iconButton, /width: 22/);
-    assert.match(iconButton, /height: 22/);
-    assert.match(appBarTitle, /lineHeight: 26/);
+    // 아이콘이 없다. 나머지 두 화면은 로그인에서 밀려 들어오므로 뒤로가 있다.
+    if (screen === "app/auth/login.tsx") assert.doesNotMatch(source, /<AppBar[^>]*onBack=/, screen);
+    else assert.match(source, /<AppBar[^>]*onBack=\{goBack\}/, screen);
   }
 });
 

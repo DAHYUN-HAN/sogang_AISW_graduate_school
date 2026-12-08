@@ -3,9 +3,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../../components/AppTypography";
+import AppBar from "../../../../components/AppBar";
 import { FIELD_ERROR_COLOR, FIELD_PLACEHOLDER_COLOR, FieldInput } from "../../../../components/FieldBorder";
 import { useLoadErrorOverlay } from "../../../../components/NetworkErrorState";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import LoadingState from "../../../../components/LoadingState";
 import MediaImage from "../../../../components/MediaImage";
@@ -17,7 +17,7 @@ import { apiErrorCode, phoneError } from "../../../../utils/authValidation";
 import { buildProfileUpdatePayload } from "../../../../utils/profileUpdate";
 import { TOAST_ERROR_MESSAGES, TOAST_SUCCESS_MESSAGES, queueToastForNextScreen } from "../../../../utils/toast";
 
-import { BackIcon, DefaultAvatarIcon, FieldErrorIcon } from "../../../../components/icons";
+import { DefaultAvatarIcon, FieldErrorIcon } from "../../../../components/icons";
 import { backToMyPage } from "../../../../utils/tabNavigation";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
 import { DIM_BACKDROP } from "../../../../utils/dimBackdrop";
@@ -42,7 +42,6 @@ type FieldValues = {
 };
 
 export default function ProfileSettingsScreen() {
-  const insets = useSafeAreaInsets();
   const { toast, showToast, hideToast } = useToast();
   const queryClient = useQueryClient();
   const registrationOptionsQuery = useQuery({
@@ -164,17 +163,7 @@ export default function ProfileSettingsScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        <Pressable
-          accessibilityLabel="뒤로"
-          onPress={backToMyPage}
-          style={styles.iconButton}
-        >
-          <BackIcon size={24} color={COLORS.text} />
-        </Pressable>
-        <Text style={styles.appBarTitle}>프로필 수정</Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar title="프로필 수정" onBack={backToMyPage} />
 
       {profileQuery.isLoading ? (
         <LoadingState />
@@ -319,26 +308,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.bg,
-  },
-  appBar: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: COLORS.bg,
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-  },
-  iconButton: {
-    width: 42,
-    height: 42,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  appBarTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "500",
   },
   scroller: {
     flex: 1,

@@ -1,11 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
+import AppBar from "./AppBar";
 import { AppText as Text } from "./AppTypography";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BackIcon } from "./icons";
 type LegalSection = { title: string; body: string };
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -33,18 +32,11 @@ export default function LegalDocumentScreen({
   consentDate?: string | null;
   footer?: ReactNode;
 }) {
-  const insets = useSafeAreaInsets();
   const consentLabel = formatConsentDate(consentDate);
   const showConsent = Boolean(consentLabel);
   return (
     <View style={styles.screen}>
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
-        <Pressable accessibilityLabel="뒤로" onPress={() => (router.canGoBack() ? router.back() : router.replace("/auth/login"))} style={styles.iconButton}>
-          <BackIcon size={24} color="#15171C" />
-        </Pressable>
-        <Text style={styles.headerTitle}>{title}</Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar title={title} onBack={() => (router.canGoBack() ? router.back() : router.replace("/auth/login"))} />
       <ScrollView contentContainerStyle={styles.content}>
         {effectiveDate || version ? (
           <View style={styles.policyMeta}>
@@ -72,9 +64,6 @@ export default function LegalDocumentScreen({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#FFFFFF" },
-  header: { minHeight: 62, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingBottom: 14 },
-  iconButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
-  headerTitle: { color: "#15171C", fontSize: 17, fontWeight: "500" },
   content: { paddingTop: 12, paddingHorizontal: 16, paddingBottom: 48, gap: 16 },
   effective: { color: "#6B7280", fontSize: 13, fontWeight: "400" },
   policyMeta: { gap: 4 },

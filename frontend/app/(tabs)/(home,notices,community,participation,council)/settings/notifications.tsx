@@ -2,8 +2,8 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../../components/AppTypography";
+import AppBar from "../../../../components/AppBar";
 import { NetworkErrorFallback } from "../../../../components/NetworkErrorState";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import LoadingState from "../../../../components/LoadingState";
 import Toast from "../../../../components/Toast";
@@ -13,7 +13,6 @@ import { useUserStore } from "../../../../stores/userStore";
 import type { NotificationSettings } from "../../../../types";
 import { TOAST_ERROR_MESSAGES } from "../../../../utils/toast";
 
-import { BackIcon } from "../../../../components/icons";
 import { backToMyPage } from "../../../../utils/tabNavigation";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
 import { BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
@@ -56,7 +55,6 @@ const SETTING_ROWS: { key: keyof NotificationSettings; label: string }[] = [
 ];
 
 export default function NotificationSettingsScreen() {
-  const insets = useSafeAreaInsets();
   const { toast, showToast, hideToast } = useToast();
   const isAuthenticated = useUserStore((state) => state.isAuthenticated);
   const [settings, setSettings] = useState<NotificationSettings>(DEFAULT_SETTINGS);
@@ -105,17 +103,7 @@ export default function NotificationSettingsScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        <Pressable
-          accessibilityLabel="뒤로"
-          onPress={backToMyPage}
-          style={styles.iconButton}
-        >
-          <BackIcon size={24} color={COLORS.text} />
-        </Pressable>
-        <Text style={styles.appBarTitle}>알림 설정</Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar title="알림 설정" onBack={backToMyPage} />
 
       {isLoading ? (
         <LoadingState />
@@ -156,26 +144,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.bg,
-  },
-  appBar: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: COLORS.bg,
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-  },
-  iconButton: {
-    width: 42,
-    height: 42,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  appBarTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "500",
   },
   center: {
     flex: 1,

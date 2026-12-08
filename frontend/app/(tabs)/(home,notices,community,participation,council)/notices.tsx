@@ -1,10 +1,10 @@
-import { BackIcon, EmptyCalendarIcon, SearchIcon } from "../../../components/icons";
+import { EmptyCalendarIcon, SearchIcon } from "../../../components/icons";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../components/AppTypography";
+import AppBar, { AppBarIconButton } from "../../../components/AppBar";
 import { useLoadErrorOverlay } from "../../../components/NetworkErrorState";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBoardsQuery } from "../../../hooks/useApi";
 import { useIsStackRoot } from "../../../hooks/useIsStackRoot";
@@ -78,7 +78,6 @@ export default function NoticesScreen() {
 }
 
 function NoticesContent() {
-  const insets = useSafeAreaInsets();
   const isStackRoot = useIsStackRoot();
   const [selectedFilter, setSelectedFilter] = useState<NoticeFilter>("all");
   // 당겨서 새로고침 표시는 사용자가 실제로 당겼을 때만 켠다.
@@ -133,21 +132,17 @@ function NoticesContent() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        {/* 하단 탭으로 열면 뒤로가기 없이 자리만 맞추고, 홈 "더보기"로 열면 홈으로 돌아간다. */}
-        {isStackRoot ? (
-          <View style={styles.iconButton} />
-        ) : (
-          <Pressable accessibilityLabel="뒤로" onPress={() => router.back()} style={styles.iconButton}>
-            <BackIcon size={24} color={COLORS.text} />
-          </Pressable>
-        )}
-        <Text style={styles.appBarTitle}>공지사항</Text>
-        {/* 돋보기는 다른 게시판과 같은 피그마 아이콘(20px 상자, 모양 15px)을 쓴다. */}
-        <Pressable accessibilityLabel="검색" onPress={() => router.push("/search?scope=notices" as never)} style={styles.iconButton}>
-          <SearchIcon size={20} color={COLORS.text} />
-        </Pressable>
-      </View>
+      {/* 하단 탭으로 열면 뒤로가기 없이, 홈 "더보기"로 열면 홈으로 돌아간다. */}
+      <AppBar
+        title="공지사항"
+        onBack={isStackRoot ? undefined : () => router.back()}
+        backgroundColor={COLORS.surface}
+        right={
+          <AppBarIconButton label="검색" onPress={() => router.push("/search?scope=notices" as never)}>
+            <SearchIcon size={20} color={COLORS.text} />
+          </AppBarIconButton>
+        }
+      />
 
       <View style={styles.filterWrap}>
         {NOTICE_FILTERS.map((item) => {
@@ -223,27 +218,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.page,
-  },
-  appBar: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-  },
-  iconButton: {
-    width: 42,
-    height: 42,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 21,
-  },
-  appBarTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "500",
   },
   filterWrap: {
     flexDirection: "row",

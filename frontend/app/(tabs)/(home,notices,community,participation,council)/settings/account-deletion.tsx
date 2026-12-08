@@ -3,8 +3,8 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../../components/AppTypography";
+import AppBar from "../../../../components/AppBar";
 import { FieldInput } from "../../../../components/FieldBorder";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardViewport from "../../../../components/KeyboardViewport";
 
 import { userApi } from "../../../../services/api";
@@ -12,7 +12,7 @@ import { useUserStore } from "../../../../stores/userStore";
 import { apiErrorCode, apiErrorStatus } from "../../../../utils/authValidation";
 import { clearStoredPushToken } from "../../../../utils/pushTokenStorage";
 
-import { AlertCircleIcon, BackIcon, FieldErrorIcon, NoticeAlertIcon } from "../../../../components/icons";
+import { AlertCircleIcon, FieldErrorIcon, NoticeAlertIcon } from "../../../../components/icons";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
 import { DISABLED_BUTTON } from "../../../../utils/disabledButton";
 import { DIM_BACKDROP } from "../../../../utils/dimBackdrop";
@@ -32,7 +32,6 @@ const COLORS = {
 const ACCOUNT_DELETION_SUBMIT_ERROR = "계정을 삭제하지 못했어요. 잠시 후 다시 시도해주세요.";
 
 export default function AccountDeletionScreen() {
-  const insets = useSafeAreaInsets();
   const clearSession = useUserStore((state) => state.clearSession);
   const [currentPassword, setCurrentPassword] = useState("");
   const [acknowledged, setAcknowledged] = useState(false);
@@ -86,23 +85,13 @@ export default function AccountDeletionScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        <Pressable
-          accessibilityLabel="뒤로"
-          accessibilityRole="button"
-          onPress={() => {
-            if (router.canGoBack()) router.back();
-            else router.replace("/settings/account");
-          }}
-          style={styles.iconButton}
-        >
-          <BackIcon size={24} color={COLORS.text} />
-        </Pressable>
-        <Text accessibilityRole="header" style={styles.appBarTitle}>
-          회원 탈퇴
-        </Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar
+        title="회원 탈퇴"
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.replace("/settings/account");
+        }}
+      />
 
       <ScrollView
         contentContainerStyle={styles.content}
@@ -237,17 +226,6 @@ export default function AccountDeletionScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.bg },
-  appBar: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: COLORS.bg,
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-  },
-  iconButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
-  appBarTitle: { color: COLORS.text, fontSize: 18, fontWeight: "500", lineHeight: 22 }, // Figma: 18/22 Medium
   scroller: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 40, paddingBottom: 24, gap: 20 }, // Figma: 본문 40/20/24, gap 20
   header: {

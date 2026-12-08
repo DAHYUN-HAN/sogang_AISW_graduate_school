@@ -3,8 +3,8 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../../components/AppTypography";
+import AppBar from "../../../../components/AppBar";
 import { FIELD_ERROR_COLOR, FieldInput } from "../../../../components/FieldBorder";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import NoticeModal from "../../../../components/NoticeModal";
 import Toast from "../../../../components/Toast";
@@ -15,7 +15,6 @@ import { apiErrorCode, apiErrorStatus, passwordError } from "../../../../utils/a
 import { clearStoredPushToken } from "../../../../utils/pushTokenStorage";
 import { TOAST_ERROR_MESSAGES } from "../../../../utils/toast";
 
-import { BackIcon } from "../../../../components/icons";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
 import { DISABLED_BUTTON } from "../../../../utils/disabledButton";
 import BusyOverlay from "../../../../components/BusyOverlay";
@@ -39,7 +38,6 @@ function ErrorRow({ message }: { message: string }) {
 }
 
 export default function PasswordChangeScreen() {
-  const insets = useSafeAreaInsets();
   const { toast, showToast, hideToast } = useToast();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -104,20 +102,13 @@ export default function PasswordChangeScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        <Pressable
-          accessibilityLabel="뒤로"
-          onPress={() => {
-            if (router.canGoBack()) router.back();
-            else router.replace("/settings/account");
-          }}
-          style={styles.iconButton}
-        >
-          <BackIcon size={24} color={COLORS.text} />
-        </Pressable>
-        <Text style={styles.appBarTitle}>비밀번호 변경</Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar
+        title="비밀번호 변경"
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.replace("/settings/account");
+        }}
+      />
 
       <ScrollView style={styles.scroller} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.fieldGroup}>
@@ -187,17 +178,6 @@ export default function PasswordChangeScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.bg },
-  appBar: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: COLORS.bg,
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-  },
-  iconButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
-  appBarTitle: { color: COLORS.text, fontSize: 17, fontWeight: "500" },
   scroller: { flex: 1 },
   content: { paddingTop: 12, paddingHorizontal: 16, paddingBottom: 24, gap: 20 },
   fieldGroup: { gap: 8 },

@@ -3,9 +3,8 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../../components/AppTypography";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import AppBar from "../../../../components/AppBar";
 
-import { BackIcon } from "../../../../components/icons";
 import { LoadErrorState } from "../../../../components/NetworkErrorState";
 import PrivacyConsentSheet from "../../../../components/PrivacyConsentSheet";
 import { useConsentedPrivacyPolicyQuery } from "../../../../hooks/useApi";
@@ -19,7 +18,6 @@ const COLORS = {
 };
 
 export default function AccountSettingsScreen() {
-  const insets = useSafeAreaInsets();
   const [privacySheetVisible, setPrivacySheetVisible] = useState(false);
   const policy = useConsentedPrivacyPolicyQuery(privacySheetVisible);
   const acceptedPolicy = policy.data?.data;
@@ -37,20 +35,7 @@ export default function AccountSettingsScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        <Pressable
-          accessibilityLabel="뒤로"
-          accessibilityRole="button"
-          onPress={backToMyPage}
-          style={styles.iconButton}
-        >
-          <BackIcon size={24} color={COLORS.text} />
-        </Pressable>
-        <Text accessibilityRole="header" style={styles.appBarTitle}>
-          계정 설정
-        </Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar title="계정 설정" onBack={backToMyPage} />
 
       <ScrollView style={styles.scroller} contentContainerStyle={styles.content}>
         <View style={styles.menuList}>
@@ -91,17 +76,6 @@ export default function AccountSettingsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.bg },
-  appBar: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: COLORS.bg,
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-  },
-  iconButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
-  appBarTitle: { color: COLORS.text, fontSize: 18, fontWeight: "500" },
   scroller: { flex: 1 },
   content: { paddingBottom: 36 },
   menuList: { paddingTop: 4, paddingHorizontal: 16 },

@@ -50,7 +50,7 @@ test("마이페이지만 왼쪽에서 들어오고 iOS 기본 스와이프를 �
 test("마이페이지 경로 화면의 헤더 뒤로가기와 가장자리 스와이프는 같은 뒤로가기를 쓴다", () => {
   const myPage = read(`${GROUP}/settings/index.tsx`);
   assert.match(myPage, /<EdgeSwipeBack onBack=\{goBack\}>\s+<MyPageContent onBack=\{goBack\} \/>/);
-  assert.match(myPage, /accessibilityLabel="뒤로"\s+onPress=\{onBack\}/);
+  assert.match(myPage, /<AppBar title="마이페이지" onBack=\{onBack\} \/>/);
 });
 
 test("가장자리 스와이프는 iOS에서만, 왼쪽 가장자리에서 오른쪽으로 쓸었을 때만 실행한다", () => {
@@ -64,7 +64,7 @@ test("가장자리 스와이프는 iOS에서만, 왼쪽 가장자리에서 오�
 test("마이페이지 하위 화면은 일반 pop으로 마이페이지에 돌아간다", () => {
   for (const name of ["profile", "activity", "notifications", "account"]) {
     const source = read(`${GROUP}/settings/${name}.tsx`);
-    assert.match(source, /onPress=\{backToMyPage\}/, `${name}의 헤더 뒤로가기`);
+    assert.match(source, /<AppBar title=[^>]*onBack=\{backToMyPage\}/, `${name}의 헤더 뒤로가기`);
     assert.doesNotMatch(source, /usePreventRemove|onLayout=\{onLayout\}/, `${name}에 서랍 복귀 장치가 남았다`);
   }
   assert.match(read(`${GROUP}/settings/profile.tsx`), /queueToastForNextScreen\(TOAST_SUCCESS_MESSAGES\.profileSaved, "success"\);\s+backToMyPage\(\);/);

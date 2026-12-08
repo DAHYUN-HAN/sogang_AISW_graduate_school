@@ -35,7 +35,8 @@ test("활동 인증 폼은 PR 원본 문구를 표시한다", () => {
   assert.match(create, /variant=\{isMutualAid \? "mutualAid" : isActivity \? "activity" : "default"\}/);
   // 2026-10-15 피그마: 글쓰기·글 수정 상단 바는 모양과 관계없이 제목 아래 구분선이 없다.
   assert.doesNotMatch(appBar, /borderBottomWidth/);
-  assert.match(appBar, /appBarTitle:[\s\S]*fontSize: 18,[\s\S]*fontWeight: "500",[\s\S]*lineHeight: 22/);
+  // 2026-12-08 헤더 통일: 제목 글자·닫기 위치는 공통 AppBar가 정한다.
+  assert.match(appBar, /<AppBar title=\{title\} onBack=\{onClose\}/);
   assert.match(create, /placeholder="이름으로 검색"/);
   assert.doesNotMatch(create, /이름 또는 학번으로 검색/);
   assert.match(create, /attachExtensionHint:[\s\S]*fontSize: 12[\s\S]*lineHeight: 15/);

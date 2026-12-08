@@ -3,11 +3,10 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../components/AppTypography";
+import AppBar from "../../../components/AppBar";
 import { NetworkErrorFallback } from "../../../components/NetworkErrorState";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
-  BackIcon,
   EmptyCalendarIcon,
   NotificationCommentIcon,
   NotificationNoticeIcon,
@@ -92,7 +91,6 @@ function decorateItems(items: NotificationItem[]) {
 }
 
 export default function NotificationsScreen() {
-  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, error, isRefetching, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: ["notifications"],
@@ -133,20 +131,13 @@ export default function NotificationsScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        <Pressable
-          accessibilityLabel="뒤로"
-          onPress={() => {
-            if (router.canGoBack()) router.back();
-            else navigateToTabRoot("home");
-          }}
-          style={styles.iconButton}
-        >
-          <BackIcon size={24} color={COLORS.text} />
-        </Pressable>
-        <Text style={styles.appBarTitle}>알림</Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar
+        title="알림"
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else navigateToTabRoot("home");
+        }}
+      />
 
       {isLoading ? (
         <LoadingState />
@@ -215,26 +206,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.bg,
-  },
-  appBar: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: COLORS.bg,
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-  },
-  iconButton: {
-    width: 42,
-    height: 42,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  appBarTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "500",
   },
   center: {
     flex: 1,

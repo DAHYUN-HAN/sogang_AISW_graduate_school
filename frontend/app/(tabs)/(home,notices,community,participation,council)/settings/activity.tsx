@@ -3,11 +3,11 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../../components/AppTypography";
+import AppBar from "../../../../components/AppBar";
 import { NetworkErrorFallback } from "../../../../components/NetworkErrorState";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import LoadingState from "../../../../components/LoadingState";
-import { BackIcon, BookmarkIcon } from "../../../../components/icons";
+import { BookmarkIcon } from "../../../../components/icons";
 import { userApi } from "../../../../services/api";
 import { postDetailRoute } from "../../../../utils/appRoutes";
 import { formatBoardDate } from "../../../../utils/dateFormat";
@@ -50,7 +50,6 @@ function normalizeType(value?: string | string[]): FilterValue {
 }
 
 export default function ActivityScreen() {
-  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ type?: string }>();
   const [type, setType] = useState<FilterValue>(() => normalizeType(params.type));
   const { data, isLoading, isError, error, isRefetching, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
@@ -72,17 +71,7 @@ export default function ActivityScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        <Pressable
-          accessibilityLabel="뒤로"
-          onPress={backToMyPage}
-          style={styles.iconButton}
-        >
-          <BackIcon size={24} color={COLORS.text} />
-        </Pressable>
-        <Text style={styles.appBarTitle}>{title}</Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar title={title} onBack={backToMyPage} />
 
       {isLoading ? (
         <LoadingState />
@@ -135,26 +124,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.bg,
-  },
-  appBar: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: COLORS.bg,
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-  },
-  iconButton: {
-    width: 42,
-    height: 42,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  appBarTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "500",
   },
   filterRow: {
     flexDirection: "row",

@@ -3,7 +3,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/AppTypography";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import CompletionState from "../../components/CompletionState";
 import SchoolEmailInput from "../../components/SchoolEmailInput";
@@ -27,9 +26,9 @@ import {
 } from "../../utils/authValidation";
 import { clearStoredPushToken } from "../../utils/pushTokenStorage";
 
-import { BackIcon } from "../../components/icons";
 import { BUTTON_TEXT } from "../../utils/buttonText";
 import { BUTTON_HEIGHT } from "../../utils/buttonHeight";
+import AppBar from "../../components/AppBar";
 const COLORS = {
   primary: "#2761FF",
   text: "#15171C",
@@ -56,7 +55,6 @@ type FieldErrors = {
 };
 
 export default function PublicAccountDeletionScreen() {
-  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ completed?: string }>();
   const clearSession = useUserStore((state) => state.clearSession);
   const currentUserEmail = useUserStore((state) => state.user?.email);
@@ -186,13 +184,7 @@ export default function PublicAccountDeletionScreen() {
   if (step === "success") {
     return (
       <View style={styles.screen}>
-        <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-          <View style={styles.iconButton} />
-          <Text accessibilityRole="header" style={styles.appBarTitle}>
-            계정 삭제 확인
-          </Text>
-          <View style={styles.iconButton} />
-        </View>
+        <AppBar title="계정 삭제 확인" />
         <View accessibilityLiveRegion="polite" style={styles.successContent}>
           <View style={styles.successIcon}>
             <Ionicons name="checkmark" size={34} color={COLORS.success} />
@@ -225,24 +217,15 @@ export default function PublicAccountDeletionScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        <Pressable
-          accessibilityLabel={step === "verify" ? "이메일 입력으로 돌아가기" : "뒤로"}
-          accessibilityRole="button"
-          onPress={() => {
-            if (step === "verify") resetRequest();
-            else if (router.canGoBack()) router.back();
-            else router.replace("/legal/privacy");
-          }}
-          style={styles.iconButton}
-        >
-          <BackIcon size={24} color={COLORS.text} />
-        </Pressable>
-        <Text accessibilityRole="header" style={styles.appBarTitle}>
-          계정 삭제 요청
-        </Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar
+        title="계정 삭제 요청"
+        backLabel={step === "verify" ? "이메일 입력으로 돌아가기" : "뒤로"}
+        onBack={() => {
+          if (step === "verify") resetRequest();
+          else if (router.canGoBack()) router.back();
+          else router.replace("/legal/privacy");
+        }}
+      />
 
       <ScrollView
         contentContainerStyle={styles.content}
@@ -504,16 +487,6 @@ function ErrorBox({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.bg },
-  appBar: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-  },
-  iconButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
-  appBarTitle: { color: COLORS.text, fontSize: 17, fontWeight: "600" },
   scroller: { flex: 1 },
   content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 44, gap: 20 },
   intro: { gap: 7 },

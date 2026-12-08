@@ -24,7 +24,7 @@ import { APP_WEB_FRAME_WIDTH } from "../../../../../components/AppWebFrame";
 import { albumPhotoAreaHeight } from "../../../../../utils/albumPhotoLayout";
 import AlbumThumbStrip from "../../../../../components/AlbumThumbStrip";
 import NaturalAspectMediaImage from "../../../../../components/NaturalAspectMediaImage";
-import { AttachDocIcon, AttachLinkIcon, BackIcon, BookmarkIcon, CalendarSmallIcon, DownloadIcon, EmptyCalendarIcon, ExternalLinkIcon, FlagIcon, ImagePlaceholderIcon, MoreIcon, PencilIcon, SendIcon, SliderNextIcon, SliderPrevIcon, TrashIcon } from "../../../../../components/icons";
+import { AttachDocIcon, AttachLinkIcon, BookmarkIcon, CalendarSmallIcon, DownloadIcon, EmptyCalendarIcon, ExternalLinkIcon, FlagIcon, ImagePlaceholderIcon, MoreIcon, PencilIcon, SendIcon, SliderNextIcon, SliderPrevIcon, TrashIcon } from "../../../../../components/icons";
 import { useBoardsQuery } from "../../../../../hooks/useApi";
 import { useBoardTabHighlight } from "../../../../../hooks/useBoardTabHighlight";
 import { useToast } from "../../../../../hooks/useToast";
@@ -92,6 +92,7 @@ import { DIM_BACKDROP } from "../../../../../utils/dimBackdrop";
 import { CLOSED_CHIP } from "../../../../../utils/closedChip";
 import BusyOverlay from "../../../../../components/BusyOverlay";
 import { BUTTON_HEIGHT } from "../../../../../utils/buttonHeight";
+import AppBar, { AppBarIconButton } from "../../../../../components/AppBar";
 
 const COLORS = {
   primary: "#2761FF",
@@ -213,16 +214,6 @@ function postDetailTitle(
 
 function firstUrlFromText(value: string) {
   return value.match(/https?:\/\/[^\s)]+/)?.[0];
-}
-
-// 뒤로가기는 Figma TopBar의 22x22 벡터를 그대로 옮긴 BackIcon을 쓴다. Ionicons의
-// chevron-back은 획 두께와 꺾임 위치가 달라 일정 화면과 다르게 보였다.
-function BackButton({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable accessibilityLabel="뒤로" onPress={onPress} style={styles.iconButton}>
-      <BackIcon size={24} color={COLORS.text} />
-    </Pressable>
-  );
 }
 
 // Figma Detail-Image(Horizontal|Vertical)-Reordered: 참여활동 대표 이미지는
@@ -502,13 +493,11 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
   );
 
   const navigationHeader = (
-    <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-      <View style={styles.appBarRow}>
-        <BackButton onPress={handlePostBack} />
-        <Text numberOfLines={1} style={styles.appBarTitle}>{deletedBoardId === undefined ? board?.name ?? "게시글" : postDetailTitle(deletedBoard)}</Text>
-        <View style={styles.iconButton} />
-      </View>
-    </View>
+    <AppBar
+      title={deletedBoardId === undefined ? board?.name ?? "게시글" : postDetailTitle(deletedBoard)}
+      onBack={handlePostBack}
+      backgroundColor={COLORS.surface}
+    />
   );
 
   if (isLoading) {
@@ -1050,32 +1039,26 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
       {viewerIndex !== null && viewerImages.length > 0 ? (
         <ImageViewerModal key={postId} images={viewerImages} initialIndex={viewerIndex} onClose={() => setViewerIndex(null)} />
       ) : null}
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        <View style={styles.appBarRow}>
-          <BackButton onPress={handlePostBack} />
-          {/* 제목은 오른쪽 버튼 수와 무관하게 화면 정중앙에 와야 해서 좌우를 고정한 절대
-              배치를 쓴다. 다만 세로는 계산하지 않고 이 행을 꽉 채워, 뒤로 버튼과 같은
-              중심을 공유하게 한다. safe-area 값을 더해 세로 위치를 잡으면 노치가 있는
-              기기에서만 어긋난다. */}
-          <View pointerEvents="none" style={styles.appBarTitleWrap}>
-            <Text numberOfLines={1} style={styles.appBarTitle}>
-              {appBarTitle}
-            </Text>
-          </View>
+      <AppBar
+        title={appBarTitle}
+        onBack={handlePostBack}
+        backgroundColor={COLORS.surface}
+        right={
+          // 피그마 Notice/Detail: 북마크(20)와 더보기(4×18) 사이 14.
           <View style={styles.appBarActions}>
             {!isPhotoAlbum && !isAdminParticipationGuide && !isActivityCertification && !isStudyRecruit && !isCouncilActivity && !isMutualAidRequest ? (
-              <Pressable accessibilityLabel="북마크" onPress={handleBookmark} style={[styles.iconButton, styles.appBarActionButton]}>
+              <AppBarIconButton label="북마크" onPress={handleBookmark}>
                 <BookmarkIcon filled={isBookmarked} color={isBookmarked ? COLORS.primary : COLORS.text} size={20} />
-              </Pressable>
+              </AppBarIconButton>
             ) : null}
             {hasPostMenu ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="더보기" onPress={() => setShowPostMenu(true)} style={[styles.iconButton, styles.appBarActionButton]}>
+              <AppBarIconButton label="더보기" onPress={() => setShowPostMenu(true)}>
                 <MoreIcon color={COLORS.text} />
-              </Pressable>
+              </AppBarIconButton>
             ) : null}
           </View>
-        </View>
-      </View>
+        }
+      />
 
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -1807,48 +1790,10 @@ const styles = StyleSheet.create({
     ...BUTTON_TEXT,
     fontWeight: "700",
   },
-  appBar: {
-    minHeight: 62,
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-  },
-  // 제목의 절대 배치 기준이 되는 행. 여백이 없어야 left/right/top/bottom이
-  // 플랫폼과 무관하게 같은 뜻을 갖는다.
-  appBarRow: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  iconButton: {
-    width: 42,
-    height: 42,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 21,
-  },
-  appBarTitleWrap: {
-    position: "absolute",
-    left: 72, // appBar paddingHorizontal 16을 더해 화면 기준 88
-    right: 72,
-    top: 0,
-    bottom: 0,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  appBarTitle: {
-    textAlign: "center",
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "500",
-  },
   appBarActions: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  appBarActionButton: {
-    width: 32,
+    gap: 14,
   },
   modalBackdrop: {
     ...StyleSheet.absoluteFillObject,

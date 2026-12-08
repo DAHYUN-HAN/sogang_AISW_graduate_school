@@ -3,11 +3,11 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../components/AppTypography";
+import AppBar from "../../components/AppBar";
 import { FIELD_ERROR_COLOR, FieldInput } from "../../components/FieldBorder";
 import Toast from "../../components/Toast";
 import { useToast } from "../../hooks/useToast";
 import { TOAST_ERROR_MESSAGES } from "../../utils/toast";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import SchoolEmailInput from "../../components/SchoolEmailInput";
 import { authApi } from "../../services/api";
@@ -25,7 +25,6 @@ import {
 } from "../../utils/authVerificationUi";
 import { passwordResetProgressDotIndex, passwordResetResendControl } from "../../utils/passwordResetUi";
 
-import { BackIcon } from "../../components/icons";
 import { resendCountdownLabel } from "../../utils/signupVerificationUi";
 import { BUTTON_TEXT } from "../../utils/buttonText";
 import { STEP_DOT_COLORS } from "../../utils/stepDots";
@@ -78,7 +77,6 @@ function FieldError({ message }: { message?: string }) {
 }
 
 export default function PasswordResetScreen() {
-  const insets = useSafeAreaInsets();
   const { toast, showToast, hideToast } = useToast();
   const [mode, setMode] = useState<Mode>("request");
   const [emailId, setEmailId] = useState("");
@@ -283,13 +281,7 @@ export default function PasswordResetScreen() {
   return (
     <View style={styles.screen}>
       {mode !== "complete" ? (
-        <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 18) }]}>
-          <Pressable accessibilityLabel="뒤로" onPress={goBack} style={styles.iconButton}>
-            <BackIcon size={22} color={COLORS.text} />
-          </Pressable>
-          <Text style={styles.appBarTitle}>{title}</Text>
-          <View style={styles.iconButton} />
-        </View>
+        <AppBar title={title} onBack={goBack} variant="auth" />
       ) : null}
 
       {mode === "complete" ? (
@@ -479,16 +471,6 @@ export default function PasswordResetScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.bg },
-  appBar: {
-    minHeight: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-  },
-  iconButton: { width: 22, height: 22, alignItems: "center", justifyContent: "center" },
-  appBarTitle: { color: COLORS.text, fontSize: 18, fontWeight: "500", lineHeight: 26 }, // Figma: Inter Medium 18/26
   content: { gap: 20, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 40 }, // Figma body
   contentCode: { paddingTop: 28 }, // Figma 인증코드 본문: padding 28/20/24
   heading: { color: COLORS.text, fontSize: 20, fontWeight: "500", lineHeight: 28 }, // Figma: Inter Medium 20/28

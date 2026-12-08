@@ -3,8 +3,8 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { AppText as Text } from "../../components/AppTypography";
+import AppBar from "../../components/AppBar";
 import { FIELD_ERROR_COLOR, FieldInput, fieldBorder } from "../../components/FieldBorder";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import SchoolEmailInput from "../../components/SchoolEmailInput";
 import Toast from "../../components/Toast";
@@ -38,7 +38,6 @@ import {
   signupProgressDotIndex,
 } from "../../utils/signupVerificationUi";
 
-import { BackIcon } from "../../components/icons";
 import PrivacyConsentSheet from "../../components/PrivacyConsentSheet";
 import { useLoadErrorOverlay } from "../../components/NetworkErrorState";
 import { BUTTON_TEXT } from "../../utils/buttonText";
@@ -90,7 +89,6 @@ function FieldError({ message, style }: { message?: string; style?: StyleProp<Vi
 }
 
 export default function RegisterScreen() {
-  const insets = useSafeAreaInsets();
   const { toast, showToast, hideToast } = useToast();
   const setSession = useUserStore((state) => state.setSession);
   const [step, setStep] = useState(0);
@@ -359,13 +357,7 @@ export default function RegisterScreen() {
   return (
     <View style={styles.screen}>
       {step !== 3 ? (
-        <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 18) }]}>
-          <Pressable accessibilityLabel="뒤로" onPress={goBack} style={styles.iconButton}>
-            <BackIcon size={22} color={COLORS.text} />
-          </Pressable>
-          <Text style={styles.appBarTitle}>회원가입</Text>
-          <View style={styles.iconButton} />
-        </View>
+        <AppBar title="회원가입" onBack={goBack} variant="auth" />
       ) : null}
 
       {step === 3 ? (
@@ -580,9 +572,6 @@ export default function RegisterScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.bg },
-  appBar: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: COLORS.bg, paddingHorizontal: 16, paddingBottom: 12 },
-  iconButton: { width: 22, height: 22, alignItems: "center", justifyContent: "center" },
-  appBarTitle: { color: COLORS.text, fontSize: 18, fontWeight: "500", lineHeight: 26 }, // Figma: Inter Medium 18/26
   scroller: { flex: 1 },
   content: { gap: 20, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 24 }, // Figma body: px20, py24, gap20
   stepDots: { flexDirection: "row", gap: 6 }, // Figma dots group: 36w = 8x3 + 6x2

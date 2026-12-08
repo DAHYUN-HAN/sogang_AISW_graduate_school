@@ -1,9 +1,9 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, BackHandler, FlatList, Keyboard, Platform, Pressable, StyleSheet, View } from "react-native";
-import { AppText as Text, AppTextInput as TextInput } from "../../../components/AppTypography";
+import { AppText as Text } from "../../../components/AppTypography";
+import SearchAppBar from "../../../components/SearchAppBar";
 import { useLoadErrorOverlay } from "../../../components/NetworkErrorState";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { searchApi } from "../../../services/api";
 import LoadingState from "../../../components/LoadingState";
@@ -12,7 +12,7 @@ import type { SearchResult } from "../../../types";
 import { formatBoardDate } from "../../../utils/dateFormat";
 import { navigateToTabRoot } from "../../../utils/tabNavigation";
 
-import { BackIcon, ClearSearchIcon, EmptyCalendarIcon, SearchIcon } from "../../../components/icons";
+import { EmptyCalendarIcon } from "../../../components/icons";
 const COLORS = {
   primary: "#2761FF",
   text: "#15171C", // Figma Notice/Search 입력 글자
@@ -51,7 +51,6 @@ function NoticeEmptyState() {
 
 // 앱에서 들어오는 검색은 공지사항 검색(/search?scope=notices) 하나뿐이다.
 export default function SearchScreen() {
-  const insets = useSafeAreaInsets();
   const detailReturnRoute = "/(tabs)/search?scope=notices" as const;
   const [query, setQuery] = useState("");
   const [searchedQuery, setSearchedQuery] = useState("");
@@ -119,37 +118,18 @@ export default function SearchScreen() {
 
   const hasSearched = Boolean(searchedQuery);
 
-  const searchInput = (
-    <View style={styles.inputWrap}>
-      <SearchIcon size={18} color={COLORS.subtle} />
-      <TextInput
+  return (
+    <View style={styles.screen}>
+      <SearchAppBar
+        value={query}
         onChangeText={(value) => {
           setQuery(value);
           setRequestError(null);
         }}
-        onSubmitEditing={() => void runSearch()}
-        placeholder="검색어를 입력하세요"
-        placeholderTextColor={COLORS.subtle}
-        returnKeyType="search"
-        style={[styles.input, { outlineStyle: "none" } as never]}
-        value={query}
+        onSubmit={() => void runSearch()}
+        onClear={() => setQuery("")}
+        onBack={handleBack}
       />
-      {query ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="검색어 지우기" hitSlop={12} onPress={() => setQuery("")}>
-          <ClearSearchIcon />
-        </Pressable>
-      ) : null}
-    </View>
-  );
-
-  return (
-    <View style={styles.screen}>
-      <View style={[styles.noticeSearchHeader, { paddingTop: Math.max(insets.top, 10) }]}>
-        <Pressable accessibilityLabel="뒤로" onPress={handleBack} style={[styles.iconButton, styles.noticeBackButton]}>
-          <BackIcon size={24} color={COLORS.text} />
-        </Pressable>
-        {searchInput}
-      </View>
 
       <View style={styles.noticeFilters}>
         {NOTICE_FILTERS.map((filter) => {
@@ -200,11 +180,6 @@ export default function SearchScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.bg },
-  iconButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
-  noticeSearchHeader: { minHeight: 66, flexDirection: "row", alignItems: "center", gap: 0, paddingLeft: 10, paddingRight: 16, paddingBottom: 14 },
-  noticeBackButton: { width: 26, height: 44 },
-  inputWrap: { flex: 1, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 22, backgroundColor: "#F7F8FA", paddingHorizontal: 16 }, // Figma Component — Search Bar: 44h, 좌우 16, gap 8
-  input: { flex: 1, color: COLORS.text, fontSize: 14, fontWeight: "400", lineHeight: 22 },
   noticeFilters: { flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 14 },
   noticeFilter: { alignItems: "center", justifyContent: "center", borderRadius: 999, borderWidth: 0.5, borderColor: "#E1E4E9", paddingHorizontal: 14, paddingVertical: 8 },
   noticeFilterActive: { borderColor: "#15171C", backgroundColor: "#15171C" },
