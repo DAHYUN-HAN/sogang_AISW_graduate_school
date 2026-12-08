@@ -23,9 +23,8 @@ function flattenBoards(groups?: { boards: Board[] }[]) {
   return groups?.flatMap((group) => group.boards) ?? [];
 }
 
-// 공지사항 목록과 공지 검색(검색어를 넣기 전)이 같이 쓰는 공지 글 목록.
-// 같은 조회 키를 쓰므로 공지사항에서 검색으로 들어가도 목록을 다시 받지 않는다.
-export function useNoticeFeed(selectedFilter: NoticeFilter) {
+// 공지사항 화면의 공지 글 목록. 검색어(q)가 있으면 커뮤니티 검색처럼 같은 목록 조회에 검색어를 붙인다.
+export function useNoticeFeed(selectedFilter: NoticeFilter, query = "") {
   const { data: boardData, isLoading: boardsLoading, isError: boardsError, error: boardsLoadError, isRefetching: boardsRefetching, refetch: refetchBoards } = useBoardsQuery();
 
   const noticeBoards = useMemo(
@@ -36,7 +35,7 @@ export function useNoticeFeed(selectedFilter: NoticeFilter) {
     [boardData?.data]
   );
   const boardById = useMemo(() => new Map(noticeBoards.map((board) => [board.id, board])), [noticeBoards]);
-  const noticeFilters = useMemo(() => noticeFeedQueryFilters(selectedFilter), [selectedFilter]);
+  const noticeFilters = useMemo(() => ({ ...noticeFeedQueryFilters(selectedFilter), q: query || undefined }), [query, selectedFilter]);
   const postsQuery = useAggregatePosts("notices", noticeFilters);
   const feedFailures = noticeFeedFailureState({
     hasData: postsQuery.data !== undefined,
@@ -82,7 +81,7 @@ export function useNoticeFeed(selectedFilter: NoticeFilter) {
   };
 }
 
-// 공지 글 목록에 LoadError 덮개를 건다. 검색 화면은 검색어를 넣기 전에만 건다.
-export function useNoticeFeedErrorOverlay(feed: ReturnType<typeof useNoticeFeed>, enabled = true) {
-  useLoadErrorOverlay(enabled ? feed.loadError : null, feed.retry);
+// 공지 글 목록에 LoadError 덮개를 건다.
+export function useNoticeFeedErrorOverlay(feed: ReturnType<typeof useNoticeFeed>) {
+  useLoadErrorOverlay(feed.loadError, feed.retry);
 }

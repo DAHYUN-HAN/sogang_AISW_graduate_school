@@ -38,7 +38,6 @@ function harness(path: string, options: Record<string, unknown> = {}) {
     ...routes,
     ...state,
     params: { returnTo: "/(tabs)/home" },
-    isNoticeSearch: true,
     isTabRoot: true,
     board: undefined,
     post: undefined,
@@ -114,8 +113,6 @@ function harness(path: string, options: Record<string, unknown> = {}) {
 for (const [path, options, expected] of [
   ["faq", {}, "back"],
   ["faq", { canGoBack: false }, "navigate:/(tabs)/council"],
-  ["search", { isNoticeSearch: true }, "back"],
-  ["search", { isNoticeSearch: true, canGoBack: false }, "navigate:/(tabs)/notices"],
   ["board/post/[postId]", { params: { returnTo: "/(tabs)/community" } }, "back"],
   ["board/post/[postId]", { params: { returnTo: "/(tabs)/community" }, canGoBack: false }, "navigate:/(tabs)/community"],
   // 글 수정(글쓰기 화면의 수정 모드)은 아래 화면이 있으면 상세로 pop, 없으면 상세로 교체한다.

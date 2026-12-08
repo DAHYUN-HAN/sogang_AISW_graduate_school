@@ -18,7 +18,6 @@ const boardSource = source("app/(tabs)/(home,notices,community,participation,cou
 const postDetailSource = source("app/(tabs)/(home,notices,community,participation,council)/board/post/[postId].tsx");
 const postCreateSource = source("app/(tabs)/(home,notices,community,participation,council)/board/post/create.tsx");
 const postCompleteSource = source("app/(tabs)/(home,notices,community,participation,council)/board/post/complete.tsx");
-const searchSource = source("app/(tabs)/(home,notices,community,participation,council)/search.tsx");
 const loginSource = source("app/auth/login.tsx");
 const councilSource = source("app/(tabs)/(home,notices,community,participation,council)/council.tsx");
 const schoolEmailSource = source("components/SchoolEmailInput.tsx");
@@ -49,8 +48,8 @@ test("#66·67 홈 달력과 하단 탭은 디자인 기준 아이콘과 정렬�
 });
 
 test("#5·6·7·11·18 공지와 스터디의 태그 문구 및 상태를 실제 메타데이터에서 만든다", () => {
-  // 공지 검색의 분류 칩은 공지사항 목록과 같은 NOTICE_FILTERS(utils/noticeFeed)를 쓴다.
-  assert.match(searchSource, /import \{ canLoadNextNoticePage, NOTICE_FILTERS, type NoticeFilter \} from "..\/..\/..\/utils\/noticeFeed";/);
+  // 공지 분류 칩(검색 중에도 같은 칩)은 utils/noticeFeed의 NOTICE_FILTERS를 쓴다.
+  assert.match(noticeListSource, /NOTICE_FILTERS\.map/);
   assert.match(source("utils/noticeFeed.ts"), /label: "행사공지"/);
   assert.match(source("utils/noticeFeed.ts"), /label: "기타공지"/);
   assert.match(postCardSource, /resourceCategoryLabel/);

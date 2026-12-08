@@ -51,7 +51,7 @@ const detail = readFileSync("app/(tabs)/(home,notices,community,participation,co
 const notices = readFileSync("app/(tabs)/(home,notices,community,participation,council)/notices.tsx", "utf8");
 
 test("공지 목록 정리 후에도 검색과 네 필터 새로고침이 남는다", () => {
-  assert.match(notices, /router\.push\("\/search\?scope=notices"/);
+  assert.match(notices, /<AppBarIconButton label="검색" onPress=\{\(\) => setShowSearch\(true\)\}>/);
   assert.match(notices, /NOTICE_FILTERS\.map/);
   assert.match(notices, /selectNoticeFilterAndRefresh/);
 });

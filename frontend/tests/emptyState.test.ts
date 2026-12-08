@@ -21,7 +21,6 @@ test("빈 목록은 위아래 여백 없이 공통 빈 화면을 가운데에 �
   assert.match(board, /feedEmptyContent: \{\s+flexGrow: 1,\s+paddingTop: 0,\s+paddingBottom: 0,/);
   assert.match(readFileSync(`${D}/notices.tsx`, "utf8"), /listContentEmpty: \{\s+flexGrow: 1,\s+paddingBottom: 0,/);
   assert.match(readFileSync(`${D}/notifications.tsx`, "utf8"), /emptyContent: \{\s+flexGrow: 1,\s+paddingBottom: 0,/);
-  assert.match(readFileSync(`${D}/search.tsx`, "utf8"), /emptyContent: \{ flexGrow: 1, paddingBottom: 0 \}/);
   assert.match(readFileSync(`${D}/faq.tsx`, "utf8"), /contentEmpty: \{\s+paddingBottom: 0,/);
 });
 

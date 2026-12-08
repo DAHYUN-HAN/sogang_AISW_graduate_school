@@ -57,8 +57,8 @@ test("글에서 뒤로 돌아온 아래 화면은 그 화면의 기록을 쓴다
   assert.equal(highlighted("(council)", stack, { "board-1": "council", "post-9": "community" }), "(council)");
 });
 
-test("탭 첫 화면·검색·알림·마이페이지는 기록이 있어도 지금 탭을 강조한다", () => {
-  for (const name of ["home", "search", "notifications", "settings/activity"]) {
+test("탭 첫 화면·알림·마이페이지는 기록이 있어도 지금 탭을 강조한다", () => {
+  for (const name of ["home", "notifications", "settings/activity"]) {
     const stack = [{ key: "home-1", name: "home" }, { key: "top", name }];
     assert.equal(highlighted("(home)", stack, { top: "community", "home-1": "notices" }), "(home)");
   }

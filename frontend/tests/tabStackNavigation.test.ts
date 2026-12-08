@@ -59,7 +59,7 @@ function innerStackAction(action: any) {
 }
 
 const stackRouter = StackRouter({});
-const routeNames = ["community", "board/[boardId]", "board/post/[postId]", "search"];
+const routeNames = ["community", "board/[boardId]", "board/post/[postId]"];
 function stackState(names: string[]) {
   return {
     stale: false as const,
@@ -73,7 +73,7 @@ function stackState(names: string[]) {
 }
 
 test("탭마다 스택을 갖도록 화면들이 공용 그룹 한 곳에 있고 숨김 탭을 두지 않는다", () => {
-  for (const file of ["home", "notices", "community", "participation", "council", "search", "faq", "notifications", "board/[boardId]", "board/post/[postId]", "settings/activity"]) {
+  for (const file of ["home", "notices", "community", "participation", "council", "faq", "notifications", "board/[boardId]", "board/post/[postId]", "settings/activity"]) {
     assert.ok(existsSync(`${GROUP}/${file}.tsx`), `${file}가 공용 그룹에 있어야 한다`);
   }
   assert.equal(existsSync("app/(tabs)/board"), false, "공용 board 숨김 탭이 남아 있으면 글이 탭과 무관하게 쌓인다");
@@ -127,7 +127,6 @@ test("탭 첫 화면 경로만 탭 이름으로 바꾸고 나머지 경로는 �
   assert.equal(nav.tabNameFromRoute("/(tabs)/community"), "community");
   assert.equal(nav.tabNameFromRoute("/(tabs)/(notices)/notices"), "notices");
   assert.equal(nav.tabNameFromRoute("/home"), "home");
-  assert.equal(nav.tabNameFromRoute("/(tabs)/search?scope=notices"), null);
   assert.equal(nav.tabNameFromRoute("/board/12"), null);
   assert.equal(nav.tabNameFromRoute(undefined), null);
 
@@ -180,7 +179,7 @@ test("탭 스택 레이아웃은 화면을 직접 나열하지 않고, 마이페
   assert.equal(myPage.animation, "slide_from_left");
   assert.equal(myPage.gestureEnabled, false);
   // 하위 화면은 기본 전환과 기본 스와이프로 마이페이지 위에 쌓였다 돌아간다.
-  for (const name of ["home", "board/post/[postId]", "search", "settings/password", "settings/profile", "settings/notifications", "settings/account", "settings/activity"]) {
+  for (const name of ["home", "board/post/[postId]", "settings/password", "settings/profile", "settings/notifications", "settings/account", "settings/activity"]) {
     assert.equal(element.screenOptions({ route: { name } }).animation, undefined, name);
     assert.equal(element.screenOptions({ route: { name } }).gestureEnabled, undefined, name);
     assert.equal(element.screenOptions({ route: { name } }).headerShown, false);

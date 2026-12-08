@@ -432,8 +432,6 @@ test("상세 수정 완료는 진입 목록 종류와 무관하게 편집 화면
     COMMUNITY_TAB_ROUTE,
     PARTICIPATION_TAB_ROUTE,
     COUNCIL_TAB_ROUTE,
-    "/(tabs)/search",
-    "/(tabs)/search?scope=resources",
     "/(tabs)/notifications",
     "/(tabs)/settings/activity",
   ];
@@ -682,8 +680,6 @@ test("수정 후 복원된 상세의 뒤로가기는 모든 진입 목록 스택
     COMMUNITY_TAB_ROUTE,
     PARTICIPATION_TAB_ROUTE,
     COUNCIL_TAB_ROUTE,
-    "/(tabs)/search",
-    "/(tabs)/search?scope=resources",
     "/(tabs)/notifications",
     "/(tabs)/settings/activity",
     "/board/25",
