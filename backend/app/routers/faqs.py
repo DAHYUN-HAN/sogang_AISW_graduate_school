@@ -1,7 +1,10 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from app.audit import log_admin_action
 from app.deps import get_current_user, get_db, require_admin
 from app.errors import AppException
 from app.media_service import media_access_reference
@@ -9,10 +12,14 @@ from app.models.faq import FAQ, FAQAttachment
 from app.models.media import MediaAsset
 from app.models.user import User
 from app.response import success_response
-from app.schemas.faq import FAQCreate, FAQUpdate
-from app.audit import log_admin_action
+from app.schemas.faq import FAQCreate, FAQReorder, FAQUpdate
 
 router = APIRouter()
+
+
+def _lock_faq_order(db: Session) -> None:
+    if db.get_bind().dialect.name == "postgresql":
+        db.execute(text("SELECT pg_advisory_xact_lock(hashtext('aisw-faq-order-mutations'))"))
 
 
 def _faq_payload(db: Session, faq: FAQ) -> dict:
@@ -56,12 +63,14 @@ def get_faqs(
     category: str | None = None,
     include_inactive: bool = Query(False),
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
 ):
     filters = []
     if category:
         filters.append(FAQ.category == category)
-    if not include_inactive:
+    if include_inactive:
+        require_admin(user)
+    else:
         filters.append(FAQ.is_active.is_(True))
 
     faqs = db.scalars(select(FAQ).where(*filters).order_by(FAQ.sort_order.asc(), FAQ.id.asc())).all()
@@ -70,7 +79,13 @@ def get_faqs(
 
 @router.post("")
 def create_faq(payload: FAQCreate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
-    faq = FAQ(**payload.model_dump())
+    _lock_faq_order(db)
+    values = payload.model_dump()
+    if "sort_order" not in payload.model_fields_set:
+        last_order = db.scalar(select(func.max(FAQ.sort_order)))
+        # IDs break ties if a legacy rank is already the largest PostgreSQL integer.
+        values["sort_order"] = 0 if last_order is None else min(last_order + 1, 2_147_483_647)
+    faq = FAQ(**values)
     db.add(faq)
     db.flush()
     log_admin_action(db, actor_id=admin.id, action="faq.create", target_type="faq", target_id=faq.id)
@@ -79,13 +94,52 @@ def create_faq(payload: FAQCreate, db: Session = Depends(get_db), admin: User = 
     return success_response(_faq_payload(db, faq))
 
 
+@router.put("/reorder")
+def reorder_faqs(
+    payload: FAQReorder,
+    db: Annotated[Session, Depends(get_db)],
+    admin: Annotated[User, Depends(require_admin)],
+):
+    _lock_faq_order(db)
+    current_faqs = db.scalars(select(FAQ).order_by(FAQ.sort_order.asc(), FAQ.id.asc())).all()
+    faqs_by_id = {faq.id: faq for faq in current_faqs}
+    current_ids = list(faqs_by_id)
+    if faqs_by_id.keys() != set(payload.faq_ids) or (
+        payload.faq_ids != current_ids and payload.expected_faq_ids != current_ids
+    ):
+        raise AppException(
+            status_code=409,
+            message="The FAQ list has changed. Reload it before changing the order.",
+            code="FAQ_ORDER_CONFLICT",
+        )
+
+    ordered_faqs = [faqs_by_id[faq_id] for faq_id in payload.faq_ids]
+    if any(faq.sort_order != index for index, faq in enumerate(ordered_faqs)):
+        for index, faq in enumerate(ordered_faqs):
+            faq.sort_order = index
+        log_admin_action(
+            db,
+            actor_id=admin.id,
+            action="faq.reorder",
+            target_type="faq",
+            details={"faq_ids": payload.faq_ids},
+        )
+    db.commit()
+    return success_response({"faq_ids": payload.faq_ids})
+
+
 @router.put("/{faq_id}")
 def update_faq(faq_id: int, payload: FAQUpdate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    values = payload.model_dump()
+    if "sort_order" in payload.model_fields_set:
+        _lock_faq_order(db)
+    else:
+        del values["sort_order"]
     faq = db.get(FAQ, faq_id)
     if faq is None:
         raise AppException(status_code=404, message="FAQ not found.", code="NOT_FOUND")
 
-    for key, value in payload.model_dump().items():
+    for key, value in values.items():
         setattr(faq, key, value)
     log_admin_action(db, actor_id=admin.id, action="faq.update", target_type="faq", target_id=faq.id)
     db.commit()

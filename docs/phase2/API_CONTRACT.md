@@ -1698,9 +1698,14 @@ fields return `422 VALIDATION_ERROR`.
 
 FAQ:
 
-- `GET /faqs` user
-- `POST /faqs` admin
-- `PUT /faqs/{faq_id}` admin
+- `GET /faqs` user. Only administrators can request `include_inactive=true`.
+- `POST /faqs` admin. Omitting `sort_order` appends the FAQ to the list.
+- `PUT /faqs/{faq_id}` admin. Omitting `sort_order` preserves the current position.
+- `PUT /faqs/reorder` admin. Send the desired order in `faq_ids` and the order
+  shown before the move in `expected_faq_ids`. Both include every FAQ ID, including
+  inactive entries. The response returns the saved `faq_ids`. Duplicate or invalid
+  IDs return `422 VALIDATION_ERROR`. If the list or its order changed in the meantime,
+  the API returns `409 FAQ_ORDER_CONFLICT`. Retrying an already saved order succeeds.
 - `DELETE /faqs/{faq_id}` admin
 - FAQ response items include ordered `attachments` using the normal media payload. Active FAQ
   images are member-readable through `/api/media/{id}/access-url`; no CDN or public static URL is returned.

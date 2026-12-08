@@ -781,6 +781,14 @@ export const faqApi = {
     const response = await api.get<ApiSuccess<FAQItem[]>>("/faqs", { params });
     return response.data;
   },
+  reorderFAQs: async (faqIds: number[], expectedFaqIds: number[], sessionGeneration: number) => {
+    const response = await api.put<ApiSuccess<{ faq_ids: number[] }>>(
+      "/faqs/reorder",
+      { faq_ids: faqIds, expected_faq_ids: expectedFaqIds },
+      { skipAppErrorOverlay: true, _sessionGeneration: sessionGeneration },
+    );
+    return response.data;
+  },
   createFAQ: async (payload: {
     question: string;
     answer: string;

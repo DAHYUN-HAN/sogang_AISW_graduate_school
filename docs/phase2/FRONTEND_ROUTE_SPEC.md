@@ -256,6 +256,8 @@ The admin console has a cohort-leader section for managing multiple cohorts, cap
 
 Past councils and FAQ are separate admin sections. Past councils render a council-number list and member/activity detail tabs from `past_councils` metadata; FAQ renders from its dedicated API and table. Expanded FAQ answers render ordered protected image attachments at their natural aspect ratio.
 
+On the admin web FAQ list, the handle moves an entry by drag-and-drop or with the Up and Down keys. The displayed order is saved on each move. New entries appear at the end, and the editor has no numeric order field.
+
 2026-09-10 council menu override (WP5/WP9 P0 IA): remove the `원우회 활동내역` entry from the shared web/mobile Council hub. Retain the Council bottom tab and its other seven menu items, including Past Councils and their activity detail. Existing activity-history boards, posts, notice linkage, direct routes, and administrator management remain available; this change removes the member hub entry, not stored content.
 
 Notification delivery surfaces:

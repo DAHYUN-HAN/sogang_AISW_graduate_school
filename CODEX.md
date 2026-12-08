@@ -627,6 +627,11 @@ Definition of done:
 
 ## Work Package 8: Phase 4 Admin Surface
 
+2026-12-08 WP8 FAQ order: administrators can reorder the FAQ list on the web
+using drag and drop or the arrow keys. The ordering request includes the full
+list and the order the administrator saw. A conflicting save reloads the list.
+New FAQs append, and the member list includes active entries in the saved order.
+
 2026-12-07 P0 QA #19 adds an administrator handoff action for the current
 council introduction. It preserves the outgoing introduction, pictures and
 members in the selected past-council term and clears the current entry in

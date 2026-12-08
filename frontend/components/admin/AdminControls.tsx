@@ -130,7 +130,6 @@ export type FAQForm = {
   question: string;
   answer: string;
   category: string;
-  sort_order: string;
 };
 
 
@@ -219,8 +218,7 @@ export const emptyPastCouncil: PastCouncilForm = {
 export const emptyFAQ: FAQForm = {
   question: "",
   answer: "",
-  category: "general",
-  sort_order: "0",
+  category: "",
 };
 
 
@@ -1472,8 +1470,7 @@ export function FAQCard({ item, onEdit, onDelete }: { item: FAQItem; onEdit: (it
     <View style={[{ borderRadius: RADIUS.card, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.surface, padding: 14, gap: 8 }, boardTheme && BOARD_WEB_STYLES.row]}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
         <StatusText active={item.is_active} />
-        {item.category ? <Chip active label={item.category} /> : null}
-        <Text style={{ color: COLORS.muted, fontSize: 12 }}>순서 {item.sort_order}</Text>
+        {item.category ? <Chip active label={item.category === "general" ? "일반" : item.category} /> : null}
       </View>
       <Text style={{ color: COLORS.text, fontSize: boardTheme ? 14 : 17, fontWeight: "600" }}>{item.question}</Text>
       <Text style={{ color: COLORS.muted, lineHeight: 20 }} numberOfLines={4}>

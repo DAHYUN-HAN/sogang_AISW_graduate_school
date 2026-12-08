@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router as expoRouter, useGlobalSearchParams, usePathname } from "expo-router";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -29,12 +29,13 @@ import { formatBoardDateTime, koreaDateTimeInputToUtcISOString, utcApiDateTimeTo
 import { EVENT_CATEGORY_OPTIONS, eventCategoryValueForSubmit, eventDisplayCategory } from "../../utils/eventCategoryPresentation";
 import { pickAndUploadBannerImage, pickAndUploadContentImage, pickAndUploadImages } from "../../utils/mediaPicker";
 import { formatPastCouncilActivitiesForEditing, parsePastCouncilActivitiesForStorage } from "../../utils/pastCouncil";
-import { ADMIN_POST_MODE_FILTERS, ActionButton, AdminBoardsQueryData, AdminPostCard, AdminPostMode, AdminSection, BOARD_TYPE_LABELS, BannerForm, BannerImageSlot, BannerSaveMessage, BoardForm, COLORS, Chip, CohortLeaderForm, EventCard, EventDateTimePicker, ExecutiveFormMember, ExternalLinkDraftState, FAQCard, FAQForm, Field, IntroImageTarget, IntroMemberEditor, IntroPhotoGalleryEditor, MutualAidAdminCard, NOTICE_CATEGORY_OPTIONS, NoticeCard, NoticeForm, OptimisticManagedBoard, Panel, PastCouncilForm, RADIUS, SuggestionAdminCard, SuggestionAdminFilter, USER_ROLE_LABELS, UnsupportedBoardContent, appendedIntroGalleryPatch, bannerFormFromItem, bannerPosition, cleanNullable, cleanOptional, emptyBanner, emptyBoard, emptyCohortLeader, emptyCurrentCouncil, emptyExecutiveMember, emptyFAQ, emptyNotice, emptyPastCouncil, externalLinkBoardTransition, externalLinkNavigationTransition, externalLinkSaveTransition, firstParam, introGalleryPatch, mediaUrl, normalizeNoticeCategoryValue, parseSort } from "./AdminControls";
+import { ADMIN_POST_MODE_FILTERS, ActionButton, AdminBoardsQueryData, AdminPostCard, AdminPostMode, AdminSection, BOARD_TYPE_LABELS, BannerForm, BannerImageSlot, BannerSaveMessage, BoardForm, COLORS, Chip, CohortLeaderForm, EventCard, EventDateTimePicker, ExecutiveFormMember, ExternalLinkDraftState, FAQForm, Field, IntroImageTarget, IntroMemberEditor, IntroPhotoGalleryEditor, MutualAidAdminCard, NOTICE_CATEGORY_OPTIONS, NoticeCard, NoticeForm, OptimisticManagedBoard, Panel, PastCouncilForm, RADIUS, SuggestionAdminCard, SuggestionAdminFilter, USER_ROLE_LABELS, UnsupportedBoardContent, appendedIntroGalleryPatch, bannerFormFromItem, bannerPosition, cleanNullable, cleanOptional, emptyBanner, emptyBoard, emptyCohortLeader, emptyCurrentCouncil, emptyExecutiveMember, emptyFAQ, emptyNotice, emptyPastCouncil, externalLinkBoardTransition, externalLinkNavigationTransition, externalLinkSaveTransition, firstParam, introGalleryPatch, mediaUrl, normalizeNoticeCategoryValue, parseSort } from "./AdminControls";
 
 import { useAdminAlert } from "../../utils/adminAlert";
 import AdminNoticePollEditor from "./AdminNoticePollEditor";
 import AdminNoticeBodyEditor from "./AdminNoticeBodyEditor";
 import AdminBannerSchedule from "./AdminBannerSchedule";
+import { AdminFaqList } from "./AdminFaqList";
 import AdminCurrentCouncilArchive from "./AdminCurrentCouncilArchive";
 import { insertNoticeBodyImage, noticeBodyBlocks, noticeBodyDraft, removeNoticeBodyImage, replaceNoticeBodyImage, type NoticeBodySelection } from "../../utils/noticeBody";
 import { noticePollDraft, noticePollPayload } from "../../utils/noticePoll";
@@ -377,6 +378,44 @@ export function useAdminController() {
     queryKey: ["admin-faqs"],
     queryFn: () => faqApi.getFAQs({ include_inactive: true }),
     enabled: isAdmin && adminFaqQueryEnabled(section, isManagedContentActive, managedContentKind),
+  });
+  const faqOrderMutation = useMutation({
+    mutationFn: ({ faqIds, expectedIds, sessionGeneration }: {
+      faqIds: number[];
+      expectedIds: number[];
+      sessionGeneration: number;
+    }) => faqApi.reorderFAQs(faqIds, expectedIds, sessionGeneration),
+    onMutate: async ({ faqIds, expectedIds, sessionGeneration }) => {
+      await queryClient.cancelQueries({ queryKey: ["admin-faqs"] });
+      if (useUserStore.getState().sessionGeneration !== sessionGeneration) return;
+
+      const previous = queryClient.getQueryData<Awaited<ReturnType<typeof faqApi.getFAQs>>>(["admin-faqs"]);
+      const order = new Map(faqIds.map((id, index) => [id, index]));
+      if (!previous || previous.data.length !== order.size || previous.data.some(
+        (item, index) => item.id !== expectedIds[index] || !order.has(item.id),
+      )) return;
+      const ordered = previous.data.map(item => ({ ...item, sort_order: order.get(item.id)! }));
+      ordered.sort((left, right) => left.sort_order - right.sort_order);
+      queryClient.setQueryData(["admin-faqs"], { ...previous, data: ordered });
+      return previous;
+    },
+    onError: (error, { sessionGeneration }, previous) => {
+      if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
+      if (previous) {
+        queryClient.setQueryData(["admin-faqs"], previous);
+      }
+      const message = apiErrorCode(error) === "FAQ_ORDER_CONFLICT"
+        ? "FAQ 목록이 변경되어 최신 순서를 불러옵니다. 다시 시도해 주세요."
+        : "FAQ 순서를 저장하지 못했습니다. 다시 시도해 주세요.";
+      Alert.alert("순서 저장 실패", message);
+    },
+    onSettled: (_data, _error, { sessionGeneration }) => {
+      if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-faqs"] }),
+        queryClient.invalidateQueries({ queryKey: ["faqs"] }),
+      ]);
+    },
   });
 
   const adminMajorsQuery = useQuery({
@@ -2214,8 +2253,7 @@ export function useAdminController() {
     setFAQForm({
       question: item.question,
       answer: item.answer,
-      category: item.category ?? "general",
-      sort_order: String(item.sort_order ?? 0),
+      category: item.category === "general" ? "" : item.category ?? "",
     });
   };
 
@@ -2230,8 +2268,7 @@ export function useAdminController() {
     const payload = {
       question,
       answer,
-      category: faqForm.category.trim() || undefined,
-      sort_order: parseSort(faqForm.sort_order),
+      category: faqForm.category.trim() || "general",
       is_active: true,
     };
 
@@ -2999,18 +3036,25 @@ export function useAdminController() {
           <BoardSectionTitle style={{ color: COLORS.primary900, fontSize: 18, fontWeight: "600" }}>{editingFAQId ? "FAQ 수정" : "FAQ 등록"}</BoardSectionTitle>
           <Field value={faqForm.question} onChangeText={(value) => setFAQForm((current) => ({ ...current, question: value }))} placeholder="질문" />
           <Field value={faqForm.answer} onChangeText={(value) => setFAQForm((current) => ({ ...current, answer: value }))} placeholder="답변" multiline />
+          <Field value={faqForm.category} onChangeText={(value) => setFAQForm((current) => ({ ...current, category: value }))} placeholder="분류 (기본값: 일반)" />
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <View style={{ flex: 1 }}><Field value={faqForm.category} onChangeText={(value) => setFAQForm((current) => ({ ...current, category: value }))} placeholder="분류" /></View>
-            <View style={{ width: 92 }}><Field value={faqForm.sort_order} onChangeText={(value) => setFAQForm((current) => ({ ...current, sort_order: value }))} placeholder="순서" /></View>
-          </View>
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <View style={{ flex: 1 }}><ActionButton icon="save-outline" label={editingFAQId ? "FAQ 저장" : "FAQ 등록"} onPress={handleSaveFAQ} /></View>
+            <View style={{ flex: 1 }}><ActionButton icon="save-outline" label={editingFAQId ? "FAQ 저장" : "FAQ 등록"} onPress={handleSaveFAQ} disabled={faqOrderMutation.isPending} /></View>
             {editingFAQId ? <View style={{ flex: 1 }}><ActionButton label="취소" onPress={resetFAQForm} tone="outline" /></View> : null}
           </View>
         </View>
       </Panel>
       <AdminBoardContentQueryState isLoading={faqsQuery.isLoading} isError={faqsQuery.isError} isEmpty={faqs.length === 0} emptyMessage="등록된 FAQ가 없습니다." onRetry={() => void faqsQuery.refetch()} />
-      {faqs.map((item) => <FAQCard key={item.id} item={item} onEdit={handleEditFAQ} onDelete={handleDeleteFAQ} />)}
+      <AdminFaqList
+        items={faqs}
+        saving={faqOrderMutation.isPending}
+        onEdit={handleEditFAQ}
+        onDelete={handleDeleteFAQ}
+        onReorder={(faqIds, expectedIds) => faqOrderMutation.mutate({
+          faqIds,
+          expectedIds,
+          sessionGeneration: useUserStore.getState().sessionGeneration,
+        })}
+      />
     </View>
   );
 
