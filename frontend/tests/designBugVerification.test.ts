@@ -49,8 +49,10 @@ test("#66·67 홈 달력과 하단 탭은 디자인 기준 아이콘과 정렬�
 });
 
 test("#5·6·7·11·18 공지와 스터디의 태그 문구 및 상태를 실제 메타데이터에서 만든다", () => {
-  assert.match(searchSource, /label: "행사공지"/);
-  assert.match(searchSource, /label: "기타공지"/);
+  // 공지 검색의 분류 칩은 공지사항 목록과 같은 NOTICE_FILTERS(utils/noticeFeed)를 쓴다.
+  assert.match(searchSource, /import \{ canLoadNextNoticePage, NOTICE_FILTERS, type NoticeFilter \} from "..\/..\/..\/utils\/noticeFeed";/);
+  assert.match(source("utils/noticeFeed.ts"), /label: "행사공지"/);
+  assert.match(source("utils/noticeFeed.ts"), /label: "기타공지"/);
   assert.match(postCardSource, /resourceCategoryLabel/);
   assert.match(postDetailSource, /label\.includes\("기타"\).*COLORS\.purple50.*COLORS\.purple700/);
   assert.match(postDetailSource, /purple50: "#F0EEF9",\s+purple700: "#6543A2",/);

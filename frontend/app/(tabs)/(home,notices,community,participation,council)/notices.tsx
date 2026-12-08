@@ -1,21 +1,16 @@
 import { SearchIcon } from "../../../components/icons";
 import EmptyState from "../../../components/EmptyState";
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../components/AppTypography";
 import AppBar, { AppBarIconButton } from "../../../components/AppBar";
-import { useLoadErrorOverlay } from "../../../components/NetworkErrorState";
 
-import { useBoardsQuery } from "../../../hooks/useApi";
 import { useIsStackRoot } from "../../../hooks/useIsStackRoot";
 import LoadingState from "../../../components/LoadingState";
-import NoticeRow, { type NoticeRowModel } from "../../../components/NoticeRow";
-import { useAggregatePosts } from "../../../hooks/usePosts";
+import NoticeRow from "../../../components/NoticeRow";
+import { useNoticeFeed, useNoticeFeedErrorOverlay } from "../../../hooks/useNoticeFeed";
 import { useTabRootResetStore } from "../../../stores/tabRootResetStore";
-import type { Board } from "../../../types";
-import { formatBoardDate } from "../../../utils/dateFormat";
-import { noticeDeadlineLabel } from "../../../utils/homeNoticeDeadline";
 import { NOTICES_TAB_ROUTE } from "../../../utils/appRoutes";
 import {
   noticeRefreshControlRefreshing,
@@ -24,12 +19,7 @@ import {
 } from "../../../utils/pullToRefresh";
 import {
   canLoadNextNoticePage,
-  categoryFromNoticePost,
-  createNoticeFeedRetryActions,
-  isNoticeContentBoard,
   NOTICE_FILTERS,
-  noticeFeedFailureState,
-  noticeFeedQueryFilters,
   type NoticeFilter,
 } from "../../../utils/noticeFeed";
 
@@ -50,14 +40,6 @@ const COLORS = {
   cyan700: "#14788A",
 };
 
-// 게시판 목록은 받았지만 공지 게시판이 하나도 없을 때도 조회 실패와 같이 LoadError로 덮는다.
-const MISSING_NOTICE_BOARDS = new Error("notice boards are missing");
-
-function flattenBoards(groups?: { boards: Board[] }[]) {
-  return groups?.flatMap((group) => group.boards) ?? [];
-}
-
-
 function LoadingRows() {
   return <LoadingState compact />;
 }
@@ -75,51 +57,11 @@ function NoticesContent() {
   // 탭 진입 시 자동으로 도는 백그라운드 refetch(isRefetching)에 연동하면
   // Android 기본 새로고침 아이콘(흰 원)이 탭을 바꿀 때마다 잠깐 떠 보인다.
   const [pullRefreshing, setPullRefreshing] = useState(false);
-  const { data: boardData, isLoading: boardsLoading, isError: boardsError, error: boardsLoadError, isRefetching: boardsRefetching, refetch: refetchBoards } = useBoardsQuery();
-
-  const noticeBoards = useMemo(
-    () =>
-      flattenBoards(boardData?.data)
-        .filter(isNoticeContentBoard)
-        .sort((left, right) => left.sort_order - right.sort_order),
-    [boardData?.data]
-  );
-  const boardById = useMemo(() => new Map(noticeBoards.map((board) => [board.id, board])), [noticeBoards]);
-  const noticeFilters = useMemo(() => noticeFeedQueryFilters(selectedFilter), [selectedFilter]);
-  const postsQuery = useAggregatePosts("notices", noticeFilters);
-  const feedFailures = noticeFeedFailureState({
-    hasData: postsQuery.data !== undefined,
-    isError: postsQuery.isError,
-    isFetchNextPageError: postsQuery.isFetchNextPageError,
-    refreshFirstPageError: postsQuery.refreshFirstPageError,
-  });
-  const retryActions = createNoticeFeedRetryActions(postsQuery);
-
-  const realRows = useMemo<NoticeRowModel[]>(() => {
-    return postsQuery.items.map((post) => ({
-      key: `post-${post.id}`,
-      postId: post.id,
-      title: post.title,
-      category: categoryFromNoticePost(post, boardById.get(post.board_id)),
-      date: [formatBoardDate(post.created_at), noticeDeadlineLabel(post.deadline_at)].filter(Boolean).join(" · "),
-      isPinned: post.is_pinned,
-    }));
-  }, [boardById, postsQuery.items]);
-
-  const missingNoticeBoards = !boardsLoading && !boardsError && noticeBoards.length === 0;
-  // 첫 쪽·다음 쪽·당겨서 새로고침 중 무엇이 실패해도 앱 전체 LoadError로 덮고, 다시 시도는 실패한 조회만 다시 받는다.
-  const noticeLoadError = boardsLoadError
-    ?? (feedFailures.initial || feedFailures.nextPage ? postsQuery.error : null)
-    ?? postsQuery.refreshFirstPageError
-    ?? (missingNoticeBoards ? MISSING_NOTICE_BOARDS : null);
-  useLoadErrorOverlay(noticeLoadError, () => {
-    if (boardsError || missingNoticeBoards) void refetchBoards();
-    if (feedFailures.initial) void retryActions.retryInitial();
-    if (feedFailures.nextPage) void retryActions.retryNextPage();
-    if (feedFailures.refresh) void retryActions.retryRefresh();
-  });
-  const isLoading = boardsLoading || postsQuery.isLoading;
-  const visibleRows = realRows;
+  const feed = useNoticeFeed(selectedFilter);
+  const { postsQuery, retryActions, boardsLoading, boardsRefetching, refetchBoards, isLoading } = feed;
+  const noticeLoadError = feed.loadError;
+  useNoticeFeedErrorOverlay(feed);
+  const visibleRows = feed.rows;
 
   return (
     <View style={styles.screen}>

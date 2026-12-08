@@ -10,9 +10,11 @@ import LoadingState from "../../../components/LoadingState";
 import NoticeRow from "../../../components/NoticeRow";
 import type { SearchResult } from "../../../types";
 import { formatBoardDate } from "../../../utils/dateFormat";
+import { canLoadNextNoticePage, NOTICE_FILTERS, type NoticeFilter } from "../../../utils/noticeFeed";
 import { navigateToTabRoot } from "../../../utils/tabNavigation";
-
+import { useNoticeFeed, useNoticeFeedErrorOverlay } from "../../../hooks/useNoticeFeed";
 import EmptyState from "../../../components/EmptyState";
+
 const COLORS = {
   primary: "#2761FF",
   text: "#15171C", // Figma Notice/Search 입력 글자
@@ -21,15 +23,6 @@ const COLORS = {
   divider: "#EEF0F3",
   bg: "#FFFFFF",
 };
-
-type NoticeFilter = "all" | "academic" | "event" | "other";
-
-const NOTICE_FILTERS: { key: NoticeFilter; label: string }[] = [
-  { key: "all", label: "전체" },
-  { key: "academic", label: "학사공지" },
-  { key: "event", label: "행사공지" },
-  { key: "other", label: "기타공지" },
-];
 
 function noticeCategoryLabel(item: SearchResult) {
   const raw = (item.category ?? item.board_name).trim();
@@ -44,6 +37,8 @@ function NoticeEmptyState() {
 }
 
 // 앱에서 들어오는 검색은 공지사항 검색(/search?scope=notices) 하나뿐이다.
+// 커뮤니티·활동 인증 검색처럼 검색어를 넣기 전에는 공지 목록을 그대로 보여 주고,
+// 검색하면 결과로 바꾼다. 검색어를 지우면 다시 공지 목록으로 돌아간다(2026-12-08 사용자 결정).
 export default function SearchScreen() {
   const detailReturnRoute = "/(tabs)/search?scope=notices" as const;
   const [query, setQuery] = useState("");
@@ -58,6 +53,7 @@ export default function SearchScreen() {
   const retryPage = useRef(1);
   // 검색 결과를 받지 못하면(4xx 포함) 앱 전체 LoadError로 덮고, 다시 시도는 같은 검색을 다시 보낸다.
   useLoadErrorOverlay(requestError, () => void runSearch(retryPage.current, searchedQuery || query.trim()));
+  const feed = useNoticeFeed(selectedNoticeFilter);
 
   const handleBack = useCallback(() => {
     Keyboard.dismiss();
@@ -111,6 +107,16 @@ export default function SearchScreen() {
   };
 
   const hasSearched = Boolean(searchedQuery);
+  useNoticeFeedErrorOverlay(feed, !hasSearched);
+
+  const clearSearch = () => {
+    setQuery("");
+    setSearchedQuery("");
+    setResults([]);
+    setPage(0);
+    setTotalPages(0);
+    setRequestError(null);
+  };
 
   return (
     <View style={styles.screen}>
@@ -121,7 +127,7 @@ export default function SearchScreen() {
           setRequestError(null);
         }}
         onSubmit={() => void runSearch()}
-        onClear={() => setQuery("")}
+        onClear={clearSearch}
         onBack={handleBack}
       />
 
@@ -136,8 +142,27 @@ export default function SearchScreen() {
         })}
       </View>
 
-
-      {!hasSearched && !isLoading ? <NoticeEmptyState /> : null}
+      {!hasSearched && !isLoading ? (
+        <FlatList
+          keyboardShouldPersistTaps="handled"
+          data={feed.rows}
+          keyExtractor={(item) => item.key}
+          contentContainerStyle={[styles.listContent, !feed.isLoading && feed.rows.length === 0 ? styles.emptyContent : null]}
+          onEndReached={() => {
+            if (canLoadNextNoticePage(feed.postsQuery)) void feed.retryActions.retryNextPage();
+          }}
+          onEndReachedThreshold={0.4}
+          ListEmptyComponent={
+            feed.isLoading ? (
+              <LoadingState />
+            ) : feed.loadError ? null : (
+              <EmptyState title="등록된 공지사항이 없어요" description="새로운 공지가 등록되면 알려드릴게요" />
+            )
+          }
+          ListFooterComponent={feed.postsQuery.isFetchingNextPage ? <ActivityIndicator color={COLORS.primary} style={{ marginVertical: 18 }} /> : null}
+          renderItem={({ item, index }) => <NoticeRow item={item} isLast={index === feed.rows.length - 1} returnTo={detailReturnRoute} />}
+        />
+      ) : null}
       {isLoading ? (
         <LoadingState />
       ) : null}
