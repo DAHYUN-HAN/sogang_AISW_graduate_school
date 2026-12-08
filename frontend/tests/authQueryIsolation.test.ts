@@ -17,7 +17,7 @@ test("changing accounts discards private edit data, signed media URLs and mounte
   let cursor = 0;
   const slots: any[] = [];
   const root = runInNewContext(code, {
-    QueryClient, QueryClientProvider: "QueryClientProvider", APP_FONTS: {}, styles: {}, usePathname: () => "/home", useMemberWebFrame,
+    QueryClient, QueryClientProvider: "QueryClientProvider", APP_FONTS: {}, styles: {}, appWebFrameStyles: {}, usePathname: () => "/home", useMemberWebFrame,
     appFontStyle: () => ({ fontFamily: "Pretendard_900Black", fontWeight: "normal" }),
     useState: (initial: any) => { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === "function" ? initial() : initial; return [slots[i], () => {}]; },
     useRef: (initial: unknown) => { const i = cursor++; return slots[i] ?? (slots[i] = { current: initial }); },

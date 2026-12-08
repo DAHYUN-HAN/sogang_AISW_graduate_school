@@ -5,7 +5,7 @@ type Props<T> = {
   items: T[];
   index: number;
   onIndexChange: (next: number) => void;
-  renderItem: (item: T, index: number) => ReactNode;
+  renderItem: (item: T, index: number, pageWidth: number) => ReactNode;
   itemKey: (item: T, index: number) => string;
 };
 
@@ -67,7 +67,7 @@ export default function PhotoPager<T>({ items, index, onIndexChange, renderItem,
         {width > 0
           ? items.map((item, itemIndex) => (
               <View key={itemKey(item, itemIndex)} style={{ width, height: "100%" }}>
-                {renderItem(item, itemIndex)}
+                {renderItem(item, itemIndex, width)}
               </View>
             ))
           : null}

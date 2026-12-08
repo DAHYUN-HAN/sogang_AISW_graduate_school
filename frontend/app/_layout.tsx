@@ -9,6 +9,7 @@ import { Image, Platform, StyleSheet, useWindowDimensions, View } from "react-na
 import NotificationBootstrap from "../components/NotificationBootstrap";
 import UsageTracking from "../components/UsageTracking";
 import { useMemberWebFrame } from "../utils/adminMain";
+import { appWebFrameStyles } from "../components/AppWebFrame";
 import AppNetworkError from "../components/AppNetworkError";
 import StatusBarScrim from "../components/StatusBarScrim";
 import KeyboardViewport from "../components/KeyboardViewport";
@@ -114,10 +115,13 @@ export default function RootLayout() {
   return (
     <QueryClientProvider key={sessionKey} client={queryClient}>
       <View
-        style={[styles.viewport, useWebFrame ? styles.webViewport : null]}
+        style={[styles.viewport, useWebFrame ? appWebFrameStyles.viewport : null]}
         onLayout={isWeb ? undefined : SplashScreen.hide}
       >
-        <KeyboardViewport style={[styles.appShell, useWebFrame ? styles.webAppShell : null]}>
+        <KeyboardViewport
+          style={[appWebFrameStyles.surface, useWebFrame ? appWebFrameStyles.frame : null]}
+          testID={useWebFrame ? "member-web-frame" : undefined}
+        >
           <StatusBar style="dark" />
           <NotificationBootstrap />
           <UsageTracking />
@@ -175,20 +179,5 @@ const styles = StyleSheet.create({
   viewport: {
     flex: 1,
     backgroundColor: "#F7F8FA",
-  },
-  webViewport: {
-    alignItems: "center",
-    backgroundColor: "#ECEFF5",
-  },
-  appShell: {
-    flex: 1,
-    width: "100%",
-    backgroundColor: "#FFFFFF",
-  },
-  webAppShell: {
-    maxWidth: 405,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    borderColor: "#E1E4E9",
   },
 });

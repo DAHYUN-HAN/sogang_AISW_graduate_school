@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Pressable, ScrollView, StyleSheet } from "react-native";
 
 import MediaImage from "./MediaImage";
 import {
@@ -23,7 +23,7 @@ type Props = {
  */
 export default function AlbumThumbStrip({ items, index, onSelect }: Props) {
   const scrollRef = useRef<ScrollView | null>(null);
-  const { width } = useWindowDimensions();
+  const [width, setWidth] = useState(0);
   const targetX = albumThumbScrollX(index, items.length, width);
 
   useEffect(() => {
@@ -31,7 +31,13 @@ export default function AlbumThumbStrip({ items, index, onSelect }: Props) {
   }, [targetX]);
 
   return (
-    <ScrollView ref={scrollRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
+    <ScrollView
+      ref={scrollRef}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      contentContainerStyle={styles.strip}
+    >
       {items.map((attachment, itemIndex) => (
         <Pressable
           key={attachment.id}

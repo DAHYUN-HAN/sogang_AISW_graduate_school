@@ -627,6 +627,11 @@ Definition of done:
 
 ## Work Package 8: Phase 4 Admin Surface
 
+2026-12-08 WP8 administrator post detail uses the member web frame. A post
+opened from Board Management keeps the administrator shell and renders its
+content at the shared 405px maximum. Gallery sizing follows the visible content
+area so images and navigation fit the frame.
+
 2026-12-08 WP8 FAQ order: administrators can reorder the FAQ list on the web
 using drag and drop or the arrow keys. The ordering request includes the full
 list and the order the administrator saw. A conflicting save reloads the list.

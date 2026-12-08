@@ -20,6 +20,7 @@ import ImageViewerModal from "../../../../../components/ImageViewerModal";
 import MediaImage, { MediaImageBackground } from "../../../../../components/MediaImage";
 import PhotoPager from "../../../../../components/PhotoPager";
 import AlbumPhotoPage from "../../../../../components/AlbumPhotoPage";
+import { APP_WEB_FRAME_WIDTH } from "../../../../../components/AppWebFrame";
 import { albumPhotoAreaHeight } from "../../../../../utils/albumPhotoLayout";
 import AlbumThumbStrip from "../../../../../components/AlbumThumbStrip";
 import NaturalAspectMediaImage from "../../../../../components/NaturalAspectMediaImage";
@@ -348,9 +349,9 @@ export default function PostDetailScreen() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [pendingDeleteCommentId, setPendingDeleteCommentId] = useState<number | null>(null);
   const [galleryIndex, setGalleryIndex] = useState(0);
-  // 사진첩 사진 칸 높이 계산용: 화면 폭과 상단 바 아래 스크롤 영역 높이
+  // 사진첩 사진 칸은 상단 바 아래에서 실제로 스크롤되는 영역에 맞춘다.
   const { width: windowWidth } = useWindowDimensions();
-  const [scrollerHeight, setScrollerHeight] = useState(0);
+  const [scrollerSize, setScrollerSize] = useState({ width: 0, height: 0 });
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   // 사진을 좌우로 쓸어 넘긴다. 제스처를 '움직였을 때만' 가져오므로 그냥 탭하면
@@ -668,7 +669,12 @@ export default function PostDetailScreen() {
       ? imageAttachments[normalizedGalleryIndex]
       : imageAttachments[0];
   const galleryTotal = Math.max(imageAttachments.length, 1);
-  const albumPhotoHeight = albumPhotoAreaHeight(windowWidth, scrollerHeight, imageAttachments.length > 1);
+  const initialAlbumWidth = Platform.OS === "web" ? Math.min(windowWidth, APP_WEB_FRAME_WIDTH) : windowWidth;
+  const albumPhotoHeight = albumPhotoAreaHeight(
+    scrollerSize.width || initialAlbumWidth,
+    scrollerSize.height,
+    imageAttachments.length > 1,
+  );
   const hasVisualHero = board?.board_type === "album" || isActivityCertification || hasCouncilGallery;
   // 사진첩·활동인증은 PhotoPager가 네이티브 스크롤로 처리하므로 여기서는 끈다.
   // 원우회 활동만 사진 원래 비율로 보여 주는 디자인이라 아직 PanResponder를 쓴다.
@@ -924,7 +930,7 @@ export default function PostDetailScreen() {
             items={imageAttachments}
             itemKey={(attachment) => String(attachment.id)}
             onIndexChange={setGalleryIndex}
-            renderItem={(attachment, itemIndex) => (
+            renderItem={(attachment, itemIndex, pageWidth) => (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${itemIndex + 1}번째 사진 크게 보기`}
@@ -936,7 +942,7 @@ export default function PostDetailScreen() {
                   media={attachment}
                   position={itemIndex + 1}
                   total={imageAttachments.length}
-                  width={windowWidth}
+                  width={pageWidth}
                 />
               </Pressable>
             )}
@@ -1072,7 +1078,10 @@ export default function PostDetailScreen() {
 
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        onLayout={(event) => setScrollerHeight(event.nativeEvent.layout.height)}
+        onLayout={(event) => {
+          const { width, height } = event.nativeEvent.layout;
+          setScrollerSize((previous) => previous.width === width && previous.height === height ? previous : { width, height });
+        }}
         style={styles.scroller} contentContainerStyle={[styles.content, isAdminParticipationGuide || isCouncilActivityEntry || isPhotoAlbum || commentsDisabled ? styles.contentWithoutCommentBar : null]}>
         {!isAdminParticipationGuide ? visualHeroSection : null}
 
