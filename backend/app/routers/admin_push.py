@@ -86,7 +86,8 @@ def _default_audience(event_type: str) -> str:
     return "active_admins" if event_type in INTAKE_PUSH_EVENT_TYPES else "author"
 
 
-def _policy_payload(event_type: str, policy: ManagedPushPolicy | None, recipient_ids: list[int]) -> dict:
+def _policy_payload(event_type: str, policy: ManagedPushPolicy | None, recipients: dict[int, str]) -> dict:
+    recipient_ids = list(recipients)
     return {
         "event_type": event_type,
         "enabled": policy.enabled if policy else True,
@@ -94,18 +95,20 @@ def _policy_payload(event_type: str, policy: ManagedPushPolicy | None, recipient
         "revision": policy.revision if policy else 0,
         "recipient_ids": recipient_ids,
         "admin_ids": recipient_ids,
+        "recipients": [{"id": user_id, "nickname": nickname} for user_id, nickname in recipients.items()],
     }
 
 
 @router.get("/policies")
 def list_policies(db: Session = Depends(get_db)):
     policies = {policy.event_type: policy for policy in db.scalars(select(ManagedPushPolicy))}
-    targets = defaultdict(list)
-    for event_type, user_id in db.execute(
-        select(ManagedPushPolicyTarget.event_type, ManagedPushPolicyTarget.user_id)
+    targets: defaultdict[str, dict[int, str]] = defaultdict(dict)
+    for event_type, user_id, nickname in db.execute(
+        select(ManagedPushPolicyTarget.event_type, ManagedPushPolicyTarget.user_id, User.nickname)
+        .join(User, User.id == ManagedPushPolicyTarget.user_id)
         .order_by(ManagedPushPolicyTarget.user_id)
     ):
-        targets[event_type].append(user_id)
+        targets[event_type][user_id] = nickname
     return success_response([_policy_payload(event, policies.get(event), targets[event]) for event in COUNCIL_PUSH_EVENT_TYPES])
 
 
@@ -127,13 +130,16 @@ def update_policy(
     if not is_selected and requested:
         raise AppException(422, "Select a designated audience before specifying recipients.", "INVALID_PUSH_AUDIENCE")
 
-    recipient_ids: list[int] = []
+    recipients: dict[int, str] = {}
     if is_selected:
-        candidates = select(User.id).where(User.id.in_(requested), User.is_active.is_(True))
+        candidates = select(User.id, User.nickname).where(User.id.in_(requested), User.is_active.is_(True))
         if payload.audience == "selected_admins":
             candidates = candidates.where(User.role == "admin")
-        recipient_ids = list(db.scalars(candidates.order_by(User.id).with_for_update(read=True, key_share=True)))
-        if payload.enabled and (not requested or set(recipient_ids) != requested):
+        recipients = {
+            user_id: nickname
+            for user_id, nickname in db.execute(candidates.order_by(User.id).with_for_update(read=True, key_share=True))
+        }
+        if payload.enabled and (not requested or recipients.keys() != requested):
             target = "administrator" if payload.audience == "selected_admins" else "member account"
             raise AppException(422, f"Choose at least one active {target}.", "INVALID_PUSH_RECIPIENTS")
 
@@ -146,10 +152,16 @@ def update_policy(
         .order_by(ManagedPushPolicyTarget.user_id)
     ))
     old_ids = [target.user_id for target in existing_targets]
-    previous = _policy_payload(event_type, policy, old_ids)
+    recipient_ids = list(recipients)
     if (policy.enabled, policy.audience, old_ids) == (payload.enabled, payload.audience, recipient_ids):
-        return success_response(previous)
+        return success_response(_policy_payload(event_type, policy, recipients))
 
+    previous = {
+        "enabled": policy.enabled,
+        "audience": policy.audience,
+        "revision": policy.revision,
+        "recipient_count": len(old_ids),
+    }
     policy.enabled = payload.enabled
     policy.audience = payload.audience
     policy.revision += 1
@@ -158,7 +170,7 @@ def update_policy(
             db.delete(target)
     db.add_all(ManagedPushPolicyTarget(event_type=event_type, user_id=user_id) for user_id in recipient_ids if user_id not in old_ids)
     cancel_pending_policy_pushes(db, event_type, policy.revision)
-    result = _policy_payload(event_type, policy, recipient_ids)
+    result = _policy_payload(event_type, policy, recipients)
     log_admin_action(
         db,
         actor_id=actor.id,
@@ -166,7 +178,7 @@ def update_policy(
         target_type="push_policy",
         details={
             "event_type": event_type,
-            "before": {**{key: previous[key] for key in ("enabled", "audience", "revision")}, "recipient_count": len(old_ids)},
+            "before": previous,
             "after": {**{key: result[key] for key in ("enabled", "audience", "revision")}, "recipient_count": len(recipient_ids)},
         },
     )

@@ -580,6 +580,7 @@ export type AdminPushPolicy = Omit<AdminPushPolicyInput, "recipient_ids"> & {
   event_type: AdminPushEvent;
   recipient_ids?: number[];
   admin_ids?: number[];
+  recipients?: AdminPushNamedRecipient[];
 };
 export type AdminPushStatus = "pending" | "accepted" | "delivered" | "partial" | "failed" | "unknown" | "skipped";
 export type AdminPushHistoryFilter = {
@@ -597,6 +598,7 @@ export type AdminPushAudienceMember = {
   nickname: string;
   role: "user" | "admin";
 };
+export type AdminPushNamedRecipient = Pick<AdminPushAudienceMember, "id" | "nickname">;
 export type AdminPushHistoryRow = {
   id: number;
   event_type: AdminPushHistoryEvent;

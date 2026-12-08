@@ -450,6 +450,9 @@ Definition of done:
 
 ## Work Package 6: Phase 4 Notifications and Notices
 
+- 2026-12-08 WP6/WP8: Saved intake push recipients display their current
+  names when administrators reopen the policy or search across member pages.
+
 - 2026-12-07 WP6/WP8/WP9: migration `0044_drop_poll_parent_times` removes the
   unused parent poll deadline and closure columns. Question times, votes and
   the existing poll API contract are preserved.

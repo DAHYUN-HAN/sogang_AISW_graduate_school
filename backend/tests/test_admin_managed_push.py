@@ -41,6 +41,48 @@ def test_push_policy_requires_an_admin_and_rejects_stale_or_invalid_updates(api)
     assert audit[0]["details"]["event_type"] == "suggestion_intake"
 
 
+def test_push_policy_returns_current_recipient_names_for_get_save_and_unchanged_save(api):
+    policies_path = "/api/admin/push/policies"
+    save_path = f"{policies_path}/suggestion_intake"
+    admin = api.headers["admin"]
+    request = {
+        "enabled": True,
+        "audience": "selected_members",
+        "recipient_ids": [2, 1],
+        "revision": 0,
+    }
+
+    empty = api.client.get(policies_path, headers=admin).json()["data"]
+    assert all(item["recipients"] == [] for item in empty)
+
+    saved = api.client.put(save_path, headers=admin, json=request)
+    assert saved.status_code == 200, saved.text
+    data = saved.json()["data"]
+    assert data["admin_ids"] == data["recipient_ids"] == [1, 2]
+    assert data["recipients"] == [{"id": 1, "nickname": "Owner"}, {"id": 2, "nickname": "Other"}]
+
+    with api.session() as db:
+        db.get(User, 2).nickname = "Renewed account"
+        db.commit()
+
+    listed = api.client.get(policies_path, headers=admin).json()["data"]
+    selected = next(item for item in listed if item["event_type"] == "suggestion_intake")
+    assert selected["recipient_ids"] == [1, 2]
+    assert selected["recipients"] == [{"id": 1, "nickname": "Owner"}, {"id": 2, "nickname": "Renewed account"}]
+    assert selected["revision"] == data["revision"]
+
+    unchanged = api.client.put(save_path, headers=admin, json={**request, "revision": data["revision"]})
+    assert unchanged.status_code == 200, unchanged.text
+    assert unchanged.json()["data"] == selected
+
+    audit = api.client.get("/api/admin/audit-logs?action=push.policy.update", headers=admin).json()["data"]
+    assert [entry["details"] for entry in audit] == [{
+        "event_type": "suggestion_intake",
+        "before": {"enabled": True, "audience": "active_admins", "revision": 0, "recipient_count": 0},
+        "after": {"enabled": True, "audience": "selected_members", "revision": 1, "recipient_count": 2},
+    }]
+
+
 def test_selected_members_policy_rejects_inactive_accounts_and_conflicting_aliases(api):
     with api.session() as db:
         db.get(User, 2).is_active = False

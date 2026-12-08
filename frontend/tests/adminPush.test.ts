@@ -108,6 +108,63 @@ test("assignment action only edits a draft before the explicit policy save", () 
   assert.equal(form.audience, "active_admins");
 });
 
+type RenderedElement = { type: string; props: Record<string, unknown>; children: unknown[] };
+
+function renderPushComponent(file: string, name: string, props: object, context: object) {
+  const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const component = source.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === name);
+  assert.ok(component, name);
+  const code = ts.transpileModule(`(${component.getText(source).replace(/^export /, "")})(props)`, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React, jsxFactory: "element", jsxFragmentFactory: "Fragment" },
+  }).outputText;
+  return runInNewContext(code, {
+    props,
+    Fragment: "Fragment",
+    useState: (initial: unknown) => [initial, () => {}],
+    element: (type: string, props: object, ...children: unknown[]) => ({ type, props, children }),
+    ...context,
+  });
+}
+
+function elementsOfType(node: unknown, type: string): RenderedElement[] {
+  if (Array.isArray(node)) return node.flatMap((child) => elementsOfType(child, type));
+  if (!node || typeof node !== "object" || !("children" in node)) return [];
+  const element = node as RenderedElement;
+  return element.type === type ? [element] : elementsOfType(element.children, type);
+}
+
+test("an off-page saved push recipient renders their nickname and is removed by member ID", () => {
+  const policy = {
+    event_type: "mutual_aid_intake", enabled: true, audience: "selected_members", revision: 8,
+    recipient_ids: [42, 77], recipients: [{ id: 77, nickname: "동명이인" }, { id: 42, nickname: "동명이인" }],
+  };
+  const common = { ActionButton: "ActionButton", Chip: "Chip", Text: "Text", View: "View" };
+  const editor = renderPushComponent("components/admin/pages/AdminPushPage.tsx", "PushPolicyEditor", { policy }, {
+    ...common, Panel: "Panel", Switch: "Switch", PushAudiencePicker: "PushAudiencePicker", styles: {},
+    PUSH_EVENT_LABELS: { mutual_aid_intake: "상조회 접수" }, PUSH_SELECTED_MAX: 500,
+    pushPolicyInput,
+    intakeAudiences: [["selected_members", "선택한 회원"]], isExplicitPushAudience: () => true,
+    useQueryClient: () => ({}), useMutation: () => ({ isPending: false }),
+  });
+  const [picker] = elementsOfType(editor, "PushAudiencePicker");
+  assert.ok(picker);
+  const changes: number[][] = [];
+  const rendered = renderPushComponent("components/admin/AdminPushControls.tsx", "PushAudiencePicker", {
+    ...picker.props, namedRecipient: { id: 42, nickname: "이전 이름" },
+    onChange: (ids: number[]) => changes.push(ids),
+  }, {
+    ...common, TextInput: "TextInput", Pressable: "Pressable", PushPager: "PushPager", pushAdminStyles: {},
+    useDeferredValue: (value: unknown) => value,
+    useQuery: () => ({ data: { data: [{ id: 9, nickname: "현재 페이지 회원", username: "member9", role: "user" }] } }),
+  });
+  const chips = elementsOfType(rendered, "Chip");
+  assert.deepEqual(chips.map(({ props }) => [props.key, props.label]), [[42, "동명이인 ×"], [77, "동명이인 ×"]]);
+  const remove = chips[0].props.onPress;
+  assert.equal(typeof remove, "function");
+  (remove as () => void)();
+  assert.deepEqual(changes.map((ids) => [...ids]), [[77]]);
+});
+
 test("reviewing multiple manual drafts sends nothing and keeps each prior request ID", () => {
   const priorReviews = { current: new Map() };
   const previews: unknown[] = [];

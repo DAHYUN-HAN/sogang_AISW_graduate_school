@@ -3,7 +3,7 @@ import { useDeferredValue, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
 import { adminApi } from "../../services/api";
-import type { AdminPushAudienceMember } from "../../types";
+import type { AdminPushAudienceMember, AdminPushNamedRecipient } from "../../types";
 import { AppText as Text, AppTextInput as TextInput } from "../AppTypography";
 import { ActionButton, Chip, COLORS } from "./AdminControls";
 
@@ -32,12 +32,13 @@ export function PushPager({ page, total, busy, onChange }: {
   );
 }
 
-export function PushAudiencePicker({ kind, ids, max, disabled, namedRecipient, onChange }: {
+export function PushAudiencePicker({ kind, ids, max, disabled, namedRecipient, savedRecipients, onChange }: {
   kind: "admins" | "all";
   ids: number[];
   max: number;
   disabled?: boolean;
-  namedRecipient?: AdminPushAudienceMember;
+  namedRecipient?: AdminPushNamedRecipient;
+  savedRecipients?: AdminPushNamedRecipient[];
   onChange: (ids: number[], member?: AdminPushAudienceMember) => void;
 }) {
   const [term, setTerm] = useState("");
@@ -49,6 +50,7 @@ export function PushAudiencePicker({ kind, ids, max, disabled, namedRecipient, o
     queryFn: () => adminApi.getPushAudience({ kind, search: search || undefined, page, size: 10 }),
   });
   const members = audience.data?.data ?? [];
+  const savedNames = new Map(savedRecipients?.map(({ id, nickname }) => [id, nickname]));
   const toggle = (member: AdminPushAudienceMember) => {
     setKnownNames((previous) => ({ ...previous, [member.id]: member.nickname }));
     onChange(ids.includes(member.id) ? ids.filter((id) => id !== member.id) : [...ids, member.id], member);
@@ -59,14 +61,21 @@ export function PushAudiencePicker({ kind, ids, max, disabled, namedRecipient, o
       <Text style={pushAdminStyles.label}>선택 {ids.length}명</Text>
       {ids.length > 0 && (
         <View style={pushAdminStyles.row}>
-          {ids.map((id) => (
-            <Chip
-              key={id}
-              label={`${knownNames[id] || (namedRecipient?.id === id ? namedRecipient.nickname : undefined) || members.find((member) => member.id === id)?.nickname || `회원 #${id}`} ×`}
-              onPress={disabled ? undefined : () => onChange(ids.filter((value) => value !== id))}
-              active
-            />
-          ))}
+          {ids.map((id) => {
+            const name = savedNames.get(id)
+              || knownNames[id]
+              || (namedRecipient?.id === id ? namedRecipient.nickname : undefined)
+              || members.find((member) => member.id === id)?.nickname
+              || `회원 #${id}`;
+            return (
+              <Chip
+                key={id}
+                label={`${name} ×`}
+                onPress={disabled ? undefined : () => onChange(ids.filter((value) => value !== id))}
+                active
+              />
+            );
+          })}
         </View>
       )}
       <TextInput

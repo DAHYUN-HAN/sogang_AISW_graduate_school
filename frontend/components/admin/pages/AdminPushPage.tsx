@@ -126,7 +126,7 @@ function PushPolicyEditor({ policy, recipient }: { policy: AdminPushPolicy; reci
               ))}
             </View>
             {selected && <PushAudiencePicker key={form.audience} kind={form.audience === "selected_members" ? "all" : "admins"}
-              ids={form.recipient_ids} max={PUSH_SELECTED_MAX} namedRecipient={recipient}
+              ids={form.recipient_ids} max={PUSH_SELECTED_MAX} namedRecipient={recipient} savedRecipients={policy.recipients}
               disabled={update.isPending || conflict} onChange={(recipient_ids) => edit({ recipient_ids })} />}
           </>
         ) : <Text style={styles.muted}>수신 대상은 제출자입니다.</Text>}
