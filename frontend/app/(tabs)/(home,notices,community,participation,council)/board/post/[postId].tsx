@@ -2117,7 +2117,7 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 12,
     fontWeight: "400",
-    lineHeight: 15,
+    lineHeight: 14, // 피그마 12/09(22번): 장수 표시 상자 높이 22(4 + 14 + 4)
   },
   // 피그마 12/09: 상세 화면 글 제목은 게시판과 상관없이 모두 19 Medium · 줄 높이 140%.
   // 앱 바 제목(18 Medium)보다 한 단계 크다.
@@ -2284,12 +2284,14 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
   },
+  // 피그마 12/09(22번): 상세 화면 참가자 칩도 쓰기 화면과 같은 높이 28 · 좌우 10
   certParticipantChip: {
+    height: 28,
+    justifyContent: "center",
     borderWidth: 0.5,
     borderColor: "#E1E4E9",
     borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 10,
   },
   certParticipantChipText: {
     color: COLORS.text,

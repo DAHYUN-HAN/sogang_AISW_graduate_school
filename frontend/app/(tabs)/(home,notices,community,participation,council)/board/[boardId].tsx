@@ -1318,8 +1318,8 @@ const styles = StyleSheet.create({
     borderWidth: 0.5,
     borderColor: "#E1E4E9",
     backgroundColor: "#FFFFFF",
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    height: 30, // 피그마 12/09(22번): 목록 위 분류 칩은 높이 30 · 좌우 14 · 13 Regular
+    paddingHorizontal: 14,
   },
   filterChipActive: {
     borderColor: "#15171C",

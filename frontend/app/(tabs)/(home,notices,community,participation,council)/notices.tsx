@@ -211,8 +211,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderWidth: 0.5,
     borderColor: "#E1E4E9",
+    height: 30, // 피그마 12/09(22번): 목록 위 분류 칩은 높이 30 · 좌우 14 · 13 Regular
     paddingHorizontal: 14,
-    paddingVertical: 8,
   },
   filterChipActive: {
     backgroundColor: "#15171C",
@@ -222,6 +222,7 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     fontSize: 13,
     fontWeight: "400",
+    lineHeight: 16,
   },
   filterTextActive: {
     color: "#FFFFFF",

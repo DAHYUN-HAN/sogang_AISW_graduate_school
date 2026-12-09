@@ -328,7 +328,7 @@ function HomeBanner({
     >
       <View pointerEvents="none" style={styles.bannerPagerPosition}>
         <View style={styles.bannerPager}>
-          <Text style={styles.bannerPagerText}>{pageIndex}/{pageTotal}</Text>
+          <Text style={styles.bannerPagerText}>{pageIndex} / {pageTotal}</Text>
         </View>
       </View>
     </MediaImageBackground>
@@ -1044,7 +1044,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(255,255,255,0.18)",
-    paddingHorizontal: 12,
+    paddingHorizontal: 10, // 피그마 12/09(22번): 사진 장수 표시는 '1 / 3' · 좌우 10 · 12 Regular
     paddingVertical: 4,
   },
   bannerPagerText: {
