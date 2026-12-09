@@ -1,5 +1,13 @@
 # Codex Work Backlog
 
+2026-12-09 WP3/WP5/WP8/WP9: retire the ten designated legacy boards after
+verifying a private database and attachment backup. Remove the Home popular
+posts section and ordinary post-card pin badge. Keep pinned notices and existing
+event links. Normalize the combined registration major and existing user
+profiles to `데이터사이언스·인공지능`. Limit suggestion replies and mutual-aid
+status editing to the administrator web workspace. The native source changes
+ship with the next app release.
+
 2026-12-09 WP3/WP9: support exact-address signup verification mail suppression through
 `REGISTRATION_VERIFICATION_SUPPRESSED_EMAILS` in the private API environment. The default
 list is empty. Editing the setting and recreating the API container changes the suppression list.

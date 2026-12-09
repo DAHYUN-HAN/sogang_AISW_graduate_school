@@ -519,7 +519,7 @@ def _post_feed_scope_filter(scope: str):
     if scope == "resources":
         return Board.category == "resources"
     return or_(
-        Board.slug.in_(["council-activity", "gsa-activity"]),
+        Board.slug == "gsa-activity",
         and_(
             Board.board_type == "notice",
             Post.metadata_json["show_in_council_activity"].as_boolean().is_(True),

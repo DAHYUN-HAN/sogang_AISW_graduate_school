@@ -307,6 +307,8 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
   const lastFocusedPostIdRef = useRef<number | null>(null);
   const userId = useUserStore((state) => state.userId);
   const currentUser = useUserStore((state) => state.user);
+  const isAdmin = isAdminUser(currentUser);
+  const canManageCase = Platform.OS === "web" && adminWorkspace && isAdmin;
 
   const { data: postRes, isError, error, isLoading, refetch } = usePostDetail(postId);
   const { data: boardsRes } = useBoardsQuery();
@@ -396,7 +398,7 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
   }, [post]);
 
   useEffect(() => {
-    if (!post) return;
+    if (!canManageCase || !post) return;
     if (caseDraft.current?.postId === post.id && caseDraft.current.editing) return;
     caseDraft.current = {
       postId: post.id, revision: post.suggestion?.revision ?? post.mutual_aid?.revision, editing: false,
@@ -406,7 +408,7 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
     setSuggestionReply(post.suggestion?.admin_reply ?? "");
     setMutualAidStatus(post.mutual_aid?.status ?? "processing");
     setMutualAidRejectionReason(post.mutual_aid?.rejection_reason ?? "");
-  }, [post]);
+  }, [canManageCase, post]);
 
   const trackCaseEdit = () => {
     if (caseDraft.current?.postId === postId) caseDraft.current.editing = true;
@@ -542,7 +544,6 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
   }
 
   const isMine = post.author_id === userId;
-  const isAdmin = isAdminUser(currentUser);
   const isCouncilActivity = board?.board_type === "activity_history";
   const isPhotoAlbum = board?.board_type === "album";
   const showExistingPostActions = !isPhotoAlbum && !isCouncilActivity;
@@ -1367,7 +1368,7 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
           </View>
         ) : null}
 
-        {post.suggestion && isAdmin ? (
+        {post.suggestion && canManageCase ? (
           <View style={styles.suggestionBox}>
             <Text style={styles.suggestionTitle}>관리자 답변 관리</Text>
             <Text style={styles.suggestionStatus}>{currentSuggestionLabel}</Text>
@@ -1418,80 +1419,78 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
           </View>
         ) : null}
 
-        {post.mutual_aid?.rejection_reason && !isAdmin ? (
+        {post.mutual_aid?.rejection_reason && !canManageCase ? (
           <View style={styles.mutualAidRejectionBox}>
             <Text style={styles.mutualAidRejectionTitle}>반려 사유</Text>
             <Text style={styles.mutualAidRejectionBody}>{post.mutual_aid.rejection_reason}</Text>
           </View>
         ) : null}
 
-        {post.mutual_aid && isAdmin ? (
+        {post.mutual_aid && canManageCase ? (
           <View style={styles.suggestionBox}>
             <Text style={styles.suggestionTitle}>상조회 처리 상태</Text>
             <Text style={styles.suggestionStatus}>{currentMutualAidLabel}</Text>
             {post.mutual_aid.rejection_reason ? (
               <Text style={styles.suggestionBody}>반려 사유: {post.mutual_aid.rejection_reason}</Text>
             ) : null}
-            {isAdmin ? (
-              <View style={styles.adminReplyBox}>
-                <View style={styles.statusRow}>
-                  {MUTUAL_AID_STATUSES.map((status) => (
-                    <Pressable
-                      key={status.value}
-                      disabled={updateMutualAidMutation.isPending}
-                      onPress={() => { trackCaseEdit(); setMutualAidStatus(status.value); }}
-                      style={[styles.statusChip, mutualAidStatus === status.value ? styles.statusChipActive : null]}
-                    >
-                      <Text style={[styles.statusChipText, mutualAidStatus === status.value ? styles.statusChipTextActive : null]}>
-                        {status.label}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-                {mutualAidStatus === "rejected" ? (
-                  <TextInput
-                    multiline
-                    value={mutualAidRejectionReason}
-                    editable={!updateMutualAidMutation.isPending}
-                    onChangeText={(value) => { trackCaseEdit(); setMutualAidRejectionReason(value); }}
-                    placeholder="반려 사유를 입력하세요"
-                    placeholderTextColor={COLORS.subtle}
-                    style={styles.replyTextarea}
-                  />
-                ) : null}
-                <Pressable
-                  disabled={updateMutualAidMutation.isPending || caseConflict || caseReloading}
-                  onPress={() => {
-                    if (mutualAidStatus === "rejected" && !mutualAidRejectionReason.trim()) {
-                      Alert.alert("반려 사유 필요", "반려 사유를 입력해주세요.");
-                      return;
-                    }
-                    trackCaseEdit();
-                    updateMutualAidMutation.mutate(
-                      {
-                        status: mutualAidStatus,
-                        rejection_reason: mutualAidStatus === "rejected" ? mutualAidRejectionReason.trim() : undefined,
-                        expected_revision: caseDraft.current?.revision,
-                      },
-                      {
-                        onSuccess: (result) => {
-                          finishCaseSave(result.data.mutual_aid?.revision);
-                          Alert.alert("상태 저장", "상조회 처리 상태가 저장되었습니다.");
-                        },
-                        onError: handleCaseSaveError,
-                      }
-                    );
-                  }}
-                  style={styles.replySaveButton}
-                >
-                  <Text style={styles.replySaveText}>상태 저장</Text>
-                </Pressable>
+            <View style={styles.adminReplyBox}>
+              <View style={styles.statusRow}>
+                {MUTUAL_AID_STATUSES.map((status) => (
+                  <Pressable
+                    key={status.value}
+                    disabled={updateMutualAidMutation.isPending}
+                    onPress={() => { trackCaseEdit(); setMutualAidStatus(status.value); }}
+                    style={[styles.statusChip, mutualAidStatus === status.value ? styles.statusChipActive : null]}
+                  >
+                    <Text style={[styles.statusChipText, mutualAidStatus === status.value ? styles.statusChipTextActive : null]}>
+                      {status.label}
+                    </Text>
+                  </Pressable>
+                ))}
               </View>
-            ) : null}
+              {mutualAidStatus === "rejected" ? (
+                <TextInput
+                  multiline
+                  value={mutualAidRejectionReason}
+                  editable={!updateMutualAidMutation.isPending}
+                  onChangeText={(value) => { trackCaseEdit(); setMutualAidRejectionReason(value); }}
+                  placeholder="반려 사유를 입력하세요"
+                  placeholderTextColor={COLORS.subtle}
+                  style={styles.replyTextarea}
+                />
+              ) : null}
+              <Pressable
+                disabled={updateMutualAidMutation.isPending || caseConflict || caseReloading}
+                onPress={() => {
+                  if (mutualAidStatus === "rejected" && !mutualAidRejectionReason.trim()) {
+                    Alert.alert("반려 사유 필요", "반려 사유를 입력해주세요.");
+                    return;
+                  }
+                  trackCaseEdit();
+                  updateMutualAidMutation.mutate(
+                    {
+                      status: mutualAidStatus,
+                      rejection_reason: mutualAidStatus === "rejected" ? mutualAidRejectionReason.trim() : undefined,
+                      expected_revision: caseDraft.current?.revision,
+                    },
+                    {
+                      onSuccess: (result) => {
+                        finishCaseSave(result.data.mutual_aid?.revision);
+                        Alert.alert("상태 저장", "상조회 처리 상태가 저장되었습니다.");
+                      },
+                      onError: handleCaseSaveError,
+                    }
+                  );
+                }}
+                style={styles.replySaveButton}
+              >
+                <Text style={styles.replySaveText}>상태 저장</Text>
+              </Pressable>
+            </View>
           </View>
         ) : null}
 
-        {caseConflict && isAdmin && (post.suggestion || post.mutual_aid) ? (
+        {caseConflict && canManageCase && (post.suggestion || post.mutual_aid) ? (
           <View style={styles.adminReplyBox}>
             <Text accessibilityRole="alert">다른 관리자가 이 접수 건을 처리했습니다. 현재 입력은 유지됩니다.</Text>
             <Pressable accessibilityRole="button" disabled={caseReloading} onPress={() => void reloadCase()} style={styles.replySaveButton}>

@@ -20,7 +20,7 @@ async function shouldShow(overrides: Partial<Parameters<Policy>[0]> = {}) {
     canManagePost: false,
     isSuggestionRequest: false,
     isAdminOnlyBoard: false,
-    boardSlug: "community-major",
+    boardSlug: "custom-community",
     ...overrides,
   });
 }

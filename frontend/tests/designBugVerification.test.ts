@@ -41,14 +41,11 @@ test("#2 메인 배너는 설정된 목적지로 직접 이동한다", () => {
   assert.doesNotMatch(homeSource, /banner\/preview|banner\/detail/);
 });
 
-test("#66·67·68 홈과 하단 탭은 디자인 기준 아이콘과 정렬을 사용한다", () => {
+test("#66·67 홈 달력과 하단 탭은 디자인 기준 아이콘과 정렬을 사용한다", () => {
   assert.match(tabLayoutSource, /<HomeTabIcon color=\{tabIconColor\(focused, color\)\} size=\{22\} \/>/);
   assert.match(tabLayoutSource, /<NoticeTabIcon color=\{tabIconColor\(focused, color\)\} size=\{22\} \/>/);
-  assert.match(homeSource, /name="chatbubble-outline"/);
-  assert.match(homeSource, /name="heart-outline"/);
   assert.match(calendarSource, /dayText:[\s\S]*lineHeight: r\(16\)/);
   assert.match(calendarSource, /dayText:[\s\S]*textAlign: "center"/);
-  assert.match(homeSource, /name="chatbubble-outline" size=\{11\}/);
 });
 
 test("#5·6·7·11·18 공지와 스터디의 태그 문구 및 상태를 실제 메타데이터에서 만든다", () => {

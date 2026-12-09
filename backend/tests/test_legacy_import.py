@@ -67,8 +67,8 @@ def test_staging_sheet_uses_target_board_name_as_visible_category(api) -> None:
         row_number=1,
         data={
             "writeId": "staging-1",
-            "boardName": "전공 커뮤니티",
-            "title": "전공 질문",
+            "boardName": "자료 공유",
+            "title": "시험 자료",
             "content": "본문",
             "writeUser": "72기 작성자",
             "cohort": "72기",
@@ -77,10 +77,10 @@ def test_staging_sheet_uses_target_board_name_as_visible_category(api) -> None:
     )
     with api.session() as db:
         board = Board(
-            name="전공 커뮤니티",
-            slug="community-major",
-            category="community",
-            board_type="post",
+            name="시험 족보",
+            slug="exam-archive",
+            category="resources",
+            board_type="resource",
             read_permission="user",
             write_permission="user",
         )
@@ -90,7 +90,37 @@ def test_staging_sheet_uses_target_board_name_as_visible_category(api) -> None:
         posts, _, _ = import_articles_and_specials(db, [row], [], apply=True)
         db.commit()
 
-        assert posts["staging-1"].category == "전공 커뮤니티"
+        assert posts["staging-1"].category == "시험 족보"
+
+
+def test_retired_legacy_article_is_ledger_only_even_when_old_board_exists(api) -> None:
+    row = SourceRow(
+        "board_articles_ver2.xlsx", "자유게시판", 1,
+        {"writeId": "retired-1", "boardName": "전공 커뮤니티", "title": "보관 글",
+         "content": "공개하지 않는 본문", "date": datetime(2025, 1, 1, 9, 0, 0)},
+    )
+    with api.session() as db:
+        db.add(Board(name="전공 커뮤니티", slug="community-major", category="community"))
+        db.add(LegacyImportRecord(
+            source_file=row.source_file, source_sheet=row.sheet, source_row=row.row_number,
+            entity_type="article", source_id=row.source_id, source_hash=row.source_hash,
+            action="created", status="imported", target_table="posts", target_id=999,
+        ))
+        db.commit()
+
+        posts, stats, source_ids = import_articles_and_specials(db, [row], [], apply=True)
+        assert row.source_id in source_ids
+        assert row.source_id not in posts
+        assert stats["archived_retired_articles"] == 1
+        records = {
+            record.entity_type: record
+            for record in db.scalars(select(LegacyImportRecord).where(LegacyImportRecord.source_id == row.source_id))
+        }
+        archived = records["retired_article"]
+        assert (archived.status, archived.reason) == ("archived", "retired_board:community-major")
+        original = records["article"]
+        assert (original.status, original.target_id) == ("imported", 999)
+        assert db.scalar(select(Post.id).where(Post.title == "보관 글")) is None
 
 
 def test_import_target_rejects_source_database() -> None:
@@ -409,7 +439,7 @@ def test_study_activity_import_does_not_link_same_legacy_id_from_another_board(a
         row_number=14,
         data={
             "writeId": "9740702",
-            "boardName": "전공 커뮤니티",
+            "boardName": "자료 공유",
             "title": "동일 ID의 다른 게시판 글",
             "content": "일반 게시글",
             "writeUser": "74기 작성자",
@@ -433,10 +463,10 @@ def test_study_activity_import_does_not_link_same_legacy_id_from_another_board(a
         db.add_all(
             [
                 Board(
-                    name="Major Community",
-                    slug="community-major",
-                    category="community",
-                    board_type="post",
+                    name="Exam Archive",
+                    slug="exam-archive",
+                    category="resources",
+                    board_type="resource",
                     read_permission="user",
                     write_permission="user",
                 ),
@@ -457,6 +487,7 @@ def test_study_activity_import_does_not_link_same_legacy_id_from_another_board(a
         )
         db.commit()
 
+        assert wrong_source.source_id in posts
         assert "activity_source_post_id" not in posts[activity.source_id].metadata_json
 
 

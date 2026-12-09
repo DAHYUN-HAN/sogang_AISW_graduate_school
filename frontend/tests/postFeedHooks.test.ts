@@ -416,7 +416,7 @@ test("좋아요 뒤에는 인기순 aggregate만 stale 처리해 순서를 재�
   assert.equal(queryClient.getQueryState(boardPopularKey)?.isInvalidated, false);
 });
 
-test("좋아요는 board metadata의 aggregate popular scope와 정확한 Home popular만 stale 처리한다", async () => {
+test("좋아요는 해당 게시판의 인기 통합 피드를 갱신한다", async () => {
   const { hooks } = await modules();
   const queryClient = new QueryClient();
   const resourcesPopular = ["posts", "feed", "resources", { sort: "popular" }] as const;
@@ -438,28 +438,24 @@ test("좋아요는 board metadata의 aggregate popular scope와 정확한 Home p
   await hooks.invalidatePostLikeCaches(queryClient, 7, { category: "resources" });
 
   assert.equal(queryClient.getQueryState(resourcesPopular)?.isInvalidated, true);
-  assert.equal(queryClient.getQueryState(homePopular)?.isInvalidated, true);
+  assert.equal(queryClient.getQueryState(homePopular)?.isInvalidated, false);
   assert.equal(queryClient.getQueryState(noticesPopular)?.isInvalidated, false);
   assert.equal(queryClient.getQueryState(councilPopular)?.isInvalidated, false);
   assert.equal(queryClient.getQueryState(resourcesLatest)?.isInvalidated, false);
   assert.equal(queryClient.getQueryState(siblingHomePopular)?.isInvalidated, false);
 });
 
-test("cold deep-link 좋아요는 board metadata가 없으면 모든 aggregate popular와 해당 Home popular를 보수적으로 stale 처리한다", async () => {
+test("cold deep-link 좋아요는 board metadata가 없으면 모든 인기 통합 피드를 갱신한다", async () => {
   const { hooks } = await modules();
   const queryClient = new QueryClient();
   const resourcesPopular = ["posts", "feed", "resources", { sort: "popular" }] as const;
   const noticesPopular = ["posts", "feed", "notices", { sort: "popular" }] as const;
   const councilPopular = ["posts", "feed", "council_activity", { sort: "popular" }] as const;
   const resourcesLatest = ["posts", "feed", "resources", { sort: "latest" }] as const;
-  const homePopular = ["home", "popular", 7] as const;
-  const siblingHomePopular = ["home", "popular", 8] as const;
   queryClient.setQueryData(resourcesPopular, firstPostPageData(page(1, 1, [post(1)])));
   queryClient.setQueryData(noticesPopular, firstPostPageData(page(1, 1, [post(1)])));
   queryClient.setQueryData(councilPopular, firstPostPageData(page(1, 1, [post(1)])));
   queryClient.setQueryData(resourcesLatest, firstPostPageData(page(1, 1, [post(1)])));
-  queryClient.setQueryData(homePopular, firstPostPageData(page(1, 1, [post(1)])));
-  queryClient.setQueryData(siblingHomePopular, firstPostPageData(page(1, 1, [post(1)])));
 
   if (!hooks.invalidatePostLikeCaches) {
     assert.fail("cold deep-link likes must conservatively invalidate popular feeds");
@@ -469,9 +465,7 @@ test("cold deep-link 좋아요는 board metadata가 없으면 모든 aggregate p
   assert.equal(queryClient.getQueryState(resourcesPopular)?.isInvalidated, true);
   assert.equal(queryClient.getQueryState(noticesPopular)?.isInvalidated, true);
   assert.equal(queryClient.getQueryState(councilPopular)?.isInvalidated, true);
-  assert.equal(queryClient.getQueryState(homePopular)?.isInvalidated, true);
   assert.equal(queryClient.getQueryState(resourcesLatest)?.isInvalidated, false);
-  assert.equal(queryClient.getQueryState(siblingHomePopular)?.isInvalidated, false);
 });
 
 test("pull-to-refresh는 이미 시작된 raw query refetch가 새 첫 페이지를 덮지 못하게 취소한다", async () => {

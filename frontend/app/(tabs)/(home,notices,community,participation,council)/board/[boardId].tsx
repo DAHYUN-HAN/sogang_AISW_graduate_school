@@ -90,14 +90,11 @@ const BOARD_DISPLAY: Record<string, { name: string; description?: string }> = {
   "networking-activity": { name: "참여활동" },
   "study-recruit": { name: "참여활동" },
   "club-promo": { name: "참여활동" },
-  "club-apply": { name: "참여활동" },
-  "alumni-directory": { name: "참여활동" },
   "networking-programs": { name: "참여활동" },
   "alumni-photo": { name: "참여활동" },
   "gsa-executives": { name: "원우회 임원진 소개" },
   "gsa-cohort-leaders": { name: "기수별 기장단 소개" },
   "gsa-past-councils": { name: "역대 원우회" },
-  "council-activity": { name: "원우회 활동내역" },
   "gsa-activity": { name: "원우회 활동내역" },
   suggestions: { name: "건의사항" },
   "mutual-aid": { name: "원우회 상조회" },
@@ -1145,7 +1142,7 @@ export default function BoardPostsScreen({ initialBoardId, isTabRoot = initialBo
     );
   }
 
-  if (board?.slug === "council-activity" || board?.slug === "gsa-activity") {
+  if (board?.slug === "gsa-activity") {
     return (
       <CouncilActivityHistoryScreen
         posts={posts}

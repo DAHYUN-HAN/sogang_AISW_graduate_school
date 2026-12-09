@@ -117,8 +117,8 @@ function getHandleNestedBoardHardwareBack() {
   return helper as (childBack: (() => void) | null, exitBoard: () => void) => boolean;
 }
 
-test("전공 커뮤니티 게시판의 상위 경로는 숨겨진 전체 보드가 아니라 홈이다", () => {
-  const route = boardParentRoute({ slug: "community-major", category: "community", board_type: "post" });
+test("전용 탭이 없는 커뮤니티 게시판은 홈으로 복귀한다", () => {
+  const route = boardParentRoute({ slug: "custom-community", category: "community", board_type: "post" });
   assert.equal(route, HOME_TAB_ROUTE);
   assert.notEqual(route, "/(tabs)/boards");
 });

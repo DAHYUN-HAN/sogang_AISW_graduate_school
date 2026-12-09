@@ -110,10 +110,10 @@ for (const scenario of [
   });
 }
 
-test("댓글 삭제는 홈·다중 게시판·내 활동·관리자 목록을 갱신하고 비활성 목록도 stale 처리한다", async () => {
+test("댓글 삭제는 다중 게시판·내 활동·관리자 목록을 갱신하고 비활성 목록도 stale 처리한다", async () => {
   const [{ api }, hooks] = await modules;
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  const keys = [["home", "popular", 7], ["multi-board-posts", [7]], ["activity", "posts"], ["activity", "comments"], ["activity", "bookmarks"], ["admin-posts", "dashboard"], ["admin-posts", "", 7]];
+  const keys = [["multi-board-posts", [7]], ["activity", "posts"], ["activity", "comments"], ["activity", "bookmarks"], ["admin-posts", "dashboard"], ["admin-posts", "", 7]];
   let deleted = false;
   const originalAdapter = api.defaults.adapter;
   api.defaults.adapter = async (config) => {
@@ -160,7 +160,7 @@ test("게시글 삭제 후 돌아온 내 활동 목록은 삭제한 글을 다�
     queryFn: async () => deleted ? [] : [post(1)],
   });
   const unsubscribe = observer.subscribe(() => {});
-  const inactiveKeys = [["activity", "bookmarks"], ["home", "album", 7], ["home", "popular", 7]];
+  const inactiveKeys = [["activity", "bookmarks"], ["home", "album", 7]];
   inactiveKeys.forEach((key) => queryClient.setQueryData(key, [post(1)]));
   try {
     await renderHook(queryClient, () => hooks.useDeletePost(42, 7)).mutateAsync();

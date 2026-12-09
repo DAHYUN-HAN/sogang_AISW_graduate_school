@@ -404,7 +404,6 @@ export function boardParentRoute(board?: BoardRouteInfo | null) {
     return COUNCIL_TAB_ROUTE;
   }
 
-  // Legacy community boards (including community-major) are entered from Home.
-  // The hidden all-boards tab is not a user-facing fallback destination.
+  // Boards without a dedicated tab return to Home.
   return HOME_TAB_ROUTE;
 }

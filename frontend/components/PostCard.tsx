@@ -1,7 +1,6 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "./AppTypography";
 
-import { BookmarkIcon } from "./icons";
 import type { PostListItem } from "../types";
 import { formatBoardDate } from "../utils/dateFormat";
 import { resourceCategoryLabel } from "../utils/resourceBoards";
@@ -18,16 +17,8 @@ type Props = {
 };
 
 const COLORS = {
-  primary: "#2761FF",
-  primary50: "#EDF2FE",
   text: "#15171C",
   muted: "#6B7280",
-  subtle: "#8A919C",
-  divider: "#EEF0F3",
-  yellow50: "#FFF6DC",
-  yellow700: "#9A6B00",
-  green50: "#EAF8EF",
-  green700: "#1F7A46",
 };
 
 const TYPE_LABELS: Record<string, string> = {
@@ -117,16 +108,8 @@ export default function PostCard({ post, onPress, boardType, boardSlug, isLast }
 
   return (
     <Pressable onPress={() => onPress(post.id)} style={[styles.row, isWorkflowRequest ? styles.rowWorkflow : null, isLast ? styles.rowLast : null]}>
-      <View style={styles.metaRow}>
-        <View style={[styles.pill, { backgroundColor: tone.bg }]}>
-          <Text style={[styles.pillText, { color: tone.fg }]}>{label}</Text>
-        </View>
-        {post.is_pinned ? (
-          <View style={styles.pinPill}>
-            <BookmarkIcon filled size={11} color={COLORS.primary} />
-            <Text style={styles.pinText}>고정</Text>
-          </View>
-        ) : null}
+      <View style={[styles.pill, { backgroundColor: tone.bg }]}>
+        <Text style={[styles.pillText, { color: tone.fg }]}>{label}</Text>
       </View>
       <Text style={[styles.title, isWorkflowRequest ? styles.titleWorkflow : null]} numberOfLines={2}>
         {post.title}
@@ -170,12 +153,8 @@ const styles = StyleSheet.create({
   rowLast: {
     borderBottomWidth: 0,
   },
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
   pill: {
+    alignSelf: "flex-start",
     justifyContent: "center",
     borderRadius: 8,
     paddingHorizontal: 8,
@@ -185,20 +164,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "400",
     lineHeight: 13,
-  },
-  pinPill: {
-    height: 24,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    borderRadius: 6,
-    backgroundColor: COLORS.primary50,
-    paddingHorizontal: 7,
-  },
-  pinText: {
-    color: COLORS.primary,
-    fontSize: 11,
-    fontWeight: "900",
   },
   title: {
     color: COLORS.text,

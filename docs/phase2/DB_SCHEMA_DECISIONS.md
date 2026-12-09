@@ -1,5 +1,25 @@
 # Phase 2 DB Schema Decisions
 
+### 2026-12-09 legacy boards and registration major (WP3/WP5/WP8/WP9)
+
+`0047_retire_legacy_boards` removes `council-activity`, `community-major`,
+`community-paper`, `community-seminar`, `community-job`, `club-apply`,
+`study-apply`, `alumni-directory`, `gsa-feedback`, and `gsa-roadmap-benefits`.
+Removing the boards' posts cascades to their comments, attachment links,
+likes, and bookmarks. Media assets, audit history, and retained boards keep
+their records. The migration rejects member-visible targets or retained
+operational records that reference the targets.
+
+`0048_major_middle_dot` converts the registration option and member profiles
+from `데이터사이언스ㆍ인공지능` to `데이터사이언스·인공지능`. It preserves separate
+majors and the student roster.
+
+Before application, verify the database dump by restoring it to a separate
+database and verify the original attachment files against the restored records.
+Rehearse both migrations on that database. Alembic downgrade moves the
+revision pointer. Restore any removed rows and original major values from the
+verified backup if recovery is required.
+
 ### 2026-12-09 unused schema removal (WP5/WP9)
 
 `0045_push_snapshot_default` lets old and new backend processes write delivery records during

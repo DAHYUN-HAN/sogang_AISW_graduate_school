@@ -13,7 +13,6 @@ import { isNetworkError } from "../../../utils/networkError";
 
 import { CALENDAR_LABEL_MAX_FONT_SIZE_MULTIPLIER, calendarMonthStyles } from "../../../components/CalendarMonth";
 import { MediaImageBackground } from "../../../components/MediaImage";
-import HomeSectionGate from "../../../components/HomeSectionGate";
 import LoadingState from "../../../components/LoadingState";
 import Toast from "../../../components/Toast";
 import { BackIcon, BellIcon, EmptyCalendarIcon, ForwardIcon, ProfileIcon } from "../../../components/icons";
@@ -33,7 +32,7 @@ import {
   shiftCalendarMonth,
 } from "../../../utils/eventCalendar";
 import { toAbsoluteMediaUrl } from "../../../utils/mediaAccess";
-import { homeAlumniDirectoryLink } from "../../../utils/homeAlumniDirectory";
+import { HOME_ALUMNI_DIRECTORY_URL } from "../../../utils/homeAlumniDirectory";
 import { TOAST_INFO_MESSAGES } from "../../../utils/toast";
 import { homeNoticeDeadlineSuffix } from "../../../utils/homeNoticeDeadline";
 import {
@@ -69,12 +68,6 @@ const CARD_ELEVATION = {
   elevation: 1,
 };
 
-const POPULAR_BOARD_SLUGS = [
-  "community-major",
-  "community-seminar",
-  "lecture-reviews",
-  "mutual-aid",
-];
 const ALBUM_BOARD_SLUGS = ["activity-history", "event-album", "photo-album", "student-council"];
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -87,7 +80,6 @@ const HORIZONTAL_PADDING = 20;
 const ALBUM_CARD_WIDTH = 120;
 const ALBUM_CARD_GAP = 10;
 const HOME_ALBUM_LIMIT = 10;
-const SHOW_HOME_POPULAR_POSTS = false;
 const ALBUM_GRADIENTS: readonly (readonly [string, string])[] = [
   ["#2761FF", "#8EC9FF"],
   ["#5B49C8", "#B7A4F8"],
@@ -268,17 +260,12 @@ function SectionHeader({ title, actionLabel = "더보기", onPress }: { title: s
   );
 }
 
-function HomeEmptyState({ type }: { type: "notices" | "popular" | "album" }) {
+function HomeEmptyState({ type }: { type: "notices" | "album" }) {
   const content = {
     notices: {
       icon: <EmptyCalendarIcon size={32} />,
       title: "등록된 공지사항이 없어요",
       description: "새로운 공지가 등록되면 알려드릴게요",
-    },
-    popular: {
-      icon: <Ionicons name="calendar-outline" size={32} color="#AAB2BF" />,
-      title: "인기 게시글이 아직 없어요",
-      description: "곧 다양한 게시글이 채워질 거예요",
     },
     album: {
       icon: <Ionicons name="camera-outline" size={32} color="#AAB2BF" />,
@@ -687,64 +674,6 @@ function CalendarCard({
   );
 }
 
-// 이 부분이 홈 인기게시글 코드입니다.
-function HomePopularPostsSection({
-  boardId,
-  boardsError,
-  boardsLoadError,
-  compact,
-  refetchBoards,
-}: {
-  boardId?: number;
-  boardsError: boolean;
-  boardsLoadError?: unknown;
-  compact: boolean;
-  refetchBoards: () => Promise<unknown>;
-}) {
-  const popularQuery = useQuery({
-    queryKey: ["home", "popular", boardId],
-    queryFn: () => postApi.getPosts(boardId ?? 0, 1, 2, { sort: "popular" }),
-    enabled: Boolean(boardId),
-  });
-  const rows = (popularQuery.data?.data ?? []).slice(0, 2);
-
-  return (
-    <>
-      <SectionHeader title="🔥 인기 게시글" onPress={() => (boardId ? router.push(`/board/${boardId}` as never) : navigateToTabRoot("community"))} />
-      {popularQuery.isLoading ? (
-        <View style={styles.loadingBox}>
-          <Text style={styles.emptyText}>인기 글을 불러오는 중이에요</Text>
-        </View>
-      ) : boardsError || popularQuery.isError ? (
-        <HomeErrorState error={boardsLoadError ?? popularQuery.error} onRetry={() => void Promise.all([refetchBoards(), popularQuery.refetch()])} />
-      ) : rows.length === 0 ? (
-        <HomeEmptyState type="popular" />
-      ) : (
-        <View style={[styles.popularGrid, compact ? styles.popularGridCompact : null]}>
-          {rows.map((post) => (
-            <Pressable key={post.id} onPress={() => router.push(postDetailRoute(post.id, undefined, HOME_TAB_ROUTE) as never)} style={styles.popularCard}>
-              <View style={styles.categoryPill}>
-                <Text style={styles.categoryPillText} numberOfLines={1}>
-                  {post.category || "커뮤니티"}
-                </Text>
-              </View>
-              <Text style={styles.popularTitle} numberOfLines={2}>
-                {post.title}
-              </Text>
-              <View style={styles.postStats}>
-                <Ionicons name="chatbubble-outline" size={11} color={COLORS.muted} />
-                <Text style={styles.statText}>{post.comment_count}</Text>
-                <Ionicons name="heart-outline" size={11} color={COLORS.muted} />
-                <Text style={styles.statText}>{post.like_count}</Text>
-              </View>
-            </Pressable>
-          ))}
-        </View>
-      )}
-    </>
-  );
-}
-
 function AlbumStrip({ posts }: { posts: PostListItem[] }) {
   const rows = posts.slice(0, HOME_ALBUM_LIMIT);
   if (!rows.length) {
@@ -840,7 +769,6 @@ export default function HomeScreen() {
     resetCalendarOnFocus.current = false;
     resetCalendar();
   }, [resetCalendar]));
-  const compact = false;
   // 앞뒤 한 달까지 같이 받는다. 옆 달로 넘어가는 순간 들고 있는 응답 안에 그 달이
   // 이미 있어서 날짜 점이 끊기지 않는다.
   const monthRange = useMemo(() => calendarMonthWindowRange(month), [month]);
@@ -853,7 +781,6 @@ export default function HomeScreen() {
   } = useBoardsQuery();
   const boards = useMemo(() => flattenBoards(boardGroups?.data), [boardGroups?.data]);
   const noticeBoards = useMemo(() => boards.filter(isNoticeContentBoard), [boards]);
-  const popularBoardId = useMemo(() => findBoardId(boards, POPULAR_BOARD_SLUGS, "community"), [boards]);
   const albumBoardId = useMemo(() => findBoardId(boards, ALBUM_BOARD_SLUGS, "participation"), [boards]);
 
   const bannersQuery = useQuery({
@@ -888,7 +815,6 @@ export default function HomeScreen() {
   const notices = noticesQuery.data?.data ?? [];
   const events = eventsQuery.data?.data ?? [];
   const albumPosts = albumQuery.data?.data ?? [];
-  const alumniDirectoryLink = useMemo(() => homeAlumniDirectoryLink(boards), [boards]);
   const hasUnreadNotifications = (notificationQuery.data?.data ?? []).some((notification) => !notification.is_read);
   const displayName = user?.nickname || "서강인";
   const isHomeLoading = boardsLoading || bannersQuery.isLoading || noticesQuery.isLoading
@@ -915,12 +841,7 @@ export default function HomeScreen() {
     ]).finally(() => setPullRefreshing(false));
   };
   const openAlumniDirectory = () => {
-    if (alumniDirectoryLink.status !== "ready") {
-      showToast(TOAST_INFO_MESSAGES.alumniDirectoryOpenFailed, "info");
-      return;
-    }
-
-    void Linking.openURL(alumniDirectoryLink.url).catch(() => {
+    void Linking.openURL(HOME_ALUMNI_DIRECTORY_URL).catch(() => {
       showToast(TOAST_INFO_MESSAGES.alumniDirectoryOpenFailed, "info");
     });
   };
@@ -1006,16 +927,6 @@ export default function HomeScreen() {
               onChangeMonth={(delta) => setMonth((value) => shiftCalendarMonth(value, delta))}
             />
           )}
-
-          <HomeSectionGate visible={SHOW_HOME_POPULAR_POSTS}>
-            <HomePopularPostsSection
-              boardId={popularBoardId}
-              boardsError={boardsError}
-              boardsLoadError={boardsLoadError}
-              compact={compact}
-              refetchBoards={refetchBoards}
-            />
-          </HomeSectionGate>
 
           <SectionHeader
             title="행사 사진첩"
@@ -1174,15 +1085,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "400",
   },
-  loadingBox: {
-    minHeight: 126,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 8,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
   emptyRow: {
     minHeight: 54,
     justifyContent: "center",
@@ -1279,64 +1181,6 @@ const styles = StyleSheet.create({
     fontSize: 8,
     fontWeight: "700",
     marginTop: 2,
-  },
-  popularGrid: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  popularGridCompact: {
-    flexDirection: "column",
-  },
-  popularCard: {
-    flex: 1,
-    minHeight: 110,
-    borderRadius: 8,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: 12,
-  },
-  categoryPill: {
-    alignSelf: "flex-start",
-    maxWidth: "100%",
-    borderRadius: 8,
-    backgroundColor: "#E6F1FB",
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  categoryPillText: {
-    color: "#0C447C",
-    fontSize: 11,
-    fontWeight: "400",
-  },
-  popularTitle: {
-    color: COLORS.text,
-    fontSize: 13,
-    fontWeight: "400",
-    lineHeight: 18,
-    marginTop: 8,
-  },
-  popularPreview: {
-    color: COLORS.muted,
-    fontSize: 12,
-    lineHeight: 18,
-    marginTop: 6,
-    flex: 1,
-  },
-  postStats: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    // 제목이 1줄이어도 카드 하단에 붙어서 두 카드의 댓글/추천 줄 높이가 맞는다.
-    marginTop: "auto",
-    paddingTop: 10,
-  },
-  statText: {
-    color: COLORS.muted,
-    fontSize: 11,
-    fontWeight: "400",
-    lineHeight: 14,
-    marginRight: 6,
   },
   albumContent: {
     gap: 10,

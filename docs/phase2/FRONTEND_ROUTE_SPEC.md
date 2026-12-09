@@ -1,5 +1,13 @@
 # Phase 2 Frontend Route and Screen Spec
 
+2026-12-09 WP5/WP8/WP9: Home omits the popular posts section. Ordinary post
+cards omit the pin badge and notice lists continue to show pinned notices.
+The Home alumni directory opens its fixed external link. The retired board
+slugs are listed in `DB_SCHEMA_DECISIONS.md`. Suggestion replies and mutual-aid
+status changes are editable in the web administrator workspace. Member
+detail shows saved replies and status for readers, including administrators
+who open the member page.
+
 2026-12-09 WP8/WP9: Boards with `metadata.admin_hidden=true` are absent from administrator board
 settings, post search, dashboard content, and the web post editor's board selection. Direct web previews consult
 the administrator post list before opening. This visibility setting preserves board and post data

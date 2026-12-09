@@ -96,15 +96,6 @@ test("메타데이터와 필터 소유자가 현재 게시판과 일치할 때�
   );
   assert.equal(
     boardFeedMode({
-      activeBoardId: 9,
-      resolvedBoard: { id: 9, boardType: "post", boardSlug: "council-activity" },
-      filterOwnerBoardId: 9,
-      selectedFilter: "전체",
-    }),
-    "council_activity",
-  );
-  assert.equal(
-    boardFeedMode({
       activeBoardId: 10,
       resolvedBoard: { id: 10, boardType: "post", boardSlug: "gsa-activity" },
       filterOwnerBoardId: 10,
@@ -115,7 +106,7 @@ test("메타데이터와 필터 소유자가 현재 게시판과 일치할 때�
   assert.equal(
     boardFeedMode({
       activeBoardId: 11,
-      resolvedBoard: { id: 11, boardType: "post", boardSlug: "community-major" },
+      resolvedBoard: { id: 11, boardType: "post", boardSlug: "custom-board" },
       filterOwnerBoardId: 11,
       selectedFilter: "전체",
     }),

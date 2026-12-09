@@ -24,7 +24,7 @@ export function boardFeedMode({
   ) {
     return "pending";
   }
-  if (resolvedBoard.boardSlug === "council-activity" || resolvedBoard.boardSlug === "gsa-activity") {
+  if (resolvedBoard.boardSlug === "gsa-activity") {
     return "council_activity";
   }
   if (resolvedBoard.boardType === "resource" && selectedFilter === "전체") {

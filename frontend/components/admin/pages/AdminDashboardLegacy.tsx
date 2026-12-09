@@ -36,9 +36,9 @@ export default function AdminDashboardLegacy() {
       <ShortcutCard
         icon="people-circle-outline"
         title="원우회 게시판 설정"
-        description="활동내역, 회계장부, 상조회 같은 원우회 메뉴 게시판의 권한과 노출을 관리합니다."
+        description="회계장부, 상조회 같은 원우회 게시판의 권한과 노출을 관리합니다."
         meta={`${councilBoardCount}개 원우회 게시판 설정`}
-        onPress={() => openManagedBoard("council-activity", "settings")}
+        onPress={() => openManagedBoard("accounting", "settings")}
       />
       <ShortcutCard
         icon="people-circle-outline"

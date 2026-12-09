@@ -413,7 +413,6 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
   const activitySourceBoard = useMemo(() => {
     if (!isActivity) return undefined;
     if (board?.slug.includes("study")) return boards.find((item) => item.slug === "study-recruit");
-    // 동문 주소록(alumni-directory)은 바깥 링크 안내 게시판이라 활동 대상이 아니다.
     if (board?.slug.includes("networking")) return boards.find((item) => item.slug === "networking-programs");
     return boards.find((item) => item.slug === "club-promo");
   }, [board?.slug, boards, isActivity]);

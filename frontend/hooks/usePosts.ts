@@ -150,7 +150,7 @@ export function postMutationCacheTargets(
     feedScopes.push("notices", "council_activity");
   } else if (board?.category === "resources") {
     feedScopes.push("resources");
-  } else if (board?.slug === "council-activity" || board?.slug === "gsa-activity") {
+  } else if (board?.slug === "gsa-activity") {
     feedScopes.push("council_activity");
   }
   return {
@@ -208,10 +208,7 @@ export function invalidatePostLikeCaches(
   const scopes = board === undefined || board === null
     ? undefined
     : postMutationCacheTargets(boardId, board).feedScopes;
-  return Promise.all([
-    invalidatePopularAggregatePostFeedCaches(queryClient, scopes),
-    queryClient.invalidateQueries({ queryKey: ["home", "popular", boardId], exact: true }),
-  ]).then(() => undefined);
+  return invalidatePopularAggregatePostFeedCaches(queryClient, scopes);
 }
 
 export function createPostFirstPageRefreshCoordinator(
@@ -519,7 +516,6 @@ export function useDeletePost(
         invalidatePostMutationCaches(queryClient, postMutationCacheTargets(boardId, board)),
         queryClient.invalidateQueries({ queryKey: ["activity"] }),
         queryClient.invalidateQueries({ queryKey: ["home", "album"] }),
-        queryClient.invalidateQueries({ queryKey: ["home", "popular"] }),
       ]);
     },
   });
@@ -572,7 +568,6 @@ async function invalidateCommentMutationCaches(queryClient: QueryClient, postId:
     queryClient.invalidateQueries({ queryKey: ["post", postId] }),
     queryClient.invalidateQueries({ queryKey: ["posts"] }),
     queryClient.invalidateQueries({ queryKey: ["multi-board-posts"] }),
-    queryClient.invalidateQueries({ queryKey: ["home", "popular"] }),
     queryClient.invalidateQueries({ queryKey: ["activity"] }),
     queryClient.invalidateQueries({ queryKey: ["admin-posts"] }),
     queryClient.invalidateQueries({ queryKey: ["admin-stats"] }),

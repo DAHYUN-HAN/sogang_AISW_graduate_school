@@ -20,6 +20,6 @@ export const COUNCIL_MENU_ITEMS = [
   { key: "mutual-aid", title: "원우회 상조회", slugs: ["mutual-aid", "gsa-mutual-aid"], category: "council", type: "mutual_aid" },
   { key: "cohort-leaders", title: "기수별 기장단 소개", slugs: ["gsa-cohort-leaders"], category: "gsa", type: "organization_intro" },
   { key: "past-councils", title: "역대 원우회", slugs: ["gsa-past-councils"], category: "gsa", type: "organization_intro" },
-  { key: "suggestions", title: "건의사항", slugs: ["suggestions", "gsa-proposal", "gsa-feedback"], category: "council", type: "suggestion" },
+  { key: "suggestions", title: "건의사항", slugs: ["suggestions", "gsa-proposal"], category: "council", type: "suggestion" },
   { key: "faq", title: "자주 묻는 질문", slugs: ["gsa-faq"], href: "/faq", category: "gsa", type: "faq" },
 ] as const;

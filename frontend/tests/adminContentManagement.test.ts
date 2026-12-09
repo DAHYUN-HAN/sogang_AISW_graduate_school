@@ -69,10 +69,10 @@ const boards: Board[] = [
   board({ id: 6, name: "동아리 홍보", slug: "club-promo", category: "club", board_type: "post", sort_order: 20, write_permission: "admin" }),
   board({ id: 11, name: "시험족보", slug: "exam-archive", category: "resources", board_type: "resource" }),
   board({ id: 10, name: "행사 사진첩", slug: "event-album", category: "community", board_type: "album" }),
-  board({ id: 13, name: "원우회 활동내역", slug: "council-activity", category: "council", board_type: "activity_history", write_permission: "admin" }),
+  board({ id: 13, name: "원우회 활동내역", slug: "gsa-activity", category: "gsa", board_type: "activity_history", write_permission: "admin" }),
   board({ id: 14, name: "건의사항", slug: "suggestions", category: "council", board_type: "suggestion" }),
   board({ id: 15, name: "상조회", slug: "mutual-aid", category: "council", board_type: "mutual_aid" }),
-  board({ id: 16, name: "건의사항 피드백", slug: "gsa-feedback", category: "gsa", board_type: "post", write_permission: "admin" }),
+  board({ id: 16, name: "원우회 게시판", slug: "custom-gsa-posts", category: "gsa", board_type: "post", write_permission: "admin" }),
   board({ id: 17, name: "FAQ", slug: "gsa-faq", category: "gsa", board_type: "faq", write_permission: "admin" }),
 ];
 
@@ -82,7 +82,7 @@ const registryBoards: Board[] = [
   board({ id: 3, name: "회계", slug: "accounting", category: "council", board_type: "external_link" }),
   board({ id: 4, name: "임원진 소개", slug: "gsa-executives", category: "gsa", board_type: "organization_intro" }),
   board({ id: 5, name: "FAQ", slug: "gsa-faq", category: "gsa", board_type: "faq" }),
-  board({ id: 6, name: "로드맵", slug: "gsa-roadmap-benefits", category: "gsa", board_type: "guide" }),
+  board({ id: 6, name: "원우회 안내", slug: "custom-gsa-guide", category: "gsa", board_type: "guide" }),
   board({ id: 7, name: "알 수 없는 게시판", slug: "future-board", category: "future", board_type: "future" }),
 ];
 
@@ -154,12 +154,12 @@ test("관리자 게시글 삭제는 API 성공 후 목록을 갱신하고 보정
 
 test("그룹은 표준 게시글이 없는 게시판까지 모두 포함한다", () => {
   assert.deepEqual(adminBoardsForScope(registryBoards, "notices").map((item) => item.slug), ["all-notices", "academic-calendar"]);
-  assert.deepEqual(adminBoardsForScope(registryBoards, "council").map((item) => item.slug), ["accounting", "gsa-executives", "gsa-faq", "gsa-roadmap-benefits"]);
+  assert.deepEqual(adminBoardsForScope(registryBoards, "council").map((item) => item.slug), ["accounting", "gsa-executives", "gsa-faq", "custom-gsa-guide"]);
 });
 
 test("알 수 없는 category는 전체에만 표시한다", () => {
   assert.deepEqual(adminBoardsForScope(registryBoards, "all").map((item) => item.slug), [
-    "all-notices", "academic-calendar", "accounting", "gsa-executives", "gsa-faq", "gsa-roadmap-benefits", "future-board",
+    "all-notices", "academic-calendar", "accounting", "gsa-executives", "gsa-faq", "custom-gsa-guide", "future-board",
   ]);
   assert.equal(adminBoardsForScope(registryBoards, "community").some((item) => item.slug === "future-board"), false);
 });
@@ -169,7 +169,7 @@ test("게시판 유형은 기존 전용 편집기 capability로 연결된다", (
   assert.equal(adminBoardCapability(boardBySlug("accounting")).kind, "external-link");
   assert.equal(adminBoardCapability(boardBySlug("gsa-executives")).kind, "organization-intro");
   assert.equal(adminBoardCapability(boardBySlug("gsa-faq")).kind, "faq");
-  assert.deepEqual(adminBoardCapability(boardBySlug("gsa-roadmap-benefits")), { kind: "guide", contentAvailable: false, canReplaceRepresentativeImage: false, lockedPolicies: [] });
+  assert.deepEqual(adminBoardCapability(boardBySlug("custom-gsa-guide")), { kind: "guide", contentAvailable: false, canReplaceRepresentativeImage: false, lockedPolicies: [] });
 });
 
 test("모든 지원 게시판 유형은 literal capability를 제공한다", () => {
@@ -179,7 +179,7 @@ test("모든 지원 게시판 유형은 literal capability를 제공한다", () 
   assert.equal(adminBoardCapability(boards.find((item) => item.slug === "event-album")).kind, "album");
   assert.equal(adminBoardCapability(boardBySlug("exam-archive")).kind, "resource");
   assert.equal(adminBoardCapability(boards.find((item) => item.slug === "club-activity")).kind, "activity-certification");
-  assert.equal(adminBoardCapability(boards.find((item) => item.slug === "council-activity")).kind, "activity-history");
+  assert.equal(adminBoardCapability(boards.find((item) => item.slug === "gsa-activity")).kind, "activity-history");
   assert.equal(adminBoardCapability(boards.find((item) => item.slug === "suggestions")).kind, "suggestion");
   assert.equal(adminBoardCapability(boards.find((item) => item.slug === "mutual-aid")).kind, "mutual-aid");
 });
@@ -470,7 +470,7 @@ test("참여활동 탭은 참여·동아리·스터디·동문 게시글 게시�
 test("표준 게시글이 아닌 관리자 콘텐츠는 게시글 탭에서 제외한다", () => {
   assert.deepEqual(
     adminContentBoards(boards, "council").map((item) => item.slug),
-    ["council-activity", "suggestions", "mutual-aid", "gsa-feedback"],
+    ["gsa-activity", "suggestions", "mutual-aid", "custom-gsa-posts"],
   );
   assert.equal(adminContentBoards(boards, "all").some((item) => item.slug === "gsa-executives"), false);
   assert.equal(adminContentBoards(boards, "all").some((item) => item.slug === "gsa-faq"), false);

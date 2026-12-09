@@ -77,6 +77,11 @@ STAGING_BOARD_TO_SLUG = {
     "논문 자료": "community-paper",
 }
 
+# Resolve the historical source for the review ledger without republishing it.
+RETIRED_ARTICLE_BOARD_SLUGS = frozenset({
+    "community-major", "community-paper", "community-seminar", "community-job", "gsa-feedback",
+})
+
 SPECIAL_SHEETS = {
     "역대 원우회": "past_council",
     "기수별 기장단 소개": "cohort_leader",
@@ -888,6 +893,19 @@ def import_articles_and_specials(
             continue
 
         slug = target_slug(row)
+        if slug in RETIRED_ARTICLE_BOARD_SLUGS:
+            stats["archived_retired_articles"] += 1
+            if apply:
+                upsert_ledger(
+                    db,
+                    row,
+                    entity_type="retired_article",
+                    action="archived",
+                    status="archived",
+                    reason=f"retired_board:{slug}",
+                    details={"title": redact_text(row.data.get("title"))[0]},
+                )
+            continue
         if slug is None:
             stats["unmapped_articles"] += 1
             if apply:

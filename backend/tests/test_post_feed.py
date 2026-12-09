@@ -439,7 +439,7 @@ def test_council_activity_feed_includes_linked_notices_and_legacy_activity_posts
         )
         activity = _board(
             name="Council Activity Feed",
-            slug="council-activity",
+            slug="gsa-activity",
             category="council",
             board_type="activity_history",
         )
