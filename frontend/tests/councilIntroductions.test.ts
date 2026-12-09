@@ -28,23 +28,21 @@ test("임원 프로필은 기존 기장단처럼 사진·이름·기수·직책�
   );
 });
 
-test("소개 상세는 대표 이미지와 설명을 승인된 순서로 정규화한다", async () => {
+test("소개 상세는 저장된 인사말 대신 소개글과 사진을 보여준다", async () => {
   const introUtils = await introUtilsPromise;
   assert.ok(introUtils, "원우회 소개 메타데이터 변환기가 필요합니다.");
 
+  const stored = {
+    photoUrls: [" /media/gallery.jpg "],
+    bannerImageUrl: "/media/banner.jpg",
+    greeting: " 안녕하세요. ",
+    intro: " 함께하는 원우회입니다. ",
+  };
   assert.deepEqual(
-    introUtils.councilIntroductionContent({
-      photoUrls: [" /media/gallery.jpg "],
-      bannerImageUrl: "/media/banner.jpg",
-      greeting: " 안녕하세요. ",
-      intro: " 함께하는 원우회입니다. ",
-    }),
+    introUtils.councilIntroductionContent(stored),
     {
       representativeImages: ["/media/gallery.jpg"],
-      textSections: [
-        { kind: "greeting", text: "안녕하세요." },
-        { kind: "intro", text: "함께하는 원우회입니다." },
-      ],
+      introText: "함께하는 원우회입니다.",
     },
   );
 });
@@ -54,8 +52,8 @@ test("등록된 대표 이미지와 설명이 없으면 임시 상세 영역을 
   assert.ok(introUtils, "원우회 소개 메타데이터 변환기가 필요합니다.");
 
   assert.deepEqual(
-    introUtils.councilIntroductionContent({ photoUrls: [], bannerImageUrl: " ", greeting: "", intro: " " }),
-    { representativeImages: [], textSections: [] },
+    introUtils.councilIntroductionContent({ photoUrls: [], bannerImageUrl: " ", intro: " " }),
+    { representativeImages: [], introText: "" },
   );
 });
 
@@ -280,7 +278,7 @@ test("기장단과 역대 원우회는 마지막 카드를 삭제한 빈 목록�
   assert.equal(introUtils.canSaveCurrentCouncilCards([]), false);
 });
 
-test("소개 카드가 남아 있으면 소개글과 모든 임원의 필수 정보를 검증한다", async () => {
+test("소개 저장은 소개글과 구분 이름을 요구하고 기존 임원 정보는 검증하지 않는다", async () => {
   const introUtils = await introUtilsPromise;
   assert.ok(introUtils, "원우회 소개 메타데이터 변환기가 필요합니다.");
 
@@ -289,7 +287,7 @@ test("소개 카드가 남아 있으면 소개글과 모든 임원의 필수 정
   assert.equal(introUtils.canSavePastCouncilCards([{ cohort: "29", greeting: "", intro: "소개", banner_image_url: "", activities: [], members: [member] }]), true);
   assert.equal(introUtils.canSaveCurrentCouncilCards([{ title: "제30대 원우회", greeting: "", intro: "소개", banner_image_url: "", members: [member] }]), true);
   assert.equal(introUtils.canSaveCohortLeaderCards([{ cohort: "75", greeting: "", intro: "", banner_image_url: "", members: [member] }]), false);
-  assert.equal(introUtils.canSavePastCouncilCards([{ cohort: "29", greeting: "", intro: "소개", banner_image_url: "", activities: [], members: [{ ...member, role: "" }] }]), false);
+  assert.equal(introUtils.canSavePastCouncilCards([{ cohort: "29", greeting: "", intro: "소개", banner_image_url: "", activities: [], members: [{ ...member, role: "" }] }]), true);
 });
 
 test("현재 원우회 저장은 한 건만 유지하고 해당 임원만 이전 앱 필드에 기록한다", async () => {
@@ -773,17 +771,17 @@ test("보관한 원우회는 현재 화면에서 사라지고 역대 수정 시 
   assert.deepEqual(introUtils.councilIntroductionContent({
     photoUrls: form.photo_urls ?? [],
     bannerImageUrl: form.banner_image_url,
-    greeting: form.greeting,
     intro: form.intro,
   }), {
     representativeImages: archived.photo_urls,
-    textSections: [{ kind: "greeting", text: archived.greeting }, { kind: "intro", text: archived.intro }],
+    introText: archived.intro,
   });
 
   const metadata = introUtils.withPastCouncilMetadata({}, [{ ...form, greeting: "인사말 수정" }]);
   const [saved] = metadata.past_councils;
   assert.deepEqual(introUtils.pastCouncilFormsFromMetadata(metadata), [{ ...form, greeting: "인사말 수정" }]);
   assert.equal(saved.title, archived.title);
+  assert.equal(saved.greeting, "인사말 수정");
   assert.deepEqual(saved.members, archived.members);
 });
 
@@ -843,4 +841,162 @@ test("같은 편집값을 가진 보관 기록은 원본 한 건에 한 번씩�
   assert.equal(saved.past_councils[2].cohort, "31");
   assert.equal("body" in saved.past_councils[2], false);
   assert.deepEqual(introUtils.withPastCouncilMetadata(metadata, [form]).past_councils, [first]);
+});
+
+test("현재 원우회 소개글을 수정해도 기존 임원 정보와 사진 원본을 유지한다", async () => {
+  const introUtils = await introUtilsPromise;
+  assert.ok(introUtils);
+  const executives = [{ name: "기존 임원", role: "회장", image_url: "/media/executive.jpg", notes: "원본" }];
+  const current = {
+    title: "제31대 원우회", intro: "기존 소개", greeting: "인사말",
+    members: [{ ...executives[0], image_url: "/media/current.jpg" }],
+    photo_urls: ["/media/current-gallery.jpg"], attachment_urls: ["/media/legacy-gallery.jpg"],
+    banner_image_url: "/media/legacy-banner.jpg", archive_note: "보관 메모",
+  };
+  const metadata = { council_introductions: [current], executives, council_archive_revision: "revision" };
+  const [form] = introUtils.currentCouncilFormsFromMetadata(metadata);
+  const result = introUtils.withCurrentCouncilMetadata(metadata, [{ ...form, source: current, intro: "새 소개" }]);
+
+  assert.deepEqual(result, { ...metadata, council_introductions: [{ ...current, intro: "새 소개" }] });
+  assert.deepEqual(introUtils.currentCouncilEditorFormsFromMetadata(metadata), [{ ...form, list_summary: "", source: current }]);
+});
+
+test("기존 executives만 있는 원우회에 소개글을 추가한 뒤에도 임원 요약을 복원한다", async () => {
+  const introUtils = await introUtilsPromise;
+  assert.ok(introUtils);
+  const executives = [{ name: "기존 임원", role: "회장", image_url: "/media/old.jpg", notes: "원본" }];
+  const metadata = { executives };
+  const [form] = introUtils.currentCouncilFormsFromMetadata(metadata);
+  const result = introUtils.withCurrentCouncilMetadata(metadata, [{ ...form, source: {}, intro: "새 소개" }]);
+
+  assert.deepEqual(result.executives, executives);
+  assert.deepEqual(introUtils.currentCouncilFormsFromMetadata(result), [{ ...form, intro: "새 소개" }]);
+  assert.deepEqual(introUtils.currentCouncilEditorFormsFromMetadata(metadata), [{ ...form, list_summary: "", source: {} }]);
+});
+
+test("관리자 갤러리 순서 변경과 사진 전체 삭제는 기존 임원 사진에 영향이 없다", async () => {
+  const introUtils = await introUtilsPromise;
+  assert.ok(introUtils);
+  const originalPhotos = ["/media/first.jpg", "/media/second.jpg"];
+  const current = {
+    title: "제31대 원우회", intro: "기존 소개", photo_urls: originalPhotos,
+    members: [{ name: "임원", role: "회장", image_url: "/media/individual.jpg" }],
+  };
+  const metadata = { council_introductions: [current] };
+  const [form] = introUtils.currentCouncilEditorFormsFromMetadata(metadata);
+  const newPhotos = [originalPhotos[1], originalPhotos[0]];
+  const reordered = introUtils.withCurrentCouncilMetadata(metadata, [{ ...form, photo_urls: newPhotos }]);
+  const removed = introUtils.withCurrentCouncilMetadata(metadata, [{ ...form, photo_urls: [], banner_image_url: "" }]);
+
+  assert.deepEqual(reordered.council_introductions, [{
+    ...current, photo_urls: newPhotos, attachment_urls: newPhotos, banner_image_url: newPhotos[0],
+  }]);
+  assert.deepEqual(removed.council_introductions, [{
+    ...current, photo_urls: [], attachment_urls: [], banner_image_url: "",
+  }]);
+});
+
+test("기장단 소개를 다시 정렬하고 수정해도 기장단별 원본 임원·사진 정보를 유지한다", async () => {
+  const introUtils = await introUtilsPromise;
+  assert.ok(introUtils);
+  const first = { cohort: "75", greeting: "인사말", intro: "같은 소개", captain_name: "기존 기장", captain_image_url: "/media/captain.jpg" };
+  const second = { ...first, captain_name: "다른 기장", members: [{ name: "기존 기장", role: "기장", note: "메모" }] };
+  const metadata = { cohort_leaders: [first, second] };
+  const [firstForm, secondForm] = introUtils.cohortLeaderFormsFromMetadata(metadata);
+  const result = introUtils.withCohortLeaderMetadata(metadata, [
+    { ...secondForm, source: second, intro: "새 소개" },
+    { ...firstForm, source: first },
+  ]);
+
+  assert.deepEqual(result.cohort_leaders, [{ ...second, intro: "새 소개" }, first]);
+  assert.deepEqual(introUtils.cohortLeaderEditorFormsFromMetadata(metadata), [
+    { ...firstForm, list_summary: "", source: first }, { ...secondForm, list_summary: "", source: second },
+  ]);
+});
+
+test("역대 원우회 소개를 수정해도 보관된 원본 임원과 활동 정보를 유지한다", async () => {
+  const introUtils = await introUtilsPromise;
+  assert.ok(introUtils);
+  const archived = {
+    cohort: "31대", title: "제31대 원우회", greeting: "인사말", intro: "소개",
+    members: [{ name: "기존 임원", role: "회장", image_url: "/media/legacy-officer.jpg", notes: "원본" }],
+    president_name: "이전 회장", president_image_url: "/media/legacy-president.jpg",
+    activities: [{ date: "25.05.05", title: "이임식", location: "보존할 장소" }],
+  };
+  const metadata = { past_councils: [archived], council_archive_revision: "revision" };
+  const [form] = introUtils.pastCouncilFormsFromMetadata(metadata);
+  const activities = parsePastCouncilActivitiesForStorage(formatPastCouncilActivitiesForEditing(form.activities));
+  const result = introUtils.withPastCouncilMetadata(metadata, [{ ...form, source: archived, activities, intro: "수정한 소개" }]);
+
+  assert.deepEqual(result, { ...metadata, past_councils: [{ ...archived, intro: "수정한 소개" }] });
+  assert.deepEqual(introUtils.pastCouncilEditorFormsFromMetadata(metadata), [{ ...form, list_summary: "", source: archived }]);
+});
+
+test("새 역대 원우회 소개에 같은 대수의 삭제된 임원 정보가 복원되지 않는다", async () => {
+  const introUtils = await introUtilsPromise;
+  assert.ok(introUtils);
+  const archived = { cohort: "31", intro: "소개", members: [], note: "삭제한 기록" };
+  const metadata = { past_councils: [archived] };
+  const [form] = introUtils.pastCouncilFormsFromMetadata(metadata);
+  const result = introUtils.withPastCouncilMetadata(metadata, [{ ...form, source: {} }]);
+
+  assert.equal(result.past_councils.length, 1);
+  assert.equal(result.past_councils[0].intro, "소개");
+  assert.equal("note" in result.past_councils[0], false);
+  assert.equal("source" in result.past_councils[0], false);
+});
+
+test("기장단 목록에 표시할 문구만 저장하고 기존 임원·사진 정보를 보존한다", async () => {
+  const introUtils = await introUtilsPromise;
+  assert.ok(introUtils);
+  const leader = {
+    cohort: "76", intro: "소개", photo_urls: ["/media/cohort.jpg"],
+    members: [{ name: "기존 기장", role: "기장", image_url: "/media/captain.jpg", note: "원본" }],
+    captain_name: "기존 기장",
+  };
+  const metadata = { cohort_leaders: [leader], banner: "다른 설정" };
+  const [form] = introUtils.cohortLeaderEditorFormsFromMetadata(metadata);
+  const saved = introUtils.withCohortLeaderMetadata(metadata, [{ ...form, list_summary: "  기장 이도현 외 4명  " }]);
+
+  assert.equal(form.list_summary, "");
+  assert.equal("list_summary" in introUtils.cohortLeaderFormsFromMetadata(metadata)[0], false);
+  assert.deepEqual(introUtils.withCohortLeaderMetadata(metadata, [form]), metadata);
+  assert.deepEqual(saved, { ...metadata, cohort_leaders: [{ ...leader, list_summary: "기장 이도현 외 4명" }] });
+  assert.equal(introUtils.cohortLeaderFormsFromMetadata(saved)[0].list_summary, "기장 이도현 외 4명");
+});
+
+test("역대 원우회 목록 문구를 비우면 원래 임원 정보만 남는다", async () => {
+  const introUtils = await introUtilsPromise;
+  assert.ok(introUtils);
+  const past = { cohort: "31", intro: "소개", president_name: "기존 회장", president_image_url: "/media/president.jpg" };
+  const metadata = { past_councils: [{ ...past, list_summary: " 회장 이름 외 2명 " }] };
+  const [form] = introUtils.pastCouncilEditorFormsFromMetadata(metadata);
+  const saved = introUtils.withPastCouncilMetadata(metadata, [{ ...form, list_summary: "  " }]);
+
+  assert.deepEqual(saved.past_councils, [past]);
+  assert.equal(form.list_summary, "회장 이름 외 2명");
+  assert.equal("list_summary" in introUtils.pastCouncilFormsFromMetadata(saved)[0], false);
+});
+
+test("현재 원우회의 목록 문구는 역대 원우회 이관에 사용할 원본 기록에 저장한다", async () => {
+  const introUtils = await introUtilsPromise;
+  assert.ok(introUtils);
+  const current = { title: "제31대 원우회", intro: "소개", photo_urls: ["/media/council.jpg"] };
+  const metadata = { council_introductions: [current] };
+  const [form] = introUtils.currentCouncilEditorFormsFromMetadata(metadata);
+  const saved = introUtils.withCurrentCouncilMetadata(metadata, [{ ...form, list_summary: "새 회장 외 3명" }]);
+
+  assert.deepEqual(saved.council_introductions, [{ ...current, list_summary: "새 회장 외 3명" }]);
+  assert.equal(introUtils.currentCouncilFormsFromMetadata(saved)[0].list_summary, "새 회장 외 3명");
+});
+
+test("목록에서는 직접 입력한 문구를 우선하고 없으면 기존 임원 요약을 보여준다", async () => {
+  const introUtils = await introUtilsPromise;
+  assert.ok(introUtils);
+  const members = [{ name: "기존 회장", role: "회장" }, { name: "기존 국장", role: "국장" }];
+
+  assert.deepEqual(introUtils.councilListSummary(" 회장 새 이름 외 8명 ", members, "원우회 소개"), { name: "회장 새 이름 외 8명" });
+  assert.deepEqual(introUtils.councilListSummary("  ", members, "원우회 소개"), { caption: "회장", name: "기존 회장 외 1명" });
+  assert.deepEqual(introUtils.councilListSummary(undefined, [members[0]], "원우회 소개"), { caption: "회장", name: "기존 회장" });
+  assert.deepEqual(introUtils.councilListSummary(undefined, [], "원우회 소개"), { name: "원우회 소개" });
 });

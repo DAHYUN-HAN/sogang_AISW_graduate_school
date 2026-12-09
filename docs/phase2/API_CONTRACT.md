@@ -1080,7 +1080,7 @@ Auth: admin.
 Submit `{council_number, expected_current_metadata}`. The number is an integer
 from 1 to 9999. Supply the current board's metadata as loaded, including null
 for an unset value. The server archives the saved introduction, ordered photo
-references, greeting and members in the existing past-council board, and
+references, greeting, members and optional `list_summary` in the existing past-council board, and
 empties the current introduction and its legacy executives array in the same
 transaction. Success data contains `current_board` and `past_board`. A duplicate
 term, changed metadata, empty source or an ambiguous source returns 409 and

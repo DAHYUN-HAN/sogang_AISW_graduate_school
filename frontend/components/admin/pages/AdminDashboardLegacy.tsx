@@ -43,8 +43,8 @@ export default function AdminDashboardLegacy() {
       <ShortcutCard
         icon="people-circle-outline"
         title="원우회 소개 등록"
-        description="현재 원우회의 대표 이미지, 인사말, 소개글과 임원 카드를 등록합니다."
-        meta={currentCouncils[0]?.members.length ? `${currentCouncils[0].members.length}개 임원 카드 등록` : "등록 필요"}
+        description="현재 원우회의 소개 사진과 임원 명단을 담은 소개글을 편집합니다."
+        meta={currentCouncils[0]?.intro.trim() ? "소개 등록됨" : "등록 필요"}
         onPress={() => openManagedBoard("gsa-executives")}
       />
       <ShortcutCard

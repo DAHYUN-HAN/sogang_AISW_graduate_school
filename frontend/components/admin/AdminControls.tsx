@@ -9,7 +9,7 @@ import MediaImage, { MediaImageBackground } from "../../components/MediaImage";
 import { API_ORIGIN } from "../../services/api";
 import type { AdminReportItem, AdminUserItem, ApiSuccess, BannerItem, Board, EventItem, FAQItem, MajorOption, MutualAidStatus, PostListItem, ReportStatus } from "../../types";
 import { adminActivityCertificationBankAccount, adminBoardContentControl } from "../../utils/adminContentManagement";
-import { councilGalleryFields, type CohortLeaderFormData, type CouncilMemberFormData, type CurrentCouncilFormData, type PastCouncilFormData } from "../../utils/councilIntroductions";
+import { councilGalleryFields, type CohortLeaderFormData, type CurrentCouncilFormData, type PastCouncilFormData } from "../../utils/councilIntroductions";
 import { formatBoardDateTime, utcApiDateTimeToKoreaInput } from "../../utils/dateFormat";
 import { eventCategoryLabel } from "../../utils/eventCategoryPresentation";
 import { toAbsoluteMediaUrl } from "../../utils/mediaAccess";
@@ -117,13 +117,9 @@ export type NoticeForm = {
 };
 
 
-export type ExecutiveFormMember = CouncilMemberFormData;
-
 export type CohortLeaderForm = CohortLeaderFormData;
 
 export type PastCouncilForm = Omit<PastCouncilFormData, "activities"> & { activities_text: string };
-
-export type IntroImageTarget = { cardIndex: number; memberIndex?: number };
 
 
 export type FAQForm = {
@@ -174,22 +170,15 @@ export const emptyNotice: NoticeForm = {
 };
 
 
-export const emptyExecutiveMember: ExecutiveFormMember = {
-  name: "",
-  cohort: "",
-  role: "",
-  image_url: "",
-  intro: "",
-};
-
-
 export const emptyCurrentCouncil: CurrentCouncilFormData = {
   title: "",
   greeting: "",
   intro: "",
+  list_summary: "",
   banner_image_url: "",
   photo_urls: [],
   members: [],
+  source: {},
 };
 
 
@@ -197,9 +186,11 @@ export const emptyCohortLeader: CohortLeaderForm = {
   cohort: "",
   greeting: "",
   intro: "",
+  list_summary: "",
   banner_image_url: "",
   photo_urls: [],
   members: [],
+  source: {},
 };
 
 
@@ -207,10 +198,12 @@ export const emptyPastCouncil: PastCouncilForm = {
   cohort: "",
   greeting: "",
   intro: "",
+  list_summary: "",
   activities_text: "",
   banner_image_url: "",
   photo_urls: [],
   members: [],
+  source: {},
 };
 
 
@@ -803,66 +796,6 @@ export function IntroPhotoGalleryEditor({
         </View>
       ))}
       <ActionButton icon="images-outline" label={uploading ? "업로드 중" : "사진 여러 장 추가"} onPress={onUpload} disabled={disabled} tone="outline" />
-    </View>
-  );
-}
-
-
-export function IntroMemberEditor({
-  member,
-  index,
-  uploading,
-  uploadDisabled,
-  editable = true,
-  canMoveUp,
-  canMoveDown,
-  onChange,
-  onUpload,
-  onMoveUp,
-  onMoveDown,
-  onRemove,
-}: {
-  member: ExecutiveFormMember;
-  index: number;
-  uploading: boolean;
-  uploadDisabled: boolean;
-  editable?: boolean;
-  canMoveUp: boolean;
-  canMoveDown: boolean;
-  onChange: (patch: Partial<ExecutiveFormMember>) => void;
-  onUpload: () => void;
-  onMoveUp: () => void;
-  onMoveDown: () => void;
-  onRemove: () => void;
-}) {
-  const boardTheme = useAdminBoardWebTheme();
-  const previewUrl = mediaUrl(member.image_url);
-  return (
-    <View style={{ gap: 10, borderRadius: RADIUS.card, borderWidth: 1, borderColor: COLORS.border, backgroundColor: boardTheme ? COLORS.surface : COLORS.surfaceAlt, padding: boardTheme ? 16 : 12 }}>
-      <Text style={{ color: COLORS.primary900, fontWeight: "600" }}>임원 카드 {index + 1}</Text>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        {previewUrl ? (
-          <MediaImage media={{ url: member.image_url }} style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: COLORS.primary50 }} />
-        ) : (
-          <View style={{ width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.primary50 }}>
-            <Ionicons name="person" size={30} color={COLORS.primary} />
-          </View>
-        )}
-        <View style={{ flex: 1, gap: 8 }}>
-          <ActionButton icon="image-outline" label={uploading ? "업로드 중" : "프로필 사진"} onPress={onUpload} disabled={uploadDisabled} tone="outline" />
-          {member.image_url ? <ActionButton label="사진 삭제" disabled={!editable} onPress={() => onChange({ image_url: "" })} tone="danger" /> : null}
-        </View>
-      </View>
-      <Field editable={editable} value={member.name} onChangeText={(value) => onChange({ name: value })} placeholder="이름" />
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        <View style={{ flex: 1 }}><Field editable={editable} value={member.cohort} onChangeText={(value) => onChange({ cohort: value })} placeholder="기수 예: 75기" /></View>
-        <View style={{ flex: 1 }}><Field editable={editable} value={member.role} onChangeText={(value) => onChange({ role: value })} placeholder="직책" /></View>
-      </View>
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        <View style={{ flex: 1 }}><ActionButton icon="chevron-up-outline" label="위로" onPress={onMoveUp} disabled={uploadDisabled || !canMoveUp} tone="outline" /></View>
-        <View style={{ flex: 1 }}><ActionButton icon="chevron-down-outline" label="아래로" onPress={onMoveDown} disabled={uploadDisabled || !canMoveDown} tone="outline" /></View>
-      </View>
-      <ActionButton icon="trash-outline" label="이 임원 카드 삭제" onPress={onRemove} disabled={uploadDisabled} tone="danger" />
     </View>
   );
 }

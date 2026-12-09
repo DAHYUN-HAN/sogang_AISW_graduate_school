@@ -24,12 +24,12 @@ import { apiErrorCode, apiErrorStatus } from "../../utils/authValidation";
 import { runAdminMutation } from "../../utils/adminMutationCoordinator";
 import { adminEventDestination, adminSectionFromPath, adminSectionPath, resolveAdminSection } from "../../utils/adminNavigation";
 import { adminSaveFeedback, type AdminSaveFeedbackPresentation } from "../../utils/adminSaveFeedback";
-import { canSaveCohortLeaderCards, canSaveCurrentCouncilCards, canSavePastCouncilCards, cohortLeaderFormsFromMetadata, councilDraftHasChanges, councilGalleryFields, currentCouncilFormsFromMetadata, moveCouncilIntroductionItem, pastCouncilFormsFromMetadata, rehydrateCouncilDraft, withCohortLeaderMetadata, withCurrentCouncilMetadata, withPastCouncilMetadata, type CouncilDraft, type CurrentCouncilFormData } from "../../utils/councilIntroductions";
+import { canSaveCohortLeaderCards, canSaveCurrentCouncilCards, canSavePastCouncilCards, cohortLeaderEditorFormsFromMetadata, councilDraftHasChanges, councilGalleryFields, currentCouncilEditorFormsFromMetadata, currentCouncilFormsFromMetadata, moveCouncilIntroductionItem, pastCouncilEditorFormsFromMetadata, pastCouncilFormsFromMetadata, rehydrateCouncilDraft, withCohortLeaderMetadata, withCurrentCouncilMetadata, withPastCouncilMetadata, type CouncilDraft, type CurrentCouncilFormData } from "../../utils/councilIntroductions";
 import { formatBoardDateTime, koreaDateTimeInputToUtcISOString, utcApiDateTimeToKoreaInput } from "../../utils/dateFormat";
 import { EVENT_CATEGORY_OPTIONS, eventCategoryValueForSubmit, eventDisplayCategory } from "../../utils/eventCategoryPresentation";
 import { pickAndUploadBannerImage, pickAndUploadContentImage, pickAndUploadImages } from "../../utils/mediaPicker";
 import { formatPastCouncilActivitiesForEditing, parsePastCouncilActivitiesForStorage } from "../../utils/pastCouncil";
-import { ADMIN_POST_MODE_FILTERS, ActionButton, AdminBoardsQueryData, AdminPostCard, AdminPostMode, AdminSection, BOARD_TYPE_LABELS, BannerForm, BannerImageSlot, BannerSaveMessage, BoardForm, COLORS, Chip, CohortLeaderForm, EventCard, EventDateTimePicker, ExecutiveFormMember, ExternalLinkDraftState, FAQForm, Field, IntroImageTarget, IntroMemberEditor, IntroPhotoGalleryEditor, NOTICE_CATEGORY_OPTIONS, NoticeCard, NoticeForm, OptimisticManagedBoard, Panel, PastCouncilForm, RADIUS, SuggestionAdminCard, SuggestionAdminFilter, USER_ROLE_LABELS, UnsupportedBoardContent, appendedIntroGalleryPatch, bannerFormFromItem, bannerPosition, cleanNullable, cleanOptional, emptyBanner, emptyBoard, emptyCohortLeader, emptyCurrentCouncil, emptyExecutiveMember, emptyFAQ, emptyNotice, emptyPastCouncil, externalLinkBoardTransition, externalLinkNavigationTransition, externalLinkSaveTransition, firstParam, introGalleryPatch, mediaUrl, normalizeNoticeCategoryValue, parseSort } from "./AdminControls";
+import { ADMIN_POST_MODE_FILTERS, ActionButton, AdminBoardsQueryData, AdminPostCard, AdminPostMode, AdminSection, BOARD_TYPE_LABELS, BannerForm, BannerImageSlot, BannerSaveMessage, BoardForm, COLORS, Chip, CohortLeaderForm, EventCard, EventDateTimePicker, ExternalLinkDraftState, FAQForm, Field, IntroPhotoGalleryEditor, NOTICE_CATEGORY_OPTIONS, NoticeCard, NoticeForm, OptimisticManagedBoard, Panel, PastCouncilForm, RADIUS, SuggestionAdminCard, SuggestionAdminFilter, USER_ROLE_LABELS, UnsupportedBoardContent, appendedIntroGalleryPatch, bannerFormFromItem, bannerPosition, cleanNullable, cleanOptional, emptyBanner, emptyBoard, emptyCohortLeader, emptyCurrentCouncil, emptyFAQ, emptyNotice, emptyPastCouncil, externalLinkBoardTransition, externalLinkNavigationTransition, externalLinkSaveTransition, firstParam, introGalleryPatch, mediaUrl, normalizeNoticeCategoryValue, parseSort } from "./AdminControls";
 
 import { useAdminAlert } from "../../utils/adminAlert";
 import AdminNoticePollEditor from "./AdminNoticePollEditor";
@@ -50,11 +50,11 @@ import { BoardFilterRow, BoardSectionTitle } from "./AdminBoardTheme";
 const adminMajorOptionsKey = ["admin-registration-majors"] as const;
 
 function currentCouncilEditorCards(metadata: Board["metadata"]): CurrentCouncilFormData[] {
-  return [currentCouncilFormsFromMetadata(metadata)[0] ?? emptyCurrentCouncil];
+  return [currentCouncilEditorFormsFromMetadata(metadata)[0] ?? emptyCurrentCouncil];
 }
 
 function pastCouncilEditorCards(metadata: Board["metadata"]): PastCouncilForm[] {
-  return pastCouncilFormsFromMetadata(metadata).map(({ activities, ...card }) => ({
+  return pastCouncilEditorFormsFromMetadata(metadata).map(({ activities, ...card }) => ({
     ...card,
     activities_text: formatPastCouncilActivitiesForEditing(activities),
   }));
@@ -248,18 +248,18 @@ export function useAdminController() {
 
   const [noticeUploadIssue, setNoticeUploadIssue] = useState<string | null>(null);
 
-  const [currentCouncilUploading, setCurrentCouncilUploading] = useState<IntroImageTarget | null>(null);
+  const [currentCouncilUploading, setCurrentCouncilUploading] = useState<number | null>(null);
 
   const [executivesSaving, setExecutivesSaving] = useState(false);
 
   const [councilArchiving, setCouncilArchiving] = useState(false);
   const councilArchivePendingRef = useRef(false);
 
-  const [cohortLeaderUploading, setCohortLeaderUploading] = useState<IntroImageTarget | null>(null);
+  const [cohortLeaderUploading, setCohortLeaderUploading] = useState<number | null>(null);
 
   const [cohortLeadersSaving, setCohortLeadersSaving] = useState(false);
 
-  const [pastCouncilUploading, setPastCouncilUploading] = useState<IntroImageTarget | null>(null);
+  const [pastCouncilUploading, setPastCouncilUploading] = useState<number | null>(null);
 
   const [pastCouncilsSaving, setPastCouncilsSaving] = useState(false);
 
@@ -549,7 +549,7 @@ export function useAdminController() {
     [executivesBoard?.metadata],
   );
   const { draft: currentCouncilDraft, setCards: setCurrentCouncils, acceptSavedCards: acceptCurrentCouncil } = useCouncilDraft(executivesBoard, currentCouncilEditorCards);
-  const { draft: cohortLeadersDraft, setCards: setCohortLeaders, acceptSavedCards: acceptCohortLeaders } = useCouncilDraft(cohortLeadersBoard, cohortLeaderFormsFromMetadata);
+  const { draft: cohortLeadersDraft, setCards: setCohortLeaders, acceptSavedCards: acceptCohortLeaders } = useCouncilDraft(cohortLeadersBoard, cohortLeaderEditorFormsFromMetadata);
   const { draft: pastCouncilsDraft, setCards: setPastCouncils, acceptSavedCards: acceptPastCouncils } = useCouncilDraft(pastCouncilsBoard, pastCouncilEditorCards);
   const currentCouncils = currentCouncilDraft?.cards ?? [];
   const cohortLeaders = cohortLeadersDraft?.cards ?? [];
@@ -1771,27 +1771,16 @@ export function useAdminController() {
     setCurrentCouncils((current) => current.map((item, index) => index === cardIndex ? { ...item, ...patch } : item));
   };
 
-  const updateCurrentCouncilMember = (cardIndex: number, memberIndex: number, patch: Partial<ExecutiveFormMember>) => {
-    setCurrentCouncils((current) => current.map((card, index) => index === cardIndex
-      ? { ...card, members: card.members.map((member, itemIndex) => itemIndex === memberIndex ? { ...member, ...patch } : member) }
-      : card));
-  };
-
-  const handleUploadCurrentCouncilImage = async (cardIndex: number, memberIndex?: number) => {
-    if (currentCouncilUploading) return;
+  const handleUploadCurrentCouncilImage = async (cardIndex: number) => {
+    if (currentCouncilUploading !== null) return;
     try {
-      setCurrentCouncilUploading({ cardIndex, memberIndex });
-      if (memberIndex === undefined) {
-        const uploaded = await pickAndUploadImages();
-        const addedUrls = uploaded.flatMap((item) => item.url ? [item.url] : []);
-        if (addedUrls.length > 0) {
-          setCurrentCouncils((current) => current.map((card, index) => index === cardIndex
-            ? { ...card, ...appendedIntroGalleryPatch(card, addedUrls) }
-            : card));
-        }
-      } else {
-        const uploaded = await pickAndUploadContentImage();
-        if (uploaded?.url) updateCurrentCouncilMember(cardIndex, memberIndex, { image_url: uploaded.url });
+      setCurrentCouncilUploading(cardIndex);
+      const uploaded = await pickAndUploadImages();
+      const addedUrls = uploaded.flatMap((item) => item.url ? [item.url] : []);
+      if (addedUrls.length > 0) {
+        setCurrentCouncils((current) => current.map((card, index) => index === cardIndex
+          ? { ...card, ...appendedIntroGalleryPatch(card, addedUrls) }
+          : card));
       }
     } catch {
       Alert.alert("사진 업로드 실패", "원우회 소개 이미지를 다시 선택해주세요.");
@@ -1807,7 +1796,7 @@ export function useAdminController() {
     && pastCouncilsBoard?.is_active !== false && pastCouncilsBoard?.board_type === "organization_intro",
   );
   const archiveCouncilDisabled = currentCouncilDraftChanged || pastCouncilDraftChanged || councilArchiving
-    || executivesSaving || pastCouncilsSaving || Boolean(currentCouncilUploading || pastCouncilUploading)
+    || executivesSaving || pastCouncilsSaving || currentCouncilUploading !== null || pastCouncilUploading !== null
     || boardsQuery.isError || boardsQuery.isFetching;
 
   const applySavedCouncilBoard = async (board: Board, sessionGeneration: number, accept: () => void) => {
@@ -1891,16 +1880,15 @@ export function useAdminController() {
         title: card.title.trim(),
         greeting: card.greeting.trim(),
         intro: card.intro.trim(),
+        list_summary: card.list_summary,
         banner_image_url: gallery.banner_image_url,
         photo_urls: gallery.photo_urls,
-        members: card.members.map((member) => ({
-          name: member.name.trim(), cohort: member.cohort.trim(), role: member.role.trim(),
-          image_url: member.image_url.trim(), intro: member.intro.trim(),
-        })),
+        members: card.members,
+        source: card.source,
       };
     });
     if (!canSaveCurrentCouncilCards(normalized, currentCouncilDraft.savedCards)) {
-      Alert.alert("원우회 소개 저장", "원우회 이름·소개글과 모든 임원의 이름·기수·직책을 입력하세요.");
+      Alert.alert("원우회 소개 저장", "원우회 이름과 소개글을 입력하세요.");
       return;
     }
     const sessionGeneration = useUserStore.getState().sessionGeneration;
@@ -1911,7 +1899,7 @@ export function useAdminController() {
         metadata: withCurrentCouncilMetadata(currentCouncilDraft.metadata, normalized),
       }, { skipAppErrorOverlay: true, sessionGeneration });
       if (!await applySavedCouncilBoard(data, sessionGeneration, () => acceptCurrentCouncil(data, currentCouncils))) return;
-      Alert.alert("저장 완료", "원우회 소개와 임원 카드가 저장되었습니다.");
+      Alert.alert("저장 완료", "원우회 소개가 저장되었습니다.");
     } catch (error) {
       if (useUserStore.getState().sessionGeneration !== sessionGeneration) return;
       Alert.alert("저장 실패", apiErrorCode(error) === "BOARD_METADATA_CHANGED"
@@ -1926,27 +1914,16 @@ export function useAdminController() {
     setCohortLeaders((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, ...patch } : item));
   };
 
-  const updateCohortLeaderMember = (cardIndex: number, memberIndex: number, patch: Partial<ExecutiveFormMember>) => {
-    setCohortLeaders((current) => current.map((card, index) => index === cardIndex
-      ? { ...card, members: card.members.map((member, itemIndex) => itemIndex === memberIndex ? { ...member, ...patch } : member) }
-      : card));
-  };
-
-  const handleUploadCohortLeaderImage = async (cardIndex: number, memberIndex?: number) => {
-    if (cohortLeaderUploading) return;
+  const handleUploadCohortLeaderImage = async (cardIndex: number) => {
+    if (cohortLeaderUploading !== null) return;
     try {
-      setCohortLeaderUploading({ cardIndex, memberIndex });
-      if (memberIndex === undefined) {
-        const uploaded = await pickAndUploadImages();
-        const addedUrls = uploaded.flatMap((item) => item.url ? [item.url] : []);
-        if (addedUrls.length > 0) {
-          setCohortLeaders((current) => current.map((card, index) => index === cardIndex
-            ? { ...card, ...appendedIntroGalleryPatch(card, addedUrls) }
-            : card));
-        }
-      } else {
-        const uploaded = await pickAndUploadContentImage();
-        if (uploaded?.url) updateCohortLeaderMember(cardIndex, memberIndex, { image_url: uploaded.url });
+      setCohortLeaderUploading(cardIndex);
+      const uploaded = await pickAndUploadImages();
+      const addedUrls = uploaded.flatMap((item) => item.url ? [item.url] : []);
+      if (addedUrls.length > 0) {
+        setCohortLeaders((current) => current.map((card, index) => index === cardIndex
+          ? { ...card, ...appendedIntroGalleryPatch(card, addedUrls) }
+          : card));
       }
     } catch {
       Alert.alert("사진 업로드 실패", "기장단 이미지를 다시 선택해주세요.");
@@ -1967,16 +1944,15 @@ export function useAdminController() {
         cohort: item.cohort.trim().replace(/기$/, ""),
         greeting: item.greeting.trim(),
         intro: item.intro.trim(),
+        list_summary: item.list_summary,
         banner_image_url: gallery.banner_image_url,
         photo_urls: gallery.photo_urls,
-        members: item.members.map((member) => ({
-          name: member.name.trim(), cohort: member.cohort.trim(), role: member.role.trim(),
-          image_url: member.image_url.trim(), intro: member.intro.trim(),
-        })),
+        members: item.members,
+        source: item.source,
       };
     });
     if (!canSaveCohortLeaderCards(normalized, cohortLeadersDraft.savedCards)) {
-      Alert.alert("기장단 저장", "각 기수의 기수·소개글과 모든 임원의 이름·기수·직책을 입력하세요.");
+      Alert.alert("기장단 저장", "기수와 소개글을 입력하세요.");
       return;
     }
     const sessionGeneration = useUserStore.getState().sessionGeneration;
@@ -2002,27 +1978,16 @@ export function useAdminController() {
     setPastCouncils((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, ...patch } : item));
   };
 
-  const updatePastCouncilMember = (cardIndex: number, memberIndex: number, patch: Partial<ExecutiveFormMember>) => {
-    setPastCouncils((current) => current.map((card, index) => index === cardIndex
-      ? { ...card, members: card.members.map((member, itemIndex) => itemIndex === memberIndex ? { ...member, ...patch } : member) }
-      : card));
-  };
-
-  const handleUploadPastCouncilImage = async (cardIndex: number, memberIndex?: number) => {
-    if (pastCouncilUploading) return;
+  const handleUploadPastCouncilImage = async (cardIndex: number) => {
+    if (pastCouncilUploading !== null) return;
     try {
-      setPastCouncilUploading({ cardIndex, memberIndex });
-      if (memberIndex === undefined) {
-        const uploaded = await pickAndUploadImages();
-        const addedUrls = uploaded.flatMap((item) => item.url ? [item.url] : []);
-        if (addedUrls.length > 0) {
-          setPastCouncils((current) => current.map((card, index) => index === cardIndex
-            ? { ...card, ...appendedIntroGalleryPatch(card, addedUrls) }
-            : card));
-        }
-      } else {
-        const uploaded = await pickAndUploadContentImage();
-        if (uploaded?.url) updatePastCouncilMember(cardIndex, memberIndex, { image_url: uploaded.url });
+      setPastCouncilUploading(cardIndex);
+      const uploaded = await pickAndUploadImages();
+      const addedUrls = uploaded.flatMap((item) => item.url ? [item.url] : []);
+      if (addedUrls.length > 0) {
+        setPastCouncils((current) => current.map((card, index) => index === cardIndex
+          ? { ...card, ...appendedIntroGalleryPatch(card, addedUrls) }
+          : card));
       }
     } catch {
       Alert.alert("사진 업로드 실패", "역대 원우회 이미지를 다시 선택해주세요.");
@@ -2044,17 +2009,16 @@ export function useAdminController() {
         title: item.title,
         greeting: item.greeting.trim(),
         intro: item.intro.trim(),
+        list_summary: item.list_summary,
         activities: parsePastCouncilActivitiesForStorage(item.activities_text),
         banner_image_url: gallery.banner_image_url,
         photo_urls: gallery.photo_urls,
-        members: item.members.map((member) => ({
-          name: member.name.trim(), cohort: member.cohort.trim(), role: member.role.trim(),
-          image_url: member.image_url.trim(), intro: member.intro.trim(),
-        })),
+        members: item.members,
+        source: item.source,
       };
     });
     if (!canSavePastCouncilCards(normalized, pastCouncilFormsFromMetadata(pastCouncilsDraft.metadata))) {
-      Alert.alert("역대 원우회 저장", "각 원우회의 대수·소개글과 모든 임원의 이름·기수·직책을 입력하세요.");
+      Alert.alert("역대 원우회 저장", "원우회 대수와 소개글을 입력하세요.");
       return;
     }
     const sessionGeneration = useUserStore.getState().sessionGeneration;
@@ -2938,7 +2902,7 @@ export function useAdminController() {
         <View style={{ gap: 10 }}>
           <BoardSectionTitle style={{ color: COLORS.primary900, fontSize: 18, fontWeight: "600" }}>원우회 소개 관리</BoardSectionTitle>
           <Text style={{ color: COLORS.muted, lineHeight: 20 }}>
-            현재 원우회의 소개 사진 여러 장, 인사말, 소개글과 임원 카드를 등록하면 원우회 소개 화면에 바로 반영됩니다.
+            임원 명단은 소개글에 적어 주세요.
           </Text>
         </View>
       </Panel>
@@ -2957,38 +2921,20 @@ export function useAdminController() {
           <View style={{ gap: 10 }}>
             <Text style={{ color: COLORS.primary900, fontSize: 16, fontWeight: "600" }}>{council.title || "현재 원우회"}</Text>
             <Field editable={!councilArchiving} value={council.title} onChangeText={(value) => updateCurrentCouncil(cardIndex, { title: value })} placeholder="원우회 이름 예: 제30대 원우회" />
-            <Field editable={!councilArchiving} value={council.greeting} onChangeText={(value) => updateCurrentCouncil(cardIndex, { greeting: value })} placeholder="인사말" multiline />
-            <Field editable={!councilArchiving} value={council.intro} onChangeText={(value) => updateCurrentCouncil(cardIndex, { intro: value })} placeholder="원우회 소개글" multiline />
+            <Field editable={!councilArchiving} value={council.list_summary ?? ""} onChangeText={(value) => updateCurrentCouncil(cardIndex, { list_summary: value })} placeholder="역대 원우회 목록 표시 문구 (예: 회장 김○○ 외 5명)" />
+            <Field editable={!councilArchiving} value={council.intro} onChangeText={(value) => updateCurrentCouncil(cardIndex, { intro: value })} placeholder="원우회 소개글 (임원 명단 포함)" multiline />
             <IntroPhotoGalleryEditor
               values={council.photo_urls ?? []}
-              uploading={currentCouncilUploading?.cardIndex === cardIndex && currentCouncilUploading.memberIndex === undefined}
-              disabled={councilArchiving || Boolean(currentCouncilUploading)}
+              uploading={currentCouncilUploading === cardIndex}
+              disabled={councilArchiving || currentCouncilUploading !== null}
               onUpload={() => void handleUploadCurrentCouncilImage(cardIndex)}
               onRemove={(photoIndex) => updateCurrentCouncil(cardIndex, introGalleryPatch((council.photo_urls ?? []).filter((_, index) => index !== photoIndex)))}
               onMove={(fromIndex, toIndex) => updateCurrentCouncil(cardIndex, introGalleryPatch(moveCouncilIntroductionItem(council.photo_urls ?? [], fromIndex, toIndex)))}
             />
-            {council.members.map((member, memberIndex) => (
-              <IntroMemberEditor
-                key={`current-council-${cardIndex}-member-${memberIndex}`}
-                member={member}
-                index={memberIndex}
-                uploading={currentCouncilUploading?.cardIndex === cardIndex && currentCouncilUploading.memberIndex === memberIndex}
-                editable={!councilArchiving}
-                uploadDisabled={councilArchiving || Boolean(currentCouncilUploading)}
-                canMoveUp={memberIndex > 0}
-                canMoveDown={memberIndex < council.members.length - 1}
-                onChange={(patch) => updateCurrentCouncilMember(cardIndex, memberIndex, patch)}
-                onUpload={() => void handleUploadCurrentCouncilImage(cardIndex, memberIndex)}
-                onMoveUp={() => updateCurrentCouncil(cardIndex, { members: moveCouncilIntroductionItem(council.members, memberIndex, memberIndex - 1) })}
-                onMoveDown={() => updateCurrentCouncil(cardIndex, { members: moveCouncilIntroductionItem(council.members, memberIndex, memberIndex + 1) })}
-                onRemove={() => updateCurrentCouncil(cardIndex, { members: council.members.filter((_, index) => index !== memberIndex) })}
-              />
-            ))}
-            <ActionButton icon="person-add-outline" label="임원 카드 추가" onPress={() => updateCurrentCouncil(cardIndex, { members: [...council.members, { ...emptyExecutiveMember }] })} disabled={councilArchiving || Boolean(currentCouncilUploading)} tone="outline" />
           </View>
         </Panel>
       ))}
-      <Panel><ActionButton icon="save-outline" label={executivesSaving ? "저장 중" : "원우회 소개 저장"} onPress={() => void handleSaveExecutives()} disabled={councilArchiving || executivesSaving || Boolean(currentCouncilUploading) || !executivesBoard} /></Panel>
+      <Panel><ActionButton icon="save-outline" label={executivesSaving ? "저장 중" : "원우회 소개 저장"} onPress={() => void handleSaveExecutives()} disabled={councilArchiving || executivesSaving || currentCouncilUploading !== null || !executivesBoard} /></Panel>
     </View>
   );
 
@@ -2997,7 +2943,7 @@ export function useAdminController() {
       <Panel>
         <View style={{ gap: 10 }}>
           <BoardSectionTitle style={{ color: COLORS.primary900, fontSize: 18, fontWeight: "600" }}>기수별 기장단 소개 관리</BoardSectionTitle>
-          <Text style={{ color: COLORS.muted, lineHeight: 20 }}>기수별 소개 사진 여러 장, 인사말, 소개글과 필요한 만큼의 임원 카드를 등록할 수 있습니다.</Text>
+          <Text style={{ color: COLORS.muted, lineHeight: 20 }}>기장단 명단은 소개글에 적어 주세요.</Text>
         </View>
       </Panel>
       {!cohortLeadersBoard ? <Panel><Text style={{ color: COLORS.error, fontWeight: "600" }}>gsa-cohort-leaders 게시판을 찾을 수 없습니다.</Text></Panel> : null}
@@ -3006,91 +2952,57 @@ export function useAdminController() {
           <View style={{ gap: 10 }}>
             <Text style={{ color: COLORS.primary900, fontSize: 16, fontWeight: "600" }}>{leader.cohort || "새 기수"} 기장단</Text>
             <Field value={leader.cohort} onChangeText={(value) => updateCohortLeader(index, { cohort: value })} placeholder="기수 예: 75" />
-            <Field value={leader.greeting} onChangeText={(value) => updateCohortLeader(index, { greeting: value })} placeholder="인사말 예: 안녕하세요, 75기 기장 홍길동입니다!" />
-            <Field value={leader.intro} onChangeText={(value) => updateCohortLeader(index, { intro: value })} placeholder="기장단 소개글" multiline />
+            <Field value={leader.list_summary ?? ""} onChangeText={(value) => updateCohortLeader(index, { list_summary: value })} placeholder="목록 표시 문구 (예: 기장 김○○ 외 5명)" />
+            <Field value={leader.intro} onChangeText={(value) => updateCohortLeader(index, { intro: value })} placeholder="기장단 소개글 (임원 명단 포함)" multiline />
             <IntroPhotoGalleryEditor
               values={leader.photo_urls ?? []}
-              uploading={cohortLeaderUploading?.cardIndex === index && cohortLeaderUploading.memberIndex === undefined}
-              disabled={Boolean(cohortLeaderUploading)}
+              uploading={cohortLeaderUploading === index}
+              disabled={cohortLeaderUploading !== null}
               onUpload={() => void handleUploadCohortLeaderImage(index)}
               onRemove={(photoIndex) => updateCohortLeader(index, introGalleryPatch((leader.photo_urls ?? []).filter((_, itemIndex) => itemIndex !== photoIndex)))}
               onMove={(fromIndex, toIndex) => updateCohortLeader(index, introGalleryPatch(moveCouncilIntroductionItem(leader.photo_urls ?? [], fromIndex, toIndex)))}
             />
-            {leader.members.map((member, memberIndex) => (
-              <IntroMemberEditor
-                key={`cohort-leader-${index}-member-${memberIndex}`}
-                member={member}
-                index={memberIndex}
-                uploading={cohortLeaderUploading?.cardIndex === index && cohortLeaderUploading.memberIndex === memberIndex}
-                uploadDisabled={Boolean(cohortLeaderUploading)}
-                canMoveUp={memberIndex > 0}
-                canMoveDown={memberIndex < leader.members.length - 1}
-                onChange={(patch) => updateCohortLeaderMember(index, memberIndex, patch)}
-                onUpload={() => void handleUploadCohortLeaderImage(index, memberIndex)}
-                onMoveUp={() => updateCohortLeader(index, { members: moveCouncilIntroductionItem(leader.members, memberIndex, memberIndex - 1) })}
-                onMoveDown={() => updateCohortLeader(index, { members: moveCouncilIntroductionItem(leader.members, memberIndex, memberIndex + 1) })}
-                onRemove={() => updateCohortLeader(index, { members: leader.members.filter((_, itemIndex) => itemIndex !== memberIndex) })}
-              />
-            ))}
-            <ActionButton icon="person-add-outline" label="임원 카드 추가" onPress={() => updateCohortLeader(index, { members: [...leader.members, { ...emptyExecutiveMember }] })} disabled={Boolean(cohortLeaderUploading)} tone="outline" />
             <View style={{ flexDirection: "row", gap: 8 }}>
-              <View style={{ flex: 1 }}><ActionButton icon="chevron-up-outline" label="기수 위로" onPress={() => setCohortLeaders((current) => moveCouncilIntroductionItem(current, index, index - 1))} disabled={Boolean(cohortLeaderUploading) || index === 0} tone="outline" /></View>
-              <View style={{ flex: 1 }}><ActionButton icon="chevron-down-outline" label="기수 아래로" onPress={() => setCohortLeaders((current) => moveCouncilIntroductionItem(current, index, index + 1))} disabled={Boolean(cohortLeaderUploading) || index === cohortLeaders.length - 1} tone="outline" /></View>
+              <View style={{ flex: 1 }}><ActionButton icon="chevron-up-outline" label="기수 위로" onPress={() => setCohortLeaders((current) => moveCouncilIntroductionItem(current, index, index - 1))} disabled={cohortLeaderUploading !== null || index === 0} tone="outline" /></View>
+              <View style={{ flex: 1 }}><ActionButton icon="chevron-down-outline" label="기수 아래로" onPress={() => setCohortLeaders((current) => moveCouncilIntroductionItem(current, index, index + 1))} disabled={cohortLeaderUploading !== null || index === cohortLeaders.length - 1} tone="outline" /></View>
             </View>
-            <ActionButton icon="trash-outline" label="이 기수 삭제" onPress={() => setCohortLeaders((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={Boolean(cohortLeaderUploading)} tone="danger" />
+            <ActionButton icon="trash-outline" label="이 기수 삭제" onPress={() => setCohortLeaders((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={cohortLeaderUploading !== null} tone="danger" />
           </View>
         </Panel>
       ))}
-      <Panel><View style={{ gap: 8 }}><ActionButton icon="person-add-outline" label="기수 추가" onPress={() => setCohortLeaders((current) => [...current, { ...emptyCohortLeader, members: [] }])} disabled={Boolean(cohortLeaderUploading)} tone="outline" /><ActionButton icon="save-outline" label={cohortLeadersSaving ? "저장 중" : "기장단 소개 저장"} onPress={() => void handleSaveCohortLeaders()} disabled={cohortLeadersSaving || Boolean(cohortLeaderUploading) || !cohortLeadersBoard} /></View></Panel>
+      <Panel><View style={{ gap: 8 }}><ActionButton icon="add-circle-outline" label="기수 추가" onPress={() => setCohortLeaders((current) => [...current, { ...emptyCohortLeader, members: [] }])} disabled={cohortLeaderUploading !== null} tone="outline" /><ActionButton icon="save-outline" label={cohortLeadersSaving ? "저장 중" : "기장단 소개 저장"} onPress={() => void handleSaveCohortLeaders()} disabled={cohortLeadersSaving || cohortLeaderUploading !== null || !cohortLeadersBoard} /></View></Panel>
     </View>
   );
 
   const renderPastCouncilsContent = () => (
     <View style={{ gap: 12 }}>
-      <Panel><View style={{ gap: 8 }}><BoardSectionTitle style={{ color: COLORS.primary900, fontSize: 18, fontWeight: "600" }}>역대 원우회 관리</BoardSectionTitle><Text style={{ color: COLORS.muted, lineHeight: 20 }}>대수별 소개 사진 여러 장, 인사말, 소개글, 활동내역과 필요한 만큼의 임원 카드를 등록합니다.</Text></View></Panel>
+      <Panel><View style={{ gap: 8 }}><BoardSectionTitle style={{ color: COLORS.primary900, fontSize: 18, fontWeight: "600" }}>역대 원우회 관리</BoardSectionTitle><Text style={{ color: COLORS.muted, lineHeight: 20 }}>임원 명단은 소개글에 적어 주세요.</Text></View></Panel>
       {!pastCouncilsBoard ? <Panel><Text style={{ color: COLORS.error, fontWeight: "600" }}>gsa-past-councils 게시판을 찾을 수 없습니다. 게시판 목록을 다시 불러와주세요.</Text></Panel> : null}
       {pastCouncils.map((council, index) => (
         <Panel key={`past-council-${index}`}>
           <View style={{ gap: 10 }}>
             <Text style={{ color: COLORS.primary900, fontSize: 16, fontWeight: "600" }}>{council.cohort || "새 역대 원우회"} 원우회</Text>
             <Field value={council.cohort} onChangeText={(value) => updatePastCouncil(index, { cohort: value })} placeholder="원우회 대수 예: 29" />
-            <Field value={council.greeting} onChangeText={(value) => updatePastCouncil(index, { greeting: value })} placeholder="인사말" multiline />
-            <Field value={council.intro} onChangeText={(value) => updatePastCouncil(index, { intro: value })} placeholder="원우회 소개글" multiline />
+            <Field value={council.list_summary ?? ""} onChangeText={(value) => updatePastCouncil(index, { list_summary: value })} placeholder="목록 표시 문구 (예: 회장 김○○ 외 5명)" />
+            <Field value={council.intro} onChangeText={(value) => updatePastCouncil(index, { intro: value })} placeholder="원우회 소개글 (임원 명단 포함)" multiline />
             <Field value={council.activities_text} onChangeText={(value) => updatePastCouncil(index, { activities_text: value })} placeholder={'활동내역을 한 줄에 하나씩 입력\n예: 25.05.05 기말 세미나 개최'} multiline />
             <IntroPhotoGalleryEditor
               values={council.photo_urls ?? []}
-              uploading={pastCouncilUploading?.cardIndex === index && pastCouncilUploading.memberIndex === undefined}
-              disabled={Boolean(pastCouncilUploading)}
+              uploading={pastCouncilUploading === index}
+              disabled={pastCouncilUploading !== null}
               onUpload={() => void handleUploadPastCouncilImage(index)}
               onRemove={(photoIndex) => updatePastCouncil(index, introGalleryPatch((council.photo_urls ?? []).filter((_, itemIndex) => itemIndex !== photoIndex)))}
               onMove={(fromIndex, toIndex) => updatePastCouncil(index, introGalleryPatch(moveCouncilIntroductionItem(council.photo_urls ?? [], fromIndex, toIndex)))}
             />
-            {council.members.map((member, memberIndex) => (
-              <IntroMemberEditor
-                key={`past-council-${index}-member-${memberIndex}`}
-                member={member}
-                index={memberIndex}
-                uploading={pastCouncilUploading?.cardIndex === index && pastCouncilUploading.memberIndex === memberIndex}
-                uploadDisabled={Boolean(pastCouncilUploading)}
-                canMoveUp={memberIndex > 0}
-                canMoveDown={memberIndex < council.members.length - 1}
-                onChange={(patch) => updatePastCouncilMember(index, memberIndex, patch)}
-                onUpload={() => void handleUploadPastCouncilImage(index, memberIndex)}
-                onMoveUp={() => updatePastCouncil(index, { members: moveCouncilIntroductionItem(council.members, memberIndex, memberIndex - 1) })}
-                onMoveDown={() => updatePastCouncil(index, { members: moveCouncilIntroductionItem(council.members, memberIndex, memberIndex + 1) })}
-                onRemove={() => updatePastCouncil(index, { members: council.members.filter((_, itemIndex) => itemIndex !== memberIndex) })}
-              />
-            ))}
-            <ActionButton icon="person-add-outline" label="임원 카드 추가" onPress={() => updatePastCouncil(index, { members: [...council.members, { ...emptyExecutiveMember }] })} disabled={Boolean(pastCouncilUploading)} tone="outline" />
             <View style={{ flexDirection: "row", gap: 8 }}>
-              <View style={{ flex: 1 }}><ActionButton icon="chevron-up-outline" label="원우회 위로" onPress={() => setPastCouncils((current) => moveCouncilIntroductionItem(current, index, index - 1))} disabled={Boolean(pastCouncilUploading) || index === 0} tone="outline" /></View>
-              <View style={{ flex: 1 }}><ActionButton icon="chevron-down-outline" label="원우회 아래로" onPress={() => setPastCouncils((current) => moveCouncilIntroductionItem(current, index, index + 1))} disabled={Boolean(pastCouncilUploading) || index === pastCouncils.length - 1} tone="outline" /></View>
+              <View style={{ flex: 1 }}><ActionButton icon="chevron-up-outline" label="원우회 위로" onPress={() => setPastCouncils((current) => moveCouncilIntroductionItem(current, index, index - 1))} disabled={pastCouncilUploading !== null || index === 0} tone="outline" /></View>
+              <View style={{ flex: 1 }}><ActionButton icon="chevron-down-outline" label="원우회 아래로" onPress={() => setPastCouncils((current) => moveCouncilIntroductionItem(current, index, index + 1))} disabled={pastCouncilUploading !== null || index === pastCouncils.length - 1} tone="outline" /></View>
             </View>
-            <ActionButton icon="trash-outline" label="이 원우회 삭제" onPress={() => setPastCouncils((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={Boolean(pastCouncilUploading)} tone="danger" />
+            <ActionButton icon="trash-outline" label="이 원우회 삭제" onPress={() => setPastCouncils((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={pastCouncilUploading !== null} tone="danger" />
           </View>
         </Panel>
       ))}
-      <Panel><View style={{ gap: 8 }}><ActionButton icon="add-circle-outline" label="역대 원우회 추가" onPress={() => setPastCouncils((current) => [...current, { ...emptyPastCouncil, members: [] }])} disabled={Boolean(pastCouncilUploading)} tone="outline" /><ActionButton icon="save-outline" label={pastCouncilsSaving ? "저장 중" : "역대 원우회 저장"} onPress={() => void handleSavePastCouncils()} disabled={pastCouncilsSaving || Boolean(pastCouncilUploading) || !pastCouncilsBoard} /></View></Panel>
+      <Panel><View style={{ gap: 8 }}><ActionButton icon="add-circle-outline" label="역대 원우회 추가" onPress={() => setPastCouncils((current) => [...current, { ...emptyPastCouncil, members: [] }])} disabled={pastCouncilUploading !== null} tone="outline" /><ActionButton icon="save-outline" label={pastCouncilsSaving ? "저장 중" : "역대 원우회 저장"} onPress={() => void handleSavePastCouncils()} disabled={pastCouncilsSaving || pastCouncilUploading !== null || !pastCouncilsBoard} /></View></Panel>
     </View>
   );
 

@@ -637,6 +637,17 @@ Definition of done:
 
 ## Work Package 8: Phase 4 Admin Surface
 
+2026-12-09 WP8 council introductions. Administrators enter officer information
+as plain text in the existing introduction field for the current council,
+cohort leaders, and past councils. Saves preserve existing structured member
+records and profile photo references for member list summaries and council
+handoff. The organization photo gallery remains editable.
+An optional list-summary field lets admins enter a line such as
+`회장 김○○ 외 5명` for cohort and past-council lists. Current councils carry
+their saved summary into the past list during handoff.
+The admin editors and member details omit a separate greeting. Previously
+stored greetings remain in the metadata and travel with the archived term.
+
 2026-12-08 WP8 roster and dues. Both web upload guides provide an example
 XLSX with the required three columns. The attendance dues export shows the
 payment status without the individual board name.

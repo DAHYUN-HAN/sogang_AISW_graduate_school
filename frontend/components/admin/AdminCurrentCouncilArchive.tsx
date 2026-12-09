@@ -80,7 +80,7 @@ export default function AdminCurrentCouncilArchive({
     <View style={styles.review}>
       <Text accessibilityRole="header" style={styles.title}>역대 원우회 이동 확인</Text>
       <Text style={styles.description}>
-        이동하면 현재 원우회 소개가 비워집니다. 사진, 인사말, 소개글, 임원 정보는 역대 원우회에 보관됩니다.
+        이동하면 현재 원우회 소개가 비워집니다. 소개글, 사진, 목록 표시 문구, 임원 정보는 역대 원우회에 보관됩니다.
       </Text>
       <Text style={styles.label}>옮길 원우회 대수</Text>
       <TextInput

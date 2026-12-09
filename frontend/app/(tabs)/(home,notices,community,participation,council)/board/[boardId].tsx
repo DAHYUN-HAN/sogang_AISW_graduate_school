@@ -36,6 +36,7 @@ import { formatBoardDate } from "../../../../utils/dateFormat";
 import {
   cohortLeaderFormsFromMetadata,
   councilIntroductionContent,
+  councilListSummary,
   currentCouncilScreenState,
   pastCouncilFormsFromMetadata,
   sortCouncilCardsDescending,
@@ -124,7 +125,6 @@ type ExecutiveMember = {
 type CurrentCouncilSummary = {
   id: string;
   title: string;
-  greeting?: string;
   intro: string;
   bannerImageUrl?: string;
   photoUrls: string[];
@@ -133,7 +133,7 @@ type CurrentCouncilSummary = {
 type CohortLeaderSummary = {
   id: string;
   cohort: string;
-  greeting?: string;
+  listSummary?: string;
   intro: string;
   bannerImageUrl?: string;
   photoUrls: string[];
@@ -142,7 +142,7 @@ type CohortLeaderSummary = {
 type PastCouncilSummary = {
   id: string;
   cohort: string;
-  greeting?: string;
+  listSummary?: string;
   intro?: string;
   bannerImageUrl?: string;
   photoUrls: string[];
@@ -277,7 +277,6 @@ function currentCouncilFromMetadata(metadata: Record<string, unknown> | null | u
   return {
     id: "current-council",
     title: card.title,
-    greeting: card.greeting || undefined,
     intro: card.intro,
     bannerImageUrl: card.banner_image_url || undefined,
     photoUrls: card.photo_urls ?? [],
@@ -337,7 +336,7 @@ function cohortLeaderSummaries(posts: PostListItem[], metadata?: Record<string, 
     return {
       id: `configured-${cohort}-${index}`,
       cohort,
-      greeting: card.greeting || undefined,
+      listSummary: card.list_summary,
       intro: card.intro,
       bannerImageUrl: card.banner_image_url || undefined,
       photoUrls: card.photo_urls ?? [],
@@ -413,8 +412,7 @@ function CohortLeaderScreen({
           }
           renderItem={({ item }) => (
             <PersonListCard onPress={() => openCouncilCard(board, item.id)} badge={item.cohort} captionFirst
-              caption={item.members[0]?.role || "임원진"}
-              name={`${item.members[0]?.name || "등록된 임원 없음"}${item.members.length > 1 ? ` 외 ${item.members.length - 1}명` : ""}`} />
+              {...councilListSummary(item.listSummary, item.members, "기장단 소개")} />
           )}
         />
       )}
@@ -429,7 +427,7 @@ function pastCouncilsFromMetadata(metadata?: Record<string, unknown> | null): Pa
       return {
         id: `past-${cohort}-${index}`,
         cohort,
-        greeting: card.greeting || undefined,
+        listSummary: card.list_summary,
         intro: card.intro || undefined,
         bannerImageUrl: card.banner_image_url || undefined,
         photoUrls: card.photo_urls ?? [],
@@ -506,25 +504,19 @@ function CouncilIntroductionDetail({
   id,
   photoUrls,
   bannerImageUrl,
-  greeting,
   intro,
 }: {
   id: string;
   photoUrls: string[];
   bannerImageUrl?: string;
-  greeting?: string;
   intro?: string;
 }) {
-  const content = councilIntroductionContent({ photoUrls, bannerImageUrl, greeting, intro });
+  const content = councilIntroductionContent({ photoUrls, bannerImageUrl, intro });
 
   return (
     <ScrollView style={styles.executiveScroller} contentContainerStyle={styles.cohortDetailContent}>
       {content.representativeImages.length > 0 ? <PhotoSlider key={id} photos={content.representativeImages} /> : null}
-      {content.textSections.map((section) => (
-        <Text key={section.kind} style={section.kind === "greeting" ? styles.cohortGreeting : styles.cohortIntroText}>
-          {section.text}
-        </Text>
-      ))}
+      {content.introText ? <Text style={styles.cohortIntroText}>{content.introText}</Text> : null}
     </ScrollView>
   );
 }
@@ -553,8 +545,7 @@ function PastCouncilScreen({
         ListEmptyComponent={<View style={styles.emptyBox}><Text style={styles.emptyText}>등록된 역대 원우회가 없습니다.</Text></View>}
         renderItem={({ item }) => (
           <PersonListCard onPress={() => openCouncilCard(board, item.id)} badge={item.cohort} captionFirst
-            caption={item.members[0]?.role || "임원진"}
-            name={`${item.members[0]?.name || "등록된 임원 없음"}${item.members.length > 1 ? ` 외 ${item.members.length - 1}명` : ""}`} />
+            {...councilListSummary(item.listSummary, item.members, "원우회 소개")} />
         )}
       />
     </View>
@@ -604,7 +595,6 @@ export function CouncilCardDetailScreen() {
           id={card.id}
           photoUrls={card.photoUrls}
           bannerImageUrl={card.bannerImageUrl}
-          greeting={card.greeting}
           intro={card.intro}
         />
       ) : isLoading ? (
@@ -646,7 +636,6 @@ function ExecutiveIntroScreen({ board, topInset, onBack }: { board?: Board | nul
           id={council.id}
           photoUrls={council.photoUrls}
           bannerImageUrl={council.bannerImageUrl}
-          greeting={council.greeting}
           intro={council.intro}
         />
       ) : (
@@ -1898,12 +1887,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 14,
     fontWeight: "400",
-  },
-  cohortGreeting: {
-    color: COLORS.text,
-    fontSize: 14,
-    fontWeight: "400", // Figma: Regular
-    lineHeight: 23,
   },
   cohortIntroText: {
     color: COLORS.text,

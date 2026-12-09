@@ -60,6 +60,7 @@ def test_archive_moves_stored_content_and_preserves_raw_fields_in_both_boards(ap
     }
     entry = {
         "title": " 제31대 원우회 ", "greeting": " 인사말\n", "intro": "\n소개 원문 ",
+        "list_summary": "회장 홍길동 외 5명",
         "body": " 별도 원문\n", "photo_urls": ["/api/media/2", "/api/media/1"],
         "attachment_urls": ["/api/media/5"], "banner_image_url": "/api/media/3",
         "members": [member], "president_name": "별도 원문", "extra": {"note": "그대로"},

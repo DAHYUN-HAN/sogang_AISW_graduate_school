@@ -24,6 +24,16 @@ const contentPanelSource = readFileSync(
 );
 const nodeRequire = createRequire(import.meta.url);
 
+test("관리자 원우회 소개 세 곳에서 임원 명단은 소개글로 입력한다", () => {
+  assert.equal((adminSource.match(/placeholder="[^"]*소개글 \(임원 명단 포함\)" multiline/g) ?? []).length, 3);
+  assert.doesNotMatch(adminSource, /<IntroMemberEditor|label="임원 카드 추가"/);
+  assert.equal((adminSource.match(/placeholder="인사말[^"]*"/g) ?? []).length, 0);
+});
+
+test("관리자 원우회 소개 세 곳에서 목록 표시 문구를 직접 입력한다", () => {
+  assert.equal((adminSource.match(/placeholder="[^"]*목록 표시 문구 \(예: [^"]+ 외 5명\)"/g) ?? []).length, 3);
+});
+
 function loadNavigatorModule() {
   const compiled = ts.transpileModule(navigatorSource, {
     compilerOptions: {
