@@ -293,6 +293,7 @@ Rules:
 - Verification codes are delivered only by email and are never included in the API response.
 - Verification codes expire after five minutes, and the same email cannot request another code during that five-minute cooldown.
 - Rate limit by email and IP.
+- The API runtime setting `REGISTRATION_VERIFICATION_SUPPRESSED_EMAILS` accepts a comma-separated list of exact email addresses. An eligible request for a listed address returns `email_sent: false` and issues no verification code. Password reset and other email flows keep their existing delivery policies.
 
 Errors:
 

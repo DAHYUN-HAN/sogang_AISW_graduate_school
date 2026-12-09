@@ -4,7 +4,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 
 from app import seed as seed_module
-from app.config import settings
+from app.config import Settings, settings
 from app.models.auth import EmailVerificationToken
 from app.models.registration import MajorOption, PrivacyPolicyVersion
 from app.models.user import User
@@ -134,6 +134,53 @@ def test_registration_resend_cooldown_returns_retry_after_header(api, monkeypatc
     assert response.json()["code"] == "VERIFICATION_RESEND_COOLDOWN"
     assert 1 <= int(response.headers["retry-after"]) <= settings.email_verification_resend_cooldown_seconds
     assert response.headers["cache-control"] == "no-store"
+
+
+def test_registration_suppression_skips_code_and_email_for_exact_configured_address(api, monkeypatch) -> None:
+    suppressed = "signup-suppression-fixture@sogang.ac.kr"
+    other = "signup-suppression-fixture-extra@sogang.ac.kr"
+    monkeypatch.setenv(
+        "REGISTRATION_VERIFICATION_SUPPRESSED_EMAILS",
+        f" , {suppressed.upper()} ,  owner@sogang.ac.kr , ",
+    )
+    monkeypatch.setattr(auth_router, "settings", Settings(_env_file=None))
+    monkeypatch.setattr(auth_router, "is_email_configured", lambda: True)
+    generated_codes = []
+    sent_to = []
+
+    def generate_code() -> str:
+        code = "432109"
+        generated_codes.append(code)
+        return code
+
+    def capture_send(recipient: str, *_args, **_kwargs) -> bool:
+        sent_to.append(recipient)
+        return True
+
+    monkeypatch.setattr(auth_router, "generate_verification_code", generate_code)
+    monkeypatch.setattr(auth_router, "send_email", capture_send)
+
+    url = "/api/auth/register/request-verification"
+    response = api.client.post(url, json={"email": suppressed.upper()})
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "success",
+        "data": {"email": suppressed, "expires_in": 300, "resend_in": 300, "email_sent": False, "dev_mode": False},
+    }
+    assert response.headers["cache-control"] == "no-store"
+    assert generated_codes == sent_to == []
+
+    registered = api.client.post(url, json={"email": "owner@sogang.ac.kr"})
+    assert registered.status_code == 409
+    assert registered.json()["code"] == "CONFLICT"
+
+    ordinary = api.client.post(url, json={"email": other})
+    assert ordinary.status_code == 200
+    assert ordinary.json()["data"]["email_sent"] is True
+    assert generated_codes == ["432109"]
+    assert sent_to == [other]
+    with api.session() as db:
+        assert db.scalars(select(EmailVerificationToken.email)).all() == [other]
 
 
 def test_legacy_registration_code_can_finish_verification(api) -> None:

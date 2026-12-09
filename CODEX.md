@@ -1,5 +1,9 @@
 # Codex Work Backlog
 
+2026-12-09 WP3/WP9: support exact-address signup verification mail suppression through
+`REGISTRATION_VERIFICATION_SUPPRESSED_EMAILS` in the private API environment. The default
+list is empty. Editing the setting and recreating the API container changes the suppression list.
+
 2026-12-09 WP8/WP9: use `boards.metadata.admin_hidden` to retire designated legacy boards
 from administrator board management and its web post routes while preserving all content.
 

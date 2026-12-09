@@ -176,6 +176,14 @@ def request_register_verification(payload: EmailVerificationRequest, request: Re
                 headers={"Retry-After": str(retry_after)},
             )
 
+    data = {
+        "email": email,
+        "expires_in": settings.email_verification_expire_minutes * 60,
+        "resend_in": settings.email_verification_resend_cooldown_seconds,
+    }
+    if settings.suppresses_registration_verification(email):
+        return success_response({**data, "email_sent": False, "dev_mode": False})
+
     code = generate_verification_code()
     token = EmailVerificationToken(
         email=email,
@@ -186,11 +194,6 @@ def request_register_verification(payload: EmailVerificationRequest, request: Re
     db.add(token)
     db.commit()
 
-    data = {
-        "email": email,
-        "expires_in": settings.email_verification_expire_minutes * 60,
-        "resend_in": settings.email_verification_resend_cooldown_seconds,
-    }
     if not is_email_configured():
         logger.warning("Registration verification email was not sent because SMTP is not configured")
         db.delete(token)

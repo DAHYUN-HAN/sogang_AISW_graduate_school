@@ -64,6 +64,7 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 30
     email_verification_expire_minutes: int = 5
     email_verification_resend_cooldown_seconds: int = 5 * 60
+    registration_verification_suppressed_emails: str = Field(default="", repr=False)
     password_reset_expire_minutes: int = 5
     password_reset_resend_cooldown_seconds: int = 5 * 60
     account_deletion_receipt_retention_days: int | None = Field(default=None, ge=1, le=3650)
@@ -158,6 +159,9 @@ class Settings(BaseSettings):
                 if item.strip()
             )
         )
+
+    def suppresses_registration_verification(self, email: str) -> bool:
+        return email in self._csv_values(self.registration_verification_suppressed_emails)
 
     def trusted_hosts(self) -> tuple[str, ...]:
         hosts = self._csv_values(self.allowed_hosts)
