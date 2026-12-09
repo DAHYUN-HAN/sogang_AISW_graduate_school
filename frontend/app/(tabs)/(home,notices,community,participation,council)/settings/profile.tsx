@@ -13,7 +13,7 @@ import Toast from "../../../../components/Toast";
 import { useToast } from "../../../../hooks/useToast";
 import { registrationApi, userApi } from "../../../../services/api";
 import { pickAndUploadImage } from "../../../../utils/mediaPicker";
-import { apiErrorCode, phoneError } from "../../../../utils/authValidation";
+import { phoneError } from "../../../../utils/authValidation";
 import { buildProfileUpdatePayload } from "../../../../utils/profileUpdate";
 import { TOAST_ERROR_MESSAGES, TOAST_SUCCESS_MESSAGES, queueToastForNextScreen } from "../../../../utils/toast";
 
@@ -31,7 +31,6 @@ const COLORS = {
   subtle: "#A6ACB7",
   border: "#E1E4E9",
   bg: "#FFFFFF",
-  danger: "#D64545", // 피그마 12/09: 빨강은 #D64545 하나
 };
 
 type FieldValues = {
@@ -76,7 +75,6 @@ export default function ProfileSettingsScreen() {
   const [profileImageMediaId, setProfileImageMediaId] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
-  const [fieldError, setFieldError] = useState("");
   // 연락처 칸 오류는 칸 바로 아래에 붙인다 (Figma EditProfile-Error-Empty / -InvalidFormat).
   const [phoneFieldError, setPhoneFieldError] = useState("");
   const [majorModalVisible, setMajorModalVisible] = useState(false);
@@ -125,7 +123,7 @@ export default function ProfileSettingsScreen() {
       "major" in updatePayload &&
       (!updatePayload.major || !majorOptions.some((option) => option.name === updatePayload.major))
     ) {
-      setFieldError("관리자가 등록한 전공 중 하나를 선택해주세요.");
+      showToast(TOAST_ERROR_MESSAGES.profileSave);
       return;
     }
     const changedPhone = "phone" in updatePayload ? updatePayload.phone ?? "" : "";
@@ -148,12 +146,9 @@ export default function ProfileSettingsScreen() {
       // 이 화면은 곧 사라지므로 성공 토스트는 돌아간 마이페이지가 띄운다.
       queueToastForNextScreen(TOAST_SUCCESS_MESSAGES.profileSaved, "success");
       backToMyPage();
-    } catch (error) {
-      setFieldError(
-        apiErrorCode(error) === "VALIDATION_ERROR"
-          ? "현재 선택할 수 있는 전공을 다시 선택해주세요."
-          : "입력한 정보를 확인해주세요."
-      );
+    } catch {
+      // 2026-12-09 사용자 결정: 저장 실패는 화면 아래 문구 대신 Component/Toast-Error로 알린다.
+      showToast(TOAST_ERROR_MESSAGES.profileSave);
     } finally {
       setIsSubmitting(false);
     }
@@ -228,7 +223,6 @@ export default function ProfileSettingsScreen() {
               maxLength={11}
               onChangeText={(next) => {
                 setFields((current) => ({ ...current, phone: next.replace(/\D/g, "").slice(0, 11) }));
-                setFieldError("");
                 setPhoneFieldError("");
               }}
               placeholder="휴대폰 번호를 입력해주세요"
@@ -245,8 +239,6 @@ export default function ProfileSettingsScreen() {
           </View>
         </View>
 
-        {fieldError ? <Text style={styles.errorText}>{fieldError}</Text> : null}
-
         <Pressable disabled={saveDisabled} onPress={save} style={styles.primaryButton}>
           <Text style={styles.primaryButtonText}>완료</Text>
         </Pressable>
@@ -262,7 +254,6 @@ export default function ProfileSettingsScreen() {
         onClose={() => setMajorModalVisible(false)}
         onSelect={(option) => {
           setFields((current) => ({ ...current, major: option.key }));
-          setFieldError("");
           setMajorModalVisible(false);
         }}
       />
@@ -341,7 +332,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "#FFFFFF",
   },
-  errorText: { color: COLORS.danger, fontSize: 12, fontWeight: "800", marginTop: 10 },
   form: {
     gap: 14,
   },

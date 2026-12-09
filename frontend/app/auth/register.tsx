@@ -306,9 +306,10 @@ export default function RegisterScreen() {
         return;
       }
       if (errorCode === "VALIDATION_ERROR") {
-        setMajor("");
+        // 2026-12-09 사용자 결정: 피그마에 없는 서버 입력 오류는 전공 칸 문구 대신 Component/Toast-Error로 알린다.
+        // 서버는 전공 외(비밀번호·이름 등)에도 같은 코드를 쓰므로 고른 전공은 지우지 않고, 전공 목록만 새로 받는다.
         await registrationOptionsQuery.refetch();
-        setErrors({ major: "현재 선택할 수 있는 전공을 다시 선택해주세요." });
+        showToast(TOAST_ERROR_MESSAGES.register);
         return;
       }
       setErrors({ form: "회원가입을 완료하지 못했어요. 입력 정보와 인증 상태를 확인해주세요." });
