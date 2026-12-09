@@ -7,6 +7,7 @@ import ts from "typescript";
 
 const route = "app/admin/boards/post/[postId]/index.tsx";
 const PostDetail = () => null;
+const AdminPostRouteState = () => null;
 
 function loadComponent(path: string, requireModule: (name: string) => unknown) {
   const compiled = ts.transpileModule(readFileSync(path, "utf8"), {
@@ -23,11 +24,17 @@ function loadComponent(path: string, requireModule: (name: string) => unknown) {
   return output.default;
 }
 
-function routeTree(platform: string, AppWebFrame: ReturnType<typeof loadComponent>) {
+function routeTree(platform: string, AppWebFrame: ReturnType<typeof loadComponent>, visible = true) {
   return loadComponent(route, (name) => {
+    if (name === "expo-router") return { useLocalSearchParams: () => ({ postId: "42" }) };
+    if (name === "@tanstack/react-query") return {
+      useQuery: () => ({ data: { data: visible ? [{ id: 42 }] : [] }, refetch: () => undefined }),
+    };
     if (name === "react-native") return { Platform: { OS: platform } };
     if (name.endsWith("/board/post/[postId]")) return { default: PostDetail };
     if (name.endsWith("/AppWebFrame")) return { default: AppWebFrame };
+    if (name.endsWith("/AdminPostRouteState")) return { default: AdminPostRouteState };
+    if (name.endsWith("/services/api")) return { postApi: {} };
     throw new Error(`Unexpected import ${name}`);
   })();
 }
@@ -57,6 +64,12 @@ test("the admin native route displays the existing post detail directly", () => 
   assert.ok(isValidElement<{ showActivityBankAccount?: boolean }>(screen));
   assert.equal(screen.type, PostDetail);
   assert.equal(screen.props.showActivityBankAccount, undefined);
+});
+
+test("the admin web preview stays hidden when the administrative lookup excludes its post", () => {
+  const screen = routeTree("web", () => null, false);
+  assert.ok(isValidElement(screen));
+  assert.equal(screen.type, AdminPostRouteState);
 });
 
 test("the admin web edit route uses the member frame for posts and keeps the dedicated notice editor", () => {

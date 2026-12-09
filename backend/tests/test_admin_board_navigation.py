@@ -1,4 +1,6 @@
-from sqlalchemy import select
+from sqlalchemy import null, select
+from sqlalchemy.dialects.postgresql import JSONB
+
 from app.models.board import Board
 from app.models.post import Post
 
@@ -76,3 +78,61 @@ def test_group_and_notice_filters_apply_before_pagination(api):
     }).json()
     assert [row["title"] for row in result["data"]] == ["Webinar"]
     assert result["pagination"]["total"] == 1
+
+
+def test_hidden_admin_boards_are_excluded_from_lists_and_post_filters_only(api):
+    metadata_variants = (
+        ("sql-null", null()),
+        ("json-null", JSONB.NULL),
+        ("other-metadata", {"custom": "keep"}),
+        ("flag-null", {"admin_hidden": None}),
+        ("flag-false", {"admin_hidden": False}),
+        ("flag-string", {"admin_hidden": "true"}),
+        ("flag-number", {"admin_hidden": 1}),
+        ("flag-true", {"admin_hidden": True, "custom": "keep"}),
+    )
+    with api.session() as db:
+        boards = [
+            Board(name=slug, slug=slug, category="community", board_type="post", metadata_json=metadata)
+            for slug, metadata in metadata_variants
+        ]
+        db.add_all(boards)
+        db.flush()
+        posts = [
+            Post(board_id=board.id, author_id=1, title="Admin visibility example", content="Body")
+            for board in boards
+        ]
+        db.add_all(posts)
+        db.flush()
+        board_ids = [board.id for board in boards]
+        post_ids = [post.id for post in posts]
+        db.commit()
+
+    hidden_board, hidden_post = board_ids[-1], post_ids[-1]
+    admin = api.headers["admin"]
+    board_list = api.client.get("/api/boards/admin/all", headers=admin)
+    assert board_list.status_code == 200
+    assert {item["id"] for item in board_list.json()["data"]} & set(board_ids) == set(board_ids[:-1])
+
+    post_list = api.client.get("/api/posts/admin/all", headers=admin, params={
+        "board_ids": ",".join(map(str, board_ids)), "q": "Admin visibility", "size": len(post_ids) - 1,
+    })
+    assert post_list.status_code == 200
+    assert {item["id"] for item in post_list.json()["data"]} == set(post_ids[:-1])
+    assert post_list.json()["pagination"]["total"] == len(post_ids) - 1
+    assert post_list.json()["pagination"]["total_pages"] == 1
+
+    for params in ({"post_id": hidden_post}, {"board_id": hidden_board}, {"board_ids": str(hidden_board)}):
+        response = api.client.get("/api/posts/admin/all", headers=admin, params=params)
+        assert response.status_code == 200
+        assert response.json()["data"] == []
+        assert response.json()["pagination"]["total"] == 0
+
+    member = api.headers["owner"]
+    assert api.client.get(f"/api/boards/{hidden_board}", headers=member).status_code == 200
+    for headers in (member, admin):
+        assert api.client.get(f"/api/posts/{hidden_post}", headers=headers).status_code == 200
+
+    response = api.client.put(f"/api/boards/admin/{hidden_board}", headers=admin, json={"name": "Renamed"})
+    assert response.status_code == 200
+    assert response.json()["data"]["metadata"] == {"admin_hidden": True, "custom": "keep"}

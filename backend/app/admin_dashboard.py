@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.admin_main import KOREA, count, korea_day_range
 from app.author_snapshots import resolve_author_display
-from app.board_policies import hides_author_identity
+from app.board_policies import admin_board_visibility_filter, hides_author_identity
 from app.config import settings
 from app.errors import AppException
 from app.models.board import Board
@@ -77,11 +77,16 @@ def dashboard_overview(
     selected = _selected_date(selected_date, now)
     start, end = _day_range(selected)
     yesterday = start - timedelta(days=1)
-    post_base = [Post.deleted_at.is_(None), Post.status == "published"]
+    board_visibility = admin_board_visibility_filter(db)
+    post_base = [Post.deleted_at.is_(None), Post.status == "published", board_visibility]
     post_filters = [*post_base, *_day_filters(Post.created_at, start=start, end=end, now=now)]
-    comment_filters = _day_filters(Comment.created_at, start=start, end=end, now=now)
-    posts_total = count(db, select(func.count(Post.id)).where(*post_filters))
-    comments_total = count(db, select(func.count(Comment.id)).where(*comment_filters))
+    comment_filters = [board_visibility, *_day_filters(Comment.created_at, start=start, end=end, now=now)]
+    post_count = select(func.count(Post.id)).join(Board, Board.id == Post.board_id)
+    comment_count = (
+        select(func.count(Comment.id)).join(Post, Post.id == Comment.post_id).join(Board, Board.id == Post.board_id)
+    )
+    posts_total = count(db, post_count.where(*post_filters))
+    comments_total = count(db, comment_count.where(*comment_filters))
     started_at = db.scalar(select(func.min(UsagePageView.created_at)))
     trend = [_traffic_day(db, day=selected - timedelta(days=offset), now=now, started_at=started_at)
              for offset in range(6, -1, -1)]
@@ -110,12 +115,12 @@ def dashboard_overview(
             "visitors_today": selected_traffic["visitors"],
             "page_views_today": selected_traffic["page_views"],
             "posts_today": posts_total,
-            "posts_yesterday": count(db, select(func.count(Post.id)).where(
+            "posts_yesterday": count(db, post_count.where(
                 *post_base, Post.created_at >= yesterday, Post.created_at < start,
             )),
             "comments_today": comments_total,
-            "comments_yesterday": count(db, select(func.count(Comment.id)).where(
-                Comment.created_at >= yesterday, Comment.created_at < start,
+            "comments_yesterday": count(db, comment_count.where(
+                board_visibility, Comment.created_at >= yesterday, Comment.created_at < start,
             )),
         },
         "traffic": {"status": "disabled" if not settings.usage_tracking_enabled else "collecting" if started_at else "not_started",

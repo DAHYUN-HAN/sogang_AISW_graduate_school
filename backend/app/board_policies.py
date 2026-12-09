@@ -1,5 +1,9 @@
-from app.models.board import Board
+from sqlalchemy import func, literal
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Session
+from sqlalchemy.sql import ColumnElement
 
+from app.models.board import Board
 
 ANONYMOUS_BOARD_SLUGS = frozenset({"lecture-reviews"})
 RESOURCE_CATEGORY_LABELS = {
@@ -20,3 +24,11 @@ def canonical_post_category(board: Board, submitted_category: str | None) -> str
 
 def hides_author_identity(board: Board) -> bool:
     return board.slug in ANONYMOUS_BOARD_SLUGS
+
+
+def admin_board_visibility_filter(db: Session) -> ColumnElement[bool]:
+    """Exclude explicit JSON true from administrator content collections."""
+    if db.get_bind().dialect.name == "sqlite":
+        # JSON extraction coerces true to 1 in SQLite; the JSON type preserves the distinction.
+        return func.json_type(Board.metadata_json, "$.admin_hidden").is_distinct_from("true")
+    return Board.metadata_json["admin_hidden"].is_distinct_from(literal(True, type_=JSONB))

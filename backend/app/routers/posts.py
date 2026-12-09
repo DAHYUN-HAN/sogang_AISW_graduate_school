@@ -8,7 +8,12 @@ from sqlalchemy import String, and_, case, cast, func, or_, select, update
 from sqlalchemy.orm import Session, aliased
 
 from app.author_snapshots import resolve_author_display
-from app.board_policies import ANONYMOUS_BOARD_SLUGS, canonical_post_category, hides_author_identity
+from app.board_policies import (
+    ANONYMOUS_BOARD_SLUGS,
+    admin_board_visibility_filter,
+    canonical_post_category,
+    hides_author_identity,
+)
 from app.deps import can_read_board, can_write_board, get_current_user, get_db, require_admin
 from app.polls import admin_poll_summaries, apply_poll_settings, get_poll, serialize_poll
 from app.errors import AppException
@@ -1279,7 +1284,7 @@ def get_admin_posts(
     db: Session = Depends(get_db),
     _: User = Depends(require_admin),
 ):
-    filters = [Post.deleted_at.is_(None)]
+    filters = [Post.deleted_at.is_(None), admin_board_visibility_filter(db)]
     if post_id is not None:
         filters.append(Post.id == post_id)
     if event_notice_eligible:

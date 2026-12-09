@@ -348,7 +348,15 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
     }
     formScrollRef.current?.scrollTo({ y: Math.max(0, bottom - formScrollHeight.current + 16), animated: true });
   };
-  const boards = useMemo(() => boardsRes?.data.flatMap((group) => group.boards) ?? [], [boardsRes?.data]);
+  const boardGroups = useMemo(() => {
+    const groups = boardsRes?.data ?? [];
+    if (!adminWebEditor) return groups;
+    return groups.map((group) => ({
+      ...group,
+      boards: group.boards.filter((item) => item.metadata?.admin_hidden !== true),
+    }));
+  }, [adminWebEditor, boardsRes?.data]);
+  const boards = useMemo(() => boardGroups.flatMap((group) => group.boards), [boardGroups]);
   const board = useMemo(
     () => boards.find((item) => item.id === boardId),
     [boardId, boards]
@@ -390,12 +398,11 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
     : compactCreate && !isAlbum && !isSuggestion && !isStudyRecruit && !isNetworkingProgram && !isAdminParticipationPost;
   const selectableBoards = useMemo(() => {
     if (postId) return editMoveBoards;
-    const groups = boardsRes?.data ?? [];
-    const owning = groups.find((entry) => entry.boards.some((item) => item.id === boardId));
+    const owning = boardGroups.find((entry) => entry.boards.some((item) => item.id === boardId));
     if (owning) return owning.boards;
     // 게시판을 아직 안 골랐으면 어느 묶음에서 왔는지로 후보를 좁힌다.
-    return groups.find((entry) => entry.category === params.boardGroup)?.boards ?? [];
-  }, [boardsRes?.data, boardId, editMoveBoards, params.boardGroup, postId]);
+    return boardGroups.find((entry) => entry.category === params.boardGroup)?.boards ?? [];
+  }, [boardGroups, boardId, editMoveBoards, params.boardGroup, postId]);
   const trimmedParticipantQuery = participantQuery.trim();
   const participantSearch = useQuery({
     queryKey: activityParticipantSearchKey(boardId, trimmedParticipantQuery),

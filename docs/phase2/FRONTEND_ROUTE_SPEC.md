@@ -1,5 +1,10 @@
 # Phase 2 Frontend Route and Screen Spec
 
+2026-12-09 WP8/WP9: Boards with `metadata.admin_hidden=true` are absent from administrator board
+settings, post search, dashboard content, and the web post editor's board selection. Direct web previews consult
+the administrator post list before opening. This visibility setting preserves board and post data
+and leaves member permissions, moderation, and audit records under their existing policies.
+
 2026-10-08 WP6/WP8/WP9 supplied-reference member poll layout supersedes the
 earlier progress/receipt and full-screen status UI below. The existing notice
 detail uses compact rounded cards, full-row blue count fills, a confirmed

@@ -1,5 +1,8 @@
 # Codex Work Backlog
 
+2026-12-09 WP8/WP9: use `boards.metadata.admin_hidden` to retire designated legacy boards
+from administrator board management and its web post routes while preserving all content.
+
 2026-12-09 WP5/WP9: remove the empty `post_lecture_reviews` table and the duplicate
 `push_deliveries.token_snapshot` column through `0045_push_snapshot_default` and
 `0046_remove_unused_schema`. Keep lecture review content, push delivery history, and

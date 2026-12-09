@@ -104,6 +104,31 @@ def test_historical_date_covers_full_kst_day_and_uses_previous_day(dashboard):
     assert [item["id"] for item in data["posts"]["items"]] == [2, 1]
 
 
+def test_dashboard_excludes_hidden_board_activity_from_rows_and_counts(dashboard):
+    yesterday = datetime(2026, 10, 6, 14)
+    with dashboard.session() as db:
+        hidden = Board(
+            name="Archived admin board", slug="archived-admin-board", category="community",
+            board_type="post", metadata_json={"admin_hidden": True},
+        )
+        db.add(hidden)
+        db.flush()
+        for created_at in (yesterday, NOW):
+            for board_id, title in ((2, "Visible title"), (hidden.id, "Hidden title")):
+                post = Post(board_id=board_id, author_id=1, title=title, content="Body", created_at=created_at)
+                db.add(post)
+                db.flush()
+                db.add(Comment(post_id=post.id, author_id=2, content=title, created_at=created_at))
+        db.commit()
+
+    data = get_dashboard(dashboard, "?size=1")
+    assert [item["title"] for item in data["posts"]["items"]] == ["Visible title"]
+    assert [item["content"] for item in data["comments"]["items"]] == ["Visible title"]
+    assert data["metrics"]["posts_today"] == data["posts"]["total"] == 1
+    assert data["metrics"]["comments_today"] == data["comments"]["total"] == 1
+    assert data["metrics"]["posts_yesterday"] == data["metrics"]["comments_yesterday"] == 1
+
+
 def test_pagination_filters_globally_before_offset_and_breaks_ties_by_id(dashboard):
     with dashboard.session() as db:
         post_ids = []

@@ -5,6 +5,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.board_policies import admin_board_visibility_filter
 from app.council_introductions import (
     COUNCIL_BOARD_SLUGS,
     CURRENT_COUNCIL_SLUG,
@@ -88,7 +89,9 @@ def get_boards(db: Session = Depends(get_db), current_user: User = Depends(get_c
 
 @router.get("/admin/all")
 def get_admin_boards(db: Session = Depends(get_db), _: User = Depends(require_admin)):
-    boards = db.scalars(select(Board).order_by(Board.sort_order.asc(), Board.id.asc())).all()
+    boards = db.scalars(
+        select(Board).where(admin_board_visibility_filter(db)).order_by(Board.sort_order.asc(), Board.id.asc())
+    ).all()
     return success_response([_board_payload(board) for board in boards])
 
 
