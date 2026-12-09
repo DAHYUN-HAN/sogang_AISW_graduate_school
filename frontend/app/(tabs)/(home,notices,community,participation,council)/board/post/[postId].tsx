@@ -1090,7 +1090,7 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
             )}
 
             {!isActivityCertification ? (
-              <Text style={[styles.title, board?.board_type === "notice" ? styles.titleNotice : isMutualAidRequest ? styles.titleMutualAid : (isAdminParticipationGuide || isStudyRecruit || isCouncilActivity) ? styles.titleGuide : null]}>{post.title}</Text>
+              <Text style={styles.title}>{post.title}</Text>
             ) : null}
             {isAdminParticipationGuide ? participationImagesSection : null}
             {!isAdminParticipationGuide && !isActivityCertification && !isCouncilActivity && !isCouncilActivityEntry ? (
@@ -2123,25 +2123,14 @@ const styles = StyleSheet.create({
     fontWeight: "400",
     lineHeight: 15,
   },
+  // 피그마 12/09: 상세 화면 글 제목은 게시판과 상관없이 모두 19 Medium · 줄 높이 140%.
+  // 앱 바 제목(18 Medium)보다 한 단계 크다.
   title: {
     color: COLORS.text,
     fontSize: 19,
-    fontWeight: "400",
-    lineHeight: 27,
+    fontWeight: "500",
+    lineHeight: 19 * 1.4,
     marginTop: 12,
-  },
-  titleNotice: {
-    fontSize: 20,
-    fontWeight: "400",
-    lineHeight: 28,
-  },
-  titleMutualAid: {
-    fontSize: 19, // Figma: Medium 19/23
-    fontWeight: "500",
-    lineHeight: 23,
-  },
-  titleGuide: {
-    fontWeight: "500",
   },
   meta: {
     color: "#A6ACB7",
