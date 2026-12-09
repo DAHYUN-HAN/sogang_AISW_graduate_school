@@ -43,7 +43,7 @@ test("건의사항 수정은 익명 안내·한 줄 제목·완료 버튼을 쓴
 test("프로필 사진 시트의 마지막 항목은 구분선이 없다", () => {
   const profile = readFileSync("app/(tabs)/(home,notices,community,participation,council)/settings/profile.tsx", "utf8");
   // 2026-12-09: 공통 고르기 시트(SelectionSheet)가 마지막 줄을 SheetRow last로 그린다.
-  assert.match(profile, /\{ key: "default", label: "기본 이미지 적용" \},\n\];/);
+  assert.match(profile, /\{ key: "default", label: "기본 이미지 적용" \},\r?\n\];/);
   assert.match(profile, /options=\{PHOTO_OPTIONS\}/);
   assert.match(readFileSync("components/SelectionSheet.tsx", "utf8"), /last=\{index === options\.length - 1\}/);
 });

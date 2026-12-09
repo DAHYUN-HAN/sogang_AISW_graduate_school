@@ -625,7 +625,7 @@ function CalendarCard({
 
       <View style={cal.scheduleHeader}>
         <Text style={cal.scheduleTitle} maxFontSizeMultiplier={CALENDAR_LABEL_MAX_FONT_SIZE_MULTIPLIER}>
-          {`${month.getMonth() + 1}월 ${selectedDay}일 (${WEEKDAYS[selectedDate.getDay()]})`}
+          {`${month.getMonth() + 1}월 ${selectedDay}일(${WEEKDAYS[selectedDate.getDay()]})`}
         </Text>
         {selectedEvents.length > 0 ? (
           <Text style={cal.scheduleCount} maxFontSizeMultiplier={CALENDAR_LABEL_MAX_FONT_SIZE_MULTIPLIER}>

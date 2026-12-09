@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
@@ -6,6 +7,7 @@ import {
   formatBoardDateTime,
   formatHomeScheduleDate,
   formatKoreanTime,
+  formatMonthDayTime,
   formatRelativeTime,
   formatShortDate,
   formatTime24,
@@ -65,11 +67,31 @@ test("관리자 일정 입력은 존재하지 않는 한국 날짜와 시간을 
 test("댓글 보조 시간은 1시간 미만만 상대 시간, 이후에는 한국 시간 시각을 사용한다", () => {
   const now = Date.parse("2026-06-26T00:10:00Z");
   assert.equal(formatRelativeTime("2026-06-26T00:00:00Z", now), "10분 전");
-  assert.equal(formatRelativeTime("2026-06-25T22:00:00Z", now), "07:00");
-  assert.equal(formatRelativeTime("2026-06-10T21:30:00Z", now), "06:30");
+  assert.equal(formatRelativeTime("2026-06-25T22:00:00Z", now), "오전 7:00");
+  assert.equal(formatRelativeTime("2026-06-10T21:30:00Z", now), "오전 6:30");
+  // 피그마 Community/Detail(2026-12-09): 정오 이후는 오후, 0시·12시는 12.
+  assert.equal(formatRelativeTime("2026-06-10T09:05:00Z", now), "오후 6:05");
+  assert.equal(formatRelativeTime("2026-06-10T15:00:00Z", now), "오전 12:00");
+  assert.equal(formatRelativeTime("2026-06-10T03:00:00Z", now), "오후 12:00");
 });
 
 test("비어 있거나 해석할 수 없는 날짜는 안전하게 처리한다", () => {
   assert.equal(formatBoardDate(undefined), "");
   assert.equal(formatBoardDate("알 수 없음"), "알 수 없음");
+});
+
+test("투표 마감 시각은 '10월 30일(금) 오후 6:00'으로 보인다(피그마 2026-12-09)", () => {
+  assert.equal(formatMonthDayTime("2026-10-30T09:00:00Z"), "10월 30일(금) 오후 6:00");
+  assert.equal(formatMonthDayTime("2026-10-30T00:30:00Z"), "10월 30일(금) 오전 9:30");
+});
+
+test("홈 일정 달력 아래 고른 날짜는 '12월 9일(수)'처럼 요일 앞에 띄어쓰기가 없다(피그마 Home-CalendarImproved)", () => {
+  const home = readFileSync("app/(tabs)/(home,notices,community,participation,council)/home.tsx", "utf8");
+  assert.match(home, /\$\{selectedDay\}일\(\$\{WEEKDAYS\[selectedDate\.getDay\(\)\]\}\)/);
+});
+
+test("알림 화면 날짜는 묶음 제목·알림 옆 모두 '26.06.23(화)'처럼 요일까지 쓴다(피그마 Notification/Center)", () => {
+  const source = readFileSync("app/(tabs)/(home,notices,community,participation,council)/notifications.tsx", "utf8");
+  assert.equal(source.match(/return formatBoardDate\(value\);/g)?.length, 2);
+  assert.doesNotMatch(source, /return formatShortDate\(value\);/);
 });

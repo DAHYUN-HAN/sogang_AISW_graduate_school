@@ -19,7 +19,7 @@ import {
 import LoadingState from "../../../components/LoadingState";
 import { notificationApi } from "../../../services/api";
 import type { NotificationItem } from "../../../types";
-import { formatKoreanTime, formatShortDate } from "../../../utils/dateFormat";
+import { formatBoardDate, formatKoreanTime, formatShortDate } from "../../../utils/dateFormat";
 import { notificationContentRoute } from "../../../utils/appRoutes";
 import { navigateToTabRoot } from "../../../utils/tabNavigation";
 
@@ -69,12 +69,14 @@ function sectionLabel(value: string) {
   if (elapsedDays === null) return "";
   if (elapsedDays === 0) return "오늘";
   if (elapsedDays > 0 && elapsedDays <= 7) return "지난 7일";
-  return formatShortDate(value);
+  // 알림 옆 날짜와 같이 요일까지 쓴다(26.06.23(화)).
+  return formatBoardDate(value);
 }
 
+// 피그마 Notification/Center(2026-12-09): 오늘 알림은 '오전 9:32', 지난 알림은 '26.06.23(화)'.
 function timeLabel(value: string) {
   if (daysAgo(value) === 0) return formatKoreanTime(value);
-  return formatShortDate(value);
+  return formatBoardDate(value);
 }
 
 function decorateItems(items: NotificationItem[]) {
