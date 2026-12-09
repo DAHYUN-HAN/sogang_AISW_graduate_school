@@ -42,9 +42,9 @@ import {
 import PrivacyConsentSheet from "../../components/PrivacyConsentSheet";
 import { useLoadErrorOverlay } from "../../components/NetworkErrorState";
 import { BUTTON_TEXT } from "../../utils/buttonText";
-import { STEP_DOT_COLORS } from "../../utils/stepDots";
 import { DISABLED_BUTTON } from "../../utils/disabledButton";
 import BusyOverlay from "../../components/BusyOverlay";
+import StepDots from "../../components/StepDots";
 import { BUTTON_HEIGHT } from "../../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF", // primary/500
@@ -63,15 +63,6 @@ type VerificationMessage = { type: "success" | "error"; text: string } | null;
 type VerificationFailureState = "expired" | "attempts" | null;
 
 const DEFAULT_RESEND_COOLDOWN_SECONDS = 5 * 60;
-
-function StepDots({ step }: { step: number }) {
-  const activeStep = signupProgressDotIndex(step);
-  return (
-    <View style={styles.stepDots}>
-      {[0, 1, 2].map((item) => <View key={item} style={[styles.stepDot, activeStep === item ? styles.stepDotActive : null]} />)}
-    </View>
-  );
-}
 
 // 피그마 오류 문구: 한 줄은 12/14, 줄을 직접 나눈 두 줄 문구는 줄 높이 145%(17.4)다.
 // 아이콘은 어느 쪽이든 첫 줄 옆에 둔다(errorRow가 위쪽 정렬).
@@ -370,7 +361,7 @@ export default function RegisterScreen() {
         </View>
       ) : (
         <ScrollView style={styles.scroller} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <StepDots step={step} />
+          <StepDots activeStep={signupProgressDotIndex(step)} />
 
           {step === 0 ? (
             <>
@@ -571,10 +562,7 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.bg },
   scroller: { flex: 1 },
-  content: { gap: 20, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 24 }, // Figma body: px20, py24, gap20
-  stepDots: { flexDirection: "row", gap: 6 }, // Figma dots group: 36w = 8x3 + 6x2
-  stepDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: STEP_DOT_COLORS.off },
-  stepDotActive: { backgroundColor: STEP_DOT_COLORS.on },
+  content: { gap: 20, paddingHorizontal: 20, paddingBottom: 24 }, // Figma body: px20, gap20. 위 24는 StepDots가 둔다
   heading: { color: COLORS.text, fontSize: 20, fontWeight: "500", lineHeight: 28 }, // Figma: Inter Medium 20/28
   helper: { color: COLORS.tertiary, fontSize: 13, fontWeight: "400", lineHeight: 18 }, // Figma: Inter Regular 13/18
   field: { gap: 6 }, // Figma label→input gap

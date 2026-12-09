@@ -85,7 +85,5 @@ test("비밀번호 찾기 화면은 3단계 진행 점을 현재 단계에 맞�
   assert.equal(passwordResetProgressDotIndex("code"), 1);
   assert.equal(passwordResetProgressDotIndex("reset"), 2);
   assert.equal(passwordResetProgressDotIndex("complete"), 2);
-  assert.match(passwordResetSource, /<StepDots mode=\{mode\} \/>/);
-  assert.match(passwordResetSource, /stepDot: \{ width: 8, height: 8, borderRadius: 4, backgroundColor: STEP_DOT_COLORS\.off \}/);
-  assert.match(passwordResetSource, /stepDotActive: \{ backgroundColor: STEP_DOT_COLORS\.on \}/);
+  assert.match(passwordResetSource, /<StepDots activeStep=\{passwordResetProgressDotIndex\(mode\)\} \/>/);
 });

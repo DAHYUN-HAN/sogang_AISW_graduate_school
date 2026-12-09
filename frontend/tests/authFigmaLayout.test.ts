@@ -30,10 +30,8 @@ test("auth headers retain the Figma 360px geometry", () => {
 test("signup typography, code input, steps, and action match the Figma signup frames", () => {
   const source = readSource("app/auth/register.tsx");
 
-  assert.match(styleBlock(source, "content"), /paddingTop: 24/);
-  assert.match(styleBlock(source, "stepDots"), /gap: 6/);
-  assert.doesNotMatch(styleBlock(source, "stepDots"), /paddingBottom/);
-  assert.match(styleBlock(source, "stepDot"), /STEP_DOT_COLORS\.off/);
+  // 단계 점과 그 자리(헤더 아래 24)는 공통 부품 StepDots가 정한다(tests/stepDotsPosition.test.ts).
+  assert.match(source, /<StepDots activeStep=\{signupProgressDotIndex\(step\)\} \/>/);
   assert.match(styleBlock(source, "heading"), /fontSize: 20/);
   assert.match(styleBlock(source, "heading"), /lineHeight: 28/);
   assert.match(styleBlock(source, "helper"), /fontSize: 13/);
