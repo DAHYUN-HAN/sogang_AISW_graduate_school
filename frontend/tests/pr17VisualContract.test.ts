@@ -88,6 +88,8 @@ test("활동 인증 참가자 검색 결과는 학번을 노출하지 않고 기
   assert.match(create, /queryKey: activityParticipantSearchKey\(boardId, trimmedParticipantQuery\)/);
   assert.match(create, /const participantColor = activityParticipantTextColor\(participant\)/);
   assert.match(create, /<Text style=\{\[styles\.participantName, \{ color: participantColor \}\]\}>/);
-  assert.match(create, /<Text style=\{\[styles\.participantMeta, \{ color: participantColor \}\]\}>/);
+  // 피그마: 전공은 지원금 여부와 상관없이 늘 #6B7280(participantMeta 기본색)이라 이름 색을 따르지 않는다.
+  assert.match(create, /<Text style=\{styles\.participantMeta\}>\{participant\.major\}<\/Text>/);
+  assert.doesNotMatch(create, /styles\.participantMeta, \{ color: participantColor \}/);
   assert.doesNotMatch(create, /participantMeta\}>\{\[participant\.major, participant\.student_number\]/);
 });

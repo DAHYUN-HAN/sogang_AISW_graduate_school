@@ -1271,7 +1271,7 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
                                     {formatActivityParticipant(participant)}
                                   </Text>
                                   {participant.major ? (
-                                    <Text style={[styles.participantMeta, { color: participantColor }]}>{participant.major}</Text>
+                                    <Text style={styles.participantMeta}>{participant.major}</Text>
                                   ) : null}
                                 </View>
                                 {selected ? (
@@ -2320,7 +2320,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   participantName: {
-    color: "#212429", // Figma 참가자검색행: 납부자 이름색
+    color: "#15171C", // Figma 참가자검색행: 납부자 이름색 (12/09 #212429→#15171C)
     fontSize: 14,
     fontWeight: "500",
     lineHeight: 17,
@@ -2401,7 +2401,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   activityMemberChipText: {
-    color: "#212429", // Figma 참가자칩: 납부자 이름색
+    color: "#15171C", // Figma 참가자칩: 납부자 이름색 (12/09 #212429→#15171C)
     fontSize: 13,
     fontWeight: "400",
     lineHeight: 16,
@@ -2484,7 +2484,7 @@ const styles = StyleSheet.create({
     fontWeight: "900",
   },
   requiredStar: {
-    color: "#E24B4A", // Figma 64:13 required asterisk
+    color: "#D64545", // Figma 12/09: 상조회 필수 * 도 앱 공통 빨강
     fontSize: 13,
     fontWeight: "500",
     lineHeight: 16, // 라벨과 간격은 labelRow gap 7을 그대로 쓴다(디자인 화면 기준).

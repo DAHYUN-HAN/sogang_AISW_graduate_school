@@ -30,6 +30,6 @@ const styles = StyleSheet.create({
   plainBadgeText: {fontSize: 11, color: "#59616C"}, plainName: {fontSize: 14},
   pollRow: {minHeight: 72, padding: 14, marginBottom: 0, borderWidth: 0.5, borderColor: "#E1E4E9"},
   pollAvatar: {width: 44, height: 44, borderRadius: 22, marginRight: 12, backgroundColor: "transparent"},
-  pollName: {color: "#212429", fontSize: 14, lineHeight: 17, fontWeight: "500"},
+  pollName: {color: "#15171C", fontSize: 14, lineHeight: 17, fontWeight: "500"},
   pollCaption: {fontSize: 12, lineHeight: 15, color: "#6B7280"},
 });

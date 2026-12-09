@@ -74,7 +74,7 @@ export async function loadPublishedActivitySourcePosts<T extends ActivitySourceP
   return posts.filter((post) => operationStatus(post.metadata) === "active");
 }
 
-export const ACTIVITY_PARTICIPANT_PAID_COLOR = "#212429";
+export const ACTIVITY_PARTICIPANT_PAID_COLOR = "#15171C"; // 피그마 12/09: 검정 글자 기준색
 export const ACTIVITY_PARTICIPANT_UNPAID_COLOR = "#8A919C";
 
 export function activityParticipantTextColor(

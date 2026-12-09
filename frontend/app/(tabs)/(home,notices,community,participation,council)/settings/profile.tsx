@@ -31,7 +31,7 @@ const COLORS = {
   subtle: "#A6ACB7",
   border: "#E1E4E9",
   bg: "#FFFFFF",
-  danger: "#E24B4A",
+  danger: "#D64545", // 피그마 12/09: 빨강은 #D64545 하나
 };
 
 type FieldValues = {

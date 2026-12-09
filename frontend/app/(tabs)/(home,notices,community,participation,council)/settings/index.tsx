@@ -31,7 +31,7 @@ const COLORS = {
   border: "#E1E4E9",
   avatar: "#EAF4FF",
   bg: "#FFFFFF",
-  danger: "#E24B4A",
+  danger: "#D64545", // 피그마 12/09: 빨강은 #D64545 하나
 };
 
 const MENU_ITEMS = [
