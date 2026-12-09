@@ -5,7 +5,7 @@ from openpyxl import Workbook
 from sqlalchemy import func, select
 
 from app.config import settings
-from app.dues_payer_import import DuesPayerRow
+from app.dues_payer_import import DuesPayerRow, parse_dues_payer_workbook
 from app.dues_payment_service import replace_payment_snapshot
 from app.errors import AppException
 from app.models.audit import OperationalAuditLog
@@ -44,6 +44,31 @@ def _import_payments(api, rows: list[tuple[object, ...]], *, actor: str = "admin
         files={"file": ("payments.xlsx", _workbook_bytes(rows), XLSX_MIME)},
         headers=api.headers[actor],
     )
+
+
+def test_admin_import_example_is_headerless_and_round_trips_through_both_uploads(api):
+    path = "/api/dues-payers/admin/import-example"
+    assert api.client.get(path).status_code == 401
+    assert api.client.get(path, headers=api.headers["owner"]).status_code == 403
+
+    admin = api.headers["admin"]
+    response = api.client.get(path, headers=admin)
+    assert response.status_code == 200
+    assert response.headers["content-type"] == XLSX_MIME
+    assert response.headers["content-disposition"] == 'attachment; filename="roster-payment-import-example.xlsx"'
+
+    examples = parse_dues_payer_workbook(response.content)
+    assert [(row.row_number, row.name, row.major, row.student_number) for row in examples] == [
+        (1, "예시 원우 1", "인공지능", "A00001"),
+        (2, "예시 원우 2", "소프트웨어공학", "A00002"),
+    ]
+    workbook = {"file": ("example.xlsx", response.content, XLSX_MIME)}
+    roster = api.client.post("/api/dues-payers/admin/roster/import", headers=admin, files=workbook)
+    assert roster.status_code == 200
+    assert roster.json()["data"]["created"] == 2
+    payments = api.client.post("/api/dues-payers/admin/payments/import", headers=admin, files=workbook)
+    assert payments.status_code == 200
+    assert payments.json()["data"]["registered"] == 2
 
 
 def _parsed_rows(rows: list[tuple[str, str, str]]) -> list[DuesPayerRow]:

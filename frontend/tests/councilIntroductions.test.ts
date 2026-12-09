@@ -393,6 +393,80 @@ test("소개 카드와 임원 카드는 위아래 이동 후 저장 순서를 �
   assert.deepEqual(introUtils.moveCouncilIntroductionItem(original, 2, 3), original);
 });
 
+test("관리자는 소개글이나 기존 임원 기수가 비어 있는 레거시 소개에서도 임원 카드를 삭제할 수 있다", async () => {
+  const introUtils = await introUtilsPromise;
+  assert.ok(introUtils);
+  const officer = { name: "기존 임원", cohort: "", role: "회장", image_url: "/media/officer.jpg", intro: "" };
+  const currentMetadata = { executives: [officer] };
+  const cohortMetadata = { cohort_leaders: [{ cohort: "75", captain_name: "기장", banner_image_url: "/media/cohort.jpg" }] };
+  const pastMetadata = { past_councils: [{ cohort: "29", president_name: officer.name, activities: ["기존 활동"], preserved_note: "보관 정보" }] };
+  const savedCurrent = introUtils.currentCouncilFormsFromMetadata(currentMetadata);
+  const savedCohort = introUtils.cohortLeaderFormsFromMetadata(cohortMetadata);
+  const savedPast = introUtils.pastCouncilFormsFromMetadata(pastMetadata);
+  const removeMembers = <T extends { members: unknown[] }>(cards: T[]) => cards.map((card) => ({ ...card, members: [] }));
+  const current = removeMembers(savedCurrent);
+  const cohort = removeMembers(savedCohort);
+  const past = removeMembers(savedPast);
+
+  assert.equal(introUtils.canSaveCurrentCouncilCards(current, savedCurrent), true);
+  assert.equal(introUtils.canSaveCohortLeaderCards(cohort, savedCohort), true);
+  assert.equal(introUtils.canSavePastCouncilCards(past, savedPast), true);
+  assert.equal(introUtils.canSavePastCouncilCards([{ ...past[0], banner_image_url: "/media/changed.jpg" }], savedPast), false);
+  assert.deepEqual(introUtils.currentCouncilFormsFromMetadata(introUtils.withCurrentCouncilMetadata(currentMetadata, current)), current);
+  assert.deepEqual(introUtils.cohortLeaderFormsFromMetadata(introUtils.withCohortLeaderMetadata(cohortMetadata, cohort)), cohort);
+  const savedPastMetadata = introUtils.withPastCouncilMetadata(pastMetadata, past);
+  assert.deepEqual(introUtils.pastCouncilFormsFromMetadata(savedPastMetadata), past);
+  assert.deepEqual(savedPastMetadata.past_councils[0].activities, pastMetadata.past_councils[0].activities);
+  assert.equal((savedPastMetadata.past_councils[0] as Record<string, unknown>).preserved_note, "보관 정보");
+});
+
+test("기수와 대수가 비어 있는 레거시 카드의 마지막 임원을 삭제해도 소개가 남는다", async () => {
+  const introUtils = await introUtilsPromise;
+  assert.ok(introUtils);
+  const cohortMetadata = { cohort_leaders: [{ captain_name: "기장", attachment_urls: ["/media/history.jpg"], note: "원본" }] };
+  const pastMetadata = { past_councils: [{ president_name: "회장", title: "과거 원우회", activities: ["기존 활동"] }] };
+  const savedCohort = introUtils.cohortLeaderFormsFromMetadata(cohortMetadata);
+  const savedPast = introUtils.pastCouncilFormsFromMetadata(pastMetadata);
+  const cohort = [{ ...savedCohort[0], members: [] }];
+  const past = [{ ...savedPast[0], members: [] }];
+
+  assert.equal(introUtils.canSaveCohortLeaderCards(cohort, savedCohort), true);
+  assert.equal(introUtils.canSavePastCouncilCards(past, savedPast), true);
+  const updatedCohort = introUtils.withCohortLeaderMetadata(cohortMetadata, cohort);
+  const updatedPast = introUtils.withPastCouncilMetadata(pastMetadata, past);
+  assert.deepEqual(introUtils.cohortLeaderFormsFromMetadata(updatedCohort), cohort);
+  assert.deepEqual(introUtils.pastCouncilFormsFromMetadata(updatedPast), past);
+  assert.equal((updatedCohort.cohort_leaders[0] as Record<string, unknown>).note, "원본");
+});
+
+test("임원만 삭제할 때 남은 임원의 원본 필드를 보존한다", async () => {
+  const introUtils = await introUtilsPromise;
+  assert.ok(introUtils);
+  const removed = { name: "삭제한 임원", role: "회장" };
+  const retained = { name: "남은 임원", role: "총무", legacy_profile: { note: "원본" } };
+  const current = { council_introductions: [{ title: "현재 원우회", members: [removed, retained] }] };
+  const cohort = { cohort_leaders: [{ cohort: "75", members: [removed, retained] }] };
+  const past = { past_councils: [{ cohort: "29", members: [removed, retained] }] };
+  const withoutFirstMember = <T extends { members: unknown[] }>(cards: T[]) =>
+    cards.map((card) => ({ ...card, members: card.members.slice(1) }));
+
+  assert.deepEqual(introUtils.withCurrentCouncilMetadata(current, withoutFirstMember(introUtils.currentCouncilFormsFromMetadata(current))).council_introductions[0].members, [retained]);
+  assert.deepEqual(introUtils.withCohortLeaderMetadata(cohort, withoutFirstMember(introUtils.cohortLeaderFormsFromMetadata(cohort))).cohort_leaders[0].members, [retained]);
+  assert.deepEqual(introUtils.withPastCouncilMetadata(past, withoutFirstMember(introUtils.pastCouncilFormsFromMetadata(past))).past_councils[0].members, [retained]);
+});
+
+test("새로고침은 편집 중인 임원 삭제와 저장 검증에 사용할 원본 메타데이터를 유지한다", async () => {
+  const introUtils = await introUtilsPromise;
+  assert.ok(introUtils);
+  const before = { boardId: 16, metadata: { note: "원본" }, savedCards: ["기장", "부기장"] };
+  const incoming = { boardId: 16, metadata: { note: "다른 관리자의 편집" }, savedCards: ["기장", "새 부기장"] };
+  const pristine = introUtils.rehydrateCouncilDraft(null, before);
+  const editing = { ...pristine, cards: ["기장"] };
+
+  assert.strictEqual(introUtils.rehydrateCouncilDraft(editing, incoming), editing);
+  assert.deepEqual(introUtils.rehydrateCouncilDraft(pristine, incoming), { ...incoming, cards: incoming.savedCards });
+});
+
 test("사용자용 기장단과 역대 원우회 목록은 숫자 기수·대수를 안정적인 내림차순으로 정렬한다", async () => {
   const introUtils = await introUtilsPromise;
   assert.ok(introUtils, "원우회 소개 메타데이터 변환기가 필요합니다.");

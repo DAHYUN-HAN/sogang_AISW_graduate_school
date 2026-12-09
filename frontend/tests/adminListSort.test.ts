@@ -76,6 +76,7 @@ function loadList(file: string, item: AdminUserItem | AdminRosterItem, platform 
       if (id.endsWith("/AdminControls")) return {};
       if (id.endsWith("/AdminColumns")) return { default: "AdminColumns" };
       if (id === "./DuesAdminPrimitives") return { DUES_ADMIN_COLORS: {}, DuesAdminButton: "DuesAdminButton" };
+      if (id === "./DuesImportExampleButton") return { __esModule: true, default: "DuesImportExampleButton" };
       if (["./DuesPaymentEditor", "./DuesPaymentImportConfirm"].includes(id)) return { default: id };
       if (id.endsWith("/AdminTable")) return load(resolve(dirname(path), `${id}.tsx`));
       if (id.endsWith("/useAdminListSort")) return load(resolve(dirname(path), `${id}.ts`));

@@ -33,7 +33,7 @@ from app.notifications import (
     notice_message,
     notify_admins,
 )
-from app.post_access import post_status_read_filter, published_member_post_filter, require_post_read
+from app.post_access import post_status_read_filter, require_post_read, selectable_notice_post_filter
 from app.response import success_response
 from app.rate_limit import enforce_rate_limit
 from app.schemas.post import MutualAidUpdate, PostCreate, PostRepresentativeImageUpdate, PostUpdate, SuggestionUpdate
@@ -1283,7 +1283,7 @@ def get_admin_posts(
     if post_id is not None:
         filters.append(Post.id == post_id)
     if event_notice_eligible:
-        filters.extend([Board.board_type == "notice", published_member_post_filter()])
+        filters.append(selectable_notice_post_filter())
     if board_id:
         filters.append(Post.board_id == board_id)
     if board_ids is not None:

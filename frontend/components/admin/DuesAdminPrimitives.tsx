@@ -84,6 +84,20 @@ export async function pickDuesWorkbook(): Promise<DuesWorkbookFile | null> {
   };
 }
 
+export function saveDuesWorkbook(file: Blob, filename: string) {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  try {
+    document.body.appendChild(link);
+    link.click();
+  } finally {
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  }
+}
+
 export function DuesAdminButton({
   label,
   onPress,

@@ -19,6 +19,7 @@ import {
   duesApiErrorMessage,
   pickDuesWorkbook,
 } from "./DuesAdminPrimitives";
+import DuesImportExampleButton from "./DuesImportExampleButton";
 import DuesPaymentEditor from "./DuesPaymentEditor";
 import DuesPaymentImportConfirm from "./DuesPaymentImportConfirm";
 import AdminTable from "./AdminTable";
@@ -141,6 +142,11 @@ export default function DuesPaymentSection() {
       <View style={webStyles.uploadGuide}>
         <Text style={{ color: "#D92D52", fontSize: 12, fontWeight: "600" }}>업로드 전 확인</Text>
         <Text style={webStyles.muted}>업로드하면 기존 전체 납부와 특정 행사 1회 납부가 모두 초기화되고, 파일의 원우만 전체 납부로 등록됩니다.</Text>
+        <Text style={webStyles.muted}>XLSX · 헤더 없이 이름 / 전공 / 학번 순서의 3열</Text>
+        <Text style={webStyles.muted}>예제의 값을 실제 정보로 바꾸고, 각 이름과 학번이 원우 명부와 일치하는지 확인하세요.</Text>
+        <View style={{ alignSelf: "flex-start" }}>
+          <DuesImportExampleButton filename="원우회비-업로드-예제.xlsx" />
+        </View>
       </View>
 
       <View style={webStyles.tabs}>{([[false, "납부 관리"], [true, "개별 행사 1회 납부 등록"]] as const).map(([value, label]) => <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: onceRegistrationMode === value, disabled: busy }} disabled={busy} onPress={() => setOnceRegistrationMode(value)} style={[webStyles.tab, onceRegistrationMode === value && webStyles.selectedTab, busy && { opacity: 0.45 }]}><Text style={{ fontSize: 13, color: onceRegistrationMode === value ? "#2761FF" : "#6B7280", fontWeight: onceRegistrationMode === value ? "600" : "400" }}>{label}</Text></Pressable>)}</View>

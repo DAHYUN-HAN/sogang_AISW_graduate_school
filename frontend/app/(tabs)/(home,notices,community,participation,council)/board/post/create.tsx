@@ -86,6 +86,7 @@ import {
 } from "../../../../../utils/resourcePostFields";
 import { resourcePostEditBoards } from "../../../../../utils/resourceBoards";
 import { adminPostRouter } from "../../../../../utils/adminPostRouter";
+import { adminSectionPath } from "../../../../../utils/adminNavigation";
 import { BUTTON_TEXT } from "../../../../../utils/buttonText";
 import BusyOverlay from "../../../../../components/BusyOverlay";
 import { BUTTON_HEIGHT } from "../../../../../utils/buttonHeight";
@@ -257,6 +258,7 @@ export default function PostCreateScreen() {
 function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
   const adminPathname = usePathname();
   const adminWorkspace = adminPathname.startsWith("/admin/");
+  const adminWebEditor = Platform.OS === "web" && adminWorkspace;
   const router = useMemo(() => adminPostRouter(expoRouter, adminWorkspace), [adminWorkspace]);
 
   const parsedInitialBoardId = Number(params.boardId);
@@ -699,6 +701,11 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
     if (postId) {
       updateMutation.mutate(payload, {
         onSuccess: () => {
+          if (adminWebEditor && !router.canGoBack()) {
+            pendingSubmitNavigation.current = () => router.replace(adminSectionPath("boardManagement") as never);
+            setSubmitted(true);
+            return;
+          }
           const decision = postEditCompletionDecision(
             boardType,
             params.editOrigin,
@@ -901,6 +908,10 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
   }, [applyBoardChange, boardId, existingPost, hasUnsavedChanges]);
 
   const leaveCreateScreen = useCallback(() => {
+    if (adminWebEditor && postId && !router.canGoBack()) {
+      router.replace(adminSectionPath("boardManagement") as never);
+      return;
+    }
     const decision = postCreateFormBackDecision({
       boardType,
       editOrigin: params.editOrigin,
@@ -913,7 +924,7 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
     if (decision.action === "back") router.back();
     else if (decision.action === "navigate") navigateToRoute(decision.route);
     else replaceWithRoute(decision.route);
-  }, [boardId, boardType, params.editOrigin, params.fromBoardId, params.postId, params.returnTo, router]);
+  }, [adminWebEditor, boardId, boardType, params.editOrigin, params.fromBoardId, params.postId, params.returnTo, postId, router]);
 
   const handleCreateBack = useCallback(() => {
     if (selectionSheet) {

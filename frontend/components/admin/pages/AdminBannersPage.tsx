@@ -19,13 +19,13 @@ export default function AdminBannersPage() {
   const wide = Platform.OS === "web" && width >= 1280;
   const [previewSlot, setPreviewSlot] = useState<BannerImageSlot>("mobile");
   const {
-    bannerForm, bannerHiding, bannerOrderSaving, bannerSaveMessage, bannerSaving, bannerUploadSlot, bannersQuery, boards,
-    editingBannerId, handleEditBanner, handleHideBanner, handleReorderBanners, handleSaveBanner, handleUploadBannerImage,
+    bannerDeleting, bannerForm, bannerHiding, bannerOrderSaving, bannerSaveMessage, bannerSaving, bannerUploadSlot, bannersQuery, boards,
+    editingBannerId, handleDeleteBanner, handleEditBanner, handleHideBanner, handleReorderBanners, handleSaveBanner, handleUploadBannerImage,
     nextBannerPosition, previewBannerPosition, previewBannerTotal, resetBannerForm,
     selectedBannerPosition, setBannerForm, sortedBanners,
   } = useAdminWorkspace();
   const active = sortedBanners.filter((banner) => banner.is_active).length;
-  const editorPending = bannerHiding || bannerSaving || bannerUploadSlot !== null;
+  const editorPending = bannerDeleting || bannerHiding || bannerSaving || bannerUploadSlot !== null;
   const mutationPending = editorPending || bannerOrderSaving;
 
   return <View style={{ gap: 28 }}>
@@ -56,7 +56,13 @@ export default function AdminBannersPage() {
       <View style={{ flex: 1, minWidth: 0, width: wide ? undefined : "100%", gap: 28 }}>
         <View style={styles.sectionHeader}>
           <Text style={styles.editorTitle}>{editingBannerId ? `${selectedBannerPosition ?? "-"}번째 배너 수정` : `${nextBannerPosition}번째 배너 등록`}</Text>
-          {editingBannerId ? <ActionButton label="취소" tone="outline" disabled={editorPending} onPress={resetBannerForm} /> : null}
+          {editingBannerId ? (
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <ActionButton label={bannerDeleting ? "삭제 중" : "배너 삭제"} icon="trash-outline" tone="danger"
+                disabled={mutationPending} onPress={() => handleDeleteBanner(editingBannerId)} />
+              <ActionButton label="취소" tone="outline" disabled={editorPending} onPress={resetBannerForm} />
+            </View>
+          ) : null}
         </View>
         {bannerSaveMessage ? <View accessibilityRole={bannerSaveMessage.tone === "error" ? "alert" : undefined} accessibilityLiveRegion={bannerSaveMessage.tone === "error" ? undefined : "polite"} style={{ borderLeftWidth: 3, borderColor: bannerSaveMessage.tone === "error" ? COLORS.error : bannerSaveMessage.tone === "success" ? COLORS.success : COLORS.primary, paddingVertical: 10, paddingLeft: 14 }}>
           <Text style={{ fontSize: 13, color: bannerSaveMessage.tone === "error" ? COLORS.error : COLORS.text }}>{bannerSaveMessage.text}</Text>
@@ -88,7 +94,7 @@ export default function AdminBannersPage() {
           </View>
         </Section>
 
-        <Section title="배너 선택 시 이동" hint="게시글 목록에서 배너와 연결할 글을 선택해주세요.">
+        <Section title="배너 선택 시 이동" hint="배너와 연결할 공지를 선택해주세요.">
           <AdminBannerPostPicker value={bannerForm.cta_href} onChange={(value) => setBannerForm((current) => ({ ...current, cta_href: value }))} boards={boards} />
         </Section>
 

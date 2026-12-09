@@ -137,28 +137,57 @@ function hasCompleteCouncilMembers(members: CouncilMemberFormData[]): boolean {
   ));
 }
 
-export function canSaveCurrentCouncilCards(cards: CurrentCouncilFormData[]): boolean {
-  return cards.length === 1 && cards.every((card) => (
+type CouncilIntroductionCard = CurrentCouncilFormData | CohortLeaderFormData | PastCouncilFormData;
+
+function councilIntroductionProfileKey(card: CouncilIntroductionCard) {
+  return JSON.stringify({
+    title: "title" in card ? card.title?.trim() : undefined,
+    cohort: "activities" in card ? withoutCouncilSuffix(card.cohort) : "cohort" in card ? withoutCohortSuffix(card.cohort) : undefined,
+    greeting: card.greeting.trim(),
+    intro: card.intro.trim(),
+    photos: councilGalleryFields({ photoUrls: card.photo_urls, bannerImageUrl: card.banner_image_url }).photo_urls,
+    activities: "activities" in card ? formatPastCouncilActivitiesForEditing(card.activities) : undefined,
+  });
+}
+
+// Old introductions can lack fields that are required on new or edited cards.
+// A removal can still be saved when every retained value is already stored.
+function onlyRemovesCouncilMembers(cards: CouncilIntroductionCard[], saved: CouncilIntroductionCard[]) {
+  if (cards.length !== saved.length) return false;
+  let removed = false;
+  const unchanged = cards.every((card, index) => {
+    const original = saved[index];
+    if (councilIntroductionProfileKey(card) !== councilIntroductionProfileKey(original)) return false;
+    if (card.members.length > original.members.length) return false;
+
+    removed ||= card.members.length < original.members.length;
+    return matchingCouncilMembers(card.members, original.members) !== null;
+  });
+  return unchanged && removed;
+}
+
+export function canSaveCurrentCouncilCards(cards: CurrentCouncilFormData[], saved: CurrentCouncilFormData[] = []): boolean {
+  return cards.length === 1 && (cards.every((card) => (
     Boolean(card.title.trim())
     && Boolean(card.intro.trim())
     && hasCompleteCouncilMembers(card.members)
-  ));
+  )) || onlyRemovesCouncilMembers(cards, saved));
 }
 
-export function canSaveCohortLeaderCards(cards: CohortLeaderFormData[]): boolean {
+export function canSaveCohortLeaderCards(cards: CohortLeaderFormData[], saved: CohortLeaderFormData[] = []): boolean {
   return cards.every((card) => (
     Boolean(card.cohort.trim())
     && Boolean(card.intro.trim())
     && hasCompleteCouncilMembers(card.members)
-  ));
+  )) || onlyRemovesCouncilMembers(cards, saved);
 }
 
-export function canSavePastCouncilCards(cards: PastCouncilFormData[]): boolean {
+export function canSavePastCouncilCards(cards: PastCouncilFormData[], saved: PastCouncilFormData[] = []): boolean {
   return cards.every((card) => (
     Boolean(card.cohort.trim())
     && Boolean(card.intro.trim())
     && hasCompleteCouncilMembers(card.members)
-  ));
+  )) || onlyRemovesCouncilMembers(cards, saved);
 }
 
 export function moveCouncilIntroductionItem<T>(items: readonly T[], fromIndex: number, toIndex: number): T[] {
@@ -199,6 +228,23 @@ export function sortCouncilCardsDescending<T extends { cohort: string }>(cards: 
 
 type Metadata = Record<string, unknown> | null | undefined;
 
+type CouncilDraftSnapshot<Card> = {
+  boardId: number;
+  metadata: Record<string, unknown> | null;
+  savedCards: Card[];
+};
+
+export type CouncilDraft<Card> = CouncilDraftSnapshot<Card> & { cards: Card[] };
+
+export function councilDraftHasChanges<Card>(draft: CouncilDraft<Card> | null): boolean {
+  return Boolean(draft && draft.cards !== draft.savedCards && JSON.stringify(draft.cards) !== JSON.stringify(draft.savedCards));
+}
+
+export function rehydrateCouncilDraft<Card>(draft: CouncilDraft<Card> | null, saved: CouncilDraftSnapshot<Card>): CouncilDraft<Card> {
+  if (draft?.boardId === saved.boardId && (draft.metadata === saved.metadata || councilDraftHasChanges(draft))) return draft;
+  return { ...saved, cards: saved.savedCards };
+}
+
 function recordValue(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" ? value as Record<string, unknown> : null;
 }
@@ -220,20 +266,44 @@ function withoutCouncilSuffix(value: string) {
   return value.trim().replace(/[기대]$/, "");
 }
 
+function memberFromValue(value: unknown): CouncilMemberFormData | null {
+  const record = recordValue(value);
+  if (!record) return null;
+  const member = {
+    name: stringValue(record, "name"),
+    cohort: stringValue(record, "cohort"),
+    role: stringValue(record, "role"),
+    image_url: stringValue(record, "image_url"),
+    intro: stringValue(record, "intro"),
+  };
+  return member.name || member.cohort || member.role || member.image_url || member.intro ? member : null;
+}
+
 function membersFromValue(value: unknown): CouncilMemberFormData[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((item) => {
-    const record = recordValue(item);
-    if (!record) return [];
-    const member = {
-      name: stringValue(record, "name"),
-      cohort: stringValue(record, "cohort"),
-      role: stringValue(record, "role"),
-      image_url: stringValue(record, "image_url"),
-      intro: stringValue(record, "intro"),
-    };
-    return member.name || member.cohort || member.role || member.image_url || member.intro ? [member] : [];
-  });
+  return Array.isArray(value) ? value.map(memberFromValue).filter((member) => member !== null) : [];
+}
+
+function matchingCouncilMembers(members: CouncilMemberFormData[], stored: unknown): Record<string, unknown>[] | null {
+  if (members.length === 0) return [];
+  if (!Array.isArray(stored)) return null;
+
+  const originals = stored.map((member) => JSON.stringify(memberFromValue(member)));
+  const matches: Record<string, unknown>[] = [];
+  let start = 0;
+  for (const member of members) {
+    const normalized = memberFromValue(member);
+    if (!normalized) return null;
+    const index = originals.indexOf(JSON.stringify(normalized), start);
+    if (index < 0) return null;
+    matches.push(stored[index]);
+    start = index + 1;
+  }
+  return matches;
+}
+
+function savedWithoutOfficers(record: Record<string, unknown>, primaryName: string, deputyName: string) {
+  return Array.isArray(record.members) && record.members.length === 0
+    && record[primaryName] === "" && record[deputyName] === "";
 }
 
 function legacyMember(
@@ -298,7 +368,7 @@ export function currentCouncilScreenState(metadata: Metadata): CurrentCouncilScr
   return council ? { kind: "detail", council } : { kind: "empty" };
 }
 
-export function cohortLeaderFormsFromMetadata(metadata: Metadata): CohortLeaderFormData[] {
+function cohortLeaderEntriesFromMetadata(metadata: Metadata): { raw: Record<string, unknown>; form: CohortLeaderFormData }[] {
   const configured = metadata?.cohort_leaders;
   if (!Array.isArray(configured)) return [];
   return configured.flatMap((item) => {
@@ -312,21 +382,26 @@ export function cohortLeaderFormsFromMetadata(metadata: Metadata): CohortLeaderF
         ...legacyMember(record, "vice_captain_name", "vice_captain_cohort", "부기장", "vice_captain_image_url", cohort),
       ];
     }
-    if (!cohort && members.length === 0) return [];
+    if (!cohort && members.length === 0 && !savedWithoutOfficers(record, "captain_name", "vice_captain_name")) return [];
     const gallery = councilGalleryFields({
       photoUrls: record.photo_urls,
       attachmentUrls: record.attachment_urls,
       bannerImageUrl: record.banner_image_url,
     });
-    return [{
+    const form: CohortLeaderFormData = {
       cohort,
       greeting: stringValue(record, "greeting"),
       intro: stringValue(record, "intro"),
       banner_image_url: gallery.banner_image_url,
       photo_urls: gallery.photo_urls,
       members,
-    }];
+    };
+    return [{ raw: record, form }];
   });
+}
+
+export function cohortLeaderFormsFromMetadata(metadata: Metadata): CohortLeaderFormData[] {
+  return cohortLeaderEntriesFromMetadata(metadata).map(({ form }) => form);
 }
 
 function pastCouncilEntriesFromMetadata(metadata: Metadata): { raw: Record<string, unknown>; form: PastCouncilFormData }[] {
@@ -344,7 +419,7 @@ function pastCouncilEntriesFromMetadata(metadata: Metadata): { raw: Record<strin
         ...legacyMember(record, "vice_president_name", "vice_president_cohort", "부회장", "vice_president_image_url"),
       ];
     }
-    if (!cohort && members.length === 0) return [];
+    if (!cohort && members.length === 0 && !savedWithoutOfficers(record, "president_name", "vice_president_name")) return [];
     const gallery = councilGalleryFields({
       photoUrls: record.photo_urls,
       attachmentUrls: record.attachment_urls,
@@ -369,13 +444,20 @@ export function pastCouncilFormsFromMetadata(metadata: Metadata): PastCouncilFor
 }
 
 export function withCurrentCouncilMetadata(metadata: Metadata, cards: CurrentCouncilFormData[]) {
-  const current = cards.slice(0, 1).map((card) => ({
-    ...card,
-    ...councilGalleryFields({
-      photoUrls: card.photo_urls,
-      bannerImageUrl: card.banner_image_url,
-    }),
-  }));
+  const stored = metadata?.council_introductions;
+  const removingMembers = onlyRemovesCouncilMembers(cards, currentCouncilFormsFromMetadata(metadata));
+  const original = removingMembers && Array.isArray(stored) && stored.length === 1 ? recordValue(stored[0]) : null;
+  const current = cards.slice(0, 1).map((card): Record<string, unknown> & { members: unknown[] } => {
+    const members = removingMembers
+      ? matchingCouncilMembers(card.members, original?.members) ?? matchingCouncilMembers(card.members, metadata?.executives) ?? card.members
+      : card.members;
+    if (original) return { ...original, title: stringValue(original, "title") ? original.title : card.title, members };
+    return {
+      ...card,
+      ...councilGalleryFields({ photoUrls: card.photo_urls, bannerImageUrl: card.banner_image_url }),
+      members,
+    };
+  });
   return {
     ...(metadata ?? {}),
     council_introductions: current,
@@ -384,9 +466,13 @@ export function withCurrentCouncilMetadata(metadata: Metadata, cards: CurrentCou
 }
 
 export function withCohortLeaderMetadata(metadata: Metadata, cards: CohortLeaderFormData[]) {
+  const entries = cohortLeaderEntriesFromMetadata(metadata);
+  const keepStoredFields = onlyRemovesCouncilMembers(cards, entries.map(({ form }) => form));
   return {
     ...(metadata ?? {}),
-    cohort_leaders: cards.map((card) => {
+    cohort_leaders: cards.map((card, index) => {
+      const original = keepStoredFields ? entries[index] : undefined;
+      if (original && card.members.length === original.form.members.length) return original.raw;
       const captain = card.members.find((member) => member.role.trim() === "기장") ?? card.members[0];
       const viceCaptain = card.members.find((member) => member.role.trim() === "부기장");
       const gallery = councilGalleryFields({
@@ -394,11 +480,8 @@ export function withCohortLeaderMetadata(metadata: Metadata, cards: CohortLeader
         bannerImageUrl: card.banner_image_url,
       });
       return {
-        cohort: withoutCohortSuffix(card.cohort),
-        greeting: card.greeting,
-        intro: card.intro,
-        ...gallery,
-        members: card.members,
+        ...(original?.raw ?? { cohort: withoutCohortSuffix(card.cohort), greeting: card.greeting, intro: card.intro, ...gallery }),
+        members: matchingCouncilMembers(card.members, original?.raw.members) ?? card.members,
         captain_name: captain?.name ?? "",
         vice_captain_name: viceCaptain?.name ?? "",
         captain_image_url: captain?.image_url ?? "",
@@ -422,8 +505,10 @@ function pastCouncilEditorKey(card: PastCouncilFormData) {
 }
 
 export function withPastCouncilMetadata(metadata: Metadata, cards: PastCouncilFormData[]) {
+  const entries = pastCouncilEntriesFromMetadata(metadata);
+  const removingMembers = onlyRemovesCouncilMembers(cards, entries.map(({ form }) => form));
   const originals = new Map<string, Record<string, unknown>[]>();
-  for (const { raw, form } of pastCouncilEntriesFromMetadata(metadata)) {
+  for (const { raw, form } of entries) {
     const key = pastCouncilEditorKey(form);
     const matches = originals.get(key);
     if (matches) matches.push(raw);
@@ -432,10 +517,12 @@ export function withPastCouncilMetadata(metadata: Metadata, cards: PastCouncilFo
 
   return {
     ...(metadata ?? {}),
-    past_councils: cards.map((card) => {
+    past_councils: cards.map((card, index) => {
       // Keep fields the editor does not expose when the visible values stayed the same.
-      const original = originals.get(pastCouncilEditorKey(card))?.shift();
-      if (original) return original;
+      const original = removingMembers ? entries[index] : undefined;
+      if (original && card.members.length === original.form.members.length) return original.raw;
+      const unchanged = !removingMembers ? originals.get(pastCouncilEditorKey(card))?.shift() : undefined;
+      if (unchanged) return unchanged;
 
       const president = card.members.find((member) => member.role.trim() === "회장") ?? card.members[0];
       const vicePresident = card.members.find((member) => member.role.trim() === "부회장");
@@ -444,13 +531,15 @@ export function withPastCouncilMetadata(metadata: Metadata, cards: PastCouncilFo
         bannerImageUrl: card.banner_image_url,
       });
       return {
-        cohort: withoutCouncilSuffix(card.cohort),
-        ...(card.title ? { title: card.title } : {}),
-        greeting: card.greeting,
-        intro: card.intro,
-        ...gallery,
-        activities: card.activities,
-        members: card.members,
+        ...(original?.raw ?? {
+          cohort: withoutCouncilSuffix(card.cohort),
+          ...(card.title ? { title: card.title } : {}),
+          greeting: card.greeting,
+          intro: card.intro,
+          ...gallery,
+          activities: card.activities,
+        }),
+        members: matchingCouncilMembers(card.members, original?.raw.members) ?? card.members,
         president_name: president?.name ?? "",
         president_cohort: withoutCohortSuffix(president?.cohort ?? ""),
         vice_president_name: vicePresident?.name ?? "",

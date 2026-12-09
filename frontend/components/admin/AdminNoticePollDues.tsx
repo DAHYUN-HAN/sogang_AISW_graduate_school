@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
 
 import { AppText as Text } from "../AppTypography";
-import { DUES_ADMIN_WEB_COLORS as colors, DuesAdminButton, duesApiErrorMessage } from "./DuesAdminPrimitives";
+import { DUES_ADMIN_WEB_COLORS as colors, DuesAdminButton, duesApiErrorMessage, saveDuesWorkbook } from "./DuesAdminPrimitives";
 import { adminPollDuesApi } from "../../services/api";
 import { matchesWebSessionPrincipal, useUserStore } from "../../stores/userStore";
 import type { NoticePollBulkRosterPreview, NoticePollDuesPage, NoticePollDuesParticipant, NoticePollDuesReport, NoticePollDuesResponseSummary, NoticePollQuestion, NoticePollRosterCandidate } from "../../types";
@@ -35,20 +35,6 @@ function isCurrentAdmin(userId: number, sessionGeneration: number) {
 function paymentLabel(scope: NoticePollDuesParticipant["payment_scope"], boardName: string | null) {
   if (scope === "ONCE") return boardName ? `1회 납부 · ${boardName}` : "1회 납부";
   return scope === "ALL" ? "전체 납부" : "";
-}
-
-function saveWorkbook(file: Blob, postId: number, questionId: number) {
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `행사투표-${postId}-${questionId}-회비.xlsx`;
-  try {
-    document.body.appendChild(link);
-    link.click();
-  } finally {
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1_000);
-  }
 }
 
 export default function AdminNoticePollDues({postId, question, userId, sessionGeneration}: Props) {
@@ -110,7 +96,7 @@ export default function AdminNoticePollDues({postId, question, userId, sessionGe
       const workbook = await adminPollDuesApi.export(postId, question.id, sessionGeneration, optionId);
       if (!mounted.current || !isCurrentAdmin(userId, sessionGeneration)) return;
       if (workbook.type !== workbookType || !workbook.size) throw new Error("Invalid workbook");
-      saveWorkbook(workbook, postId, question.id);
+      saveDuesWorkbook(workbook, `행사투표-${postId}-${question.id}-회비.xlsx`);
     } catch (error) {
       if (mounted.current && isCurrentAdmin(userId, sessionGeneration)) {
         setActionError(duesApiErrorMessage(error, "엑셀 다운로드에 실패했습니다. 다시 시도해 주세요."));

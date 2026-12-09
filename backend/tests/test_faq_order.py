@@ -23,6 +23,18 @@ def faq_list(api, *, include_inactive=False):
     return response.json()["data"]
 
 
+def test_category_free_faq_edit_preserves_existing_category_metadata(api):
+    assert create_faq(api, "New question")["category"] is None
+    legacy = create_faq(api, "Legacy question", category="general")
+    response = api.client.put(
+        f"/api/faqs/{legacy['id']}",
+        json={"question": "Revised question", "answer": "Revised answer"},
+        headers=api.headers["admin"],
+    )
+    assert response.status_code == 200
+    assert response.json()["data"]["category"] == "general"
+
+
 def test_reorder_faqs_persists_the_full_order_and_preserves_visibility(api):
     first = create_faq(api, "First", sort_order=3)
     hidden = create_faq(api, "Hidden", sort_order=3, is_active=False)

@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
 from sqlalchemy import asc, case, desc, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -10,7 +10,7 @@ from sqlalchemy.sql import ColumnElement
 from app.audit import log_admin_action
 from app.config import settings
 from app.deps import get_current_user, get_db, require_admin
-from app.dues_payer_import import parse_dues_payer_workbook
+from app.dues_payer_import import XLSX_MEDIA_TYPE, build_dues_import_example, parse_dues_payer_workbook
 from app.dues_payment_service import (
     lock_dues_mutation,
     payment_scope,
@@ -186,6 +186,22 @@ def get_admin_roster(
     return success_response(
         [_roster_payload(member) for member in members],
         pagination={"page": page, "size": size, "total": total, "total_pages": total_pages},
+    )
+
+
+@router.get(
+    "/admin/import-example",
+    response_class=Response,
+    responses={200: {"content": {XLSX_MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}}}},
+)
+def download_import_example(_: User = Depends(require_admin)) -> Response:
+    return Response(
+        build_dues_import_example(),
+        media_type=XLSX_MEDIA_TYPE,
+        headers={
+            "Content-Disposition": 'attachment; filename="roster-payment-import-example.xlsx"',
+            "Cache-Control": "private, no-store",
+        },
     )
 
 

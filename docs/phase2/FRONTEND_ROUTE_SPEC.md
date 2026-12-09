@@ -461,8 +461,9 @@ changes open page one. Deleting an event clamps the current page to the availabl
 date and minute-precision time controls in KST, shows errors beside the related
 field, allows clearing the optional end, and blocks repeat saves while a
 request is pending. The optional `연결 공지` picker searches published
-member-readable notices and supports replace and unlink. The saved link opens
-the post from Home or a schedule notification while the notice is readable.
+member-readable notices on current boards and supports replace and unlink.
+It excludes the retired `웨비나/특강 공지` board from new selections. The saved
+link opens the post from Home or a schedule notification while it is readable.
 Administrators use the linked notice for location or detailed instructions.
 
 2026-10-07 WP8/WP9 member management: `/admin/accounts` is labeled `회원 관리`
@@ -492,6 +493,10 @@ white payment editor keeps read-only identity and all three payment scopes plus
 the activity-board picker; its footer remains visible while web content scrolls.
 Native presentation and backend contracts remain. Evidence:
 [`ADMIN_DUES_WEB_2026-10-07.md`](https://github.com/JinSan-RM/sogang_AISW_graduate_school/blob/85f6e8bf94b9d319804fc0e00a2c3f00aac706e3/docs/qa/ADMIN_DUES_WEB_2026-10-07.md).
+
+2026-12-08 WP8 roster and payment import guides each offer an XLSX example
+using the headerless name, major, and student-number format. The guides ask
+administrators to replace the sample values before upload.
 
 2026-11-23 WP8/WP9 administrator tables: the web member, roster, and dues
 screens let administrators sort with the data column headings. Selecting a new
@@ -532,6 +537,12 @@ or persisted as drafts. No new screen or native changes.
 
 2026-10-07 banner refinement (WP8/WP9 P0): `/admin/banners` retains its controller/form and protected APIs. Web exposure bounds use date/time pickers in KST with minute precision; empty start/end retain unlimited bounds and invalid/reversed intervals block save. Editing converts API UTC timestamps into KST; saves convert KST to UTC. Destination selection now searches published posts across boards with board filter and 10-row pagination; the existing direct-link field remains under an expandable control. White section/list styling follows the admin main, and device-specific images, uploads/URLs, hide, order, active state and preview remain.
 
+2026-12-08 WP7/WP8/WP9 banner and schedule linking. Banner post selection uses
+the same current member-readable notice boards as schedule linking. It retains
+direct URLs and existing link summaries. Select a banner and use `배너 삭제`
+to remove it after confirmation. `숨김` keeps it in the administrator list
+so it can be shown again.
+
 2026-12-07 WP8/WP9 banner ordering. Drag a banner using its handle in
 `/admin/banners` or move it with the adjacent arrow buttons. The list saves
 each completed move immediately, with positions shown from 1. Hidden and
@@ -549,6 +560,13 @@ ledger remains available through administrator-only API requests.
 the web at `/admin/boards/post/:id`. The frame centers inside the administrator
 shell and shrinks with the available width. Post media and album controls use
 their own viewport for sizing.
+
+2026-12-09 WP8 board management opens editing from the post title and opens the
+member layout from the row's preview action. Non-notice web editing uses the
+same member frame. The dedicated notice editor is capped at 760px during editing
+to keep the poll and attachment controls usable. Closing or saving a web post
+edit returns to the board console. The FAQ management form shows one list and
+edits the question and answer without category controls.
 
 2026-10-07 admin main (WP8/WP9): web `/admin` defaults to `main`; existing sections use `/admin?section=...` and the current Expo route rather than introducing a separate web app. The white desktop sidebar and header reuse Pretendard/shared colors. Only authorized `/admin` web paths escape the root 405px member frame; member routes and native layouts retain their current behavior. Main shows seven statistics, pending summaries, independently paginated mutual-aid/suggestion queues and five recent audit records. Request details/processing open in a right panel; full lists, existing dashboard and other editors remain reachable. KST midnight, focus and periodic refetch update daily data; cached handled rows are also removed locally at midnight when the refresh fails. Main numbers currently open the existing dashboard; seven-day trends and metric/date drilldown remain the next dashboard slice. Full operational records paginate through the existing audit API. The requested main guidance, bottom quick actions and utilization button are absent. Clear legacy event-edit/scope parameters on explicit sidebar navigation to avoid replaying an old edit intent. Evidence: [`ADMIN_MAIN_WEB_2026-10-07.md`](https://github.com/JinSan-RM/sogang_AISW_graduate_school/blob/85f6e8bf94b9d319804fc0e00a2c3f00aac706e3/docs/qa/ADMIN_MAIN_WEB_2026-10-07.md).
 

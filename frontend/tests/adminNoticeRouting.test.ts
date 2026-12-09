@@ -22,6 +22,7 @@ function route(mode: "edit" | "create", boardType: string | undefined, platform 
       if (id.endsWith("/AdminWorkspace")) return {useAdminWorkspace:()=>({boards:boardType?[{id:9,board_type:boardType}]:[],boardsQuery:{isPending:queryState==="loading",isError:queryState==="error",isSuccess:queryState==="success",refetch:()=>{retries++;}}})};
       if (id.includes("/(tabs)/(home,notices,community,participation,council)/board/post/")) return {__esModule: true, default: "GenericEditor"};
       if (id.endsWith("/LoadingState")) return {__esModule: true, default: "Loading"};
+      if (id.endsWith("/AppWebFrame")) return {__esModule: true, default: "AppWebFrame"};
       if (id.endsWith("/BackButton")) return {__esModule:true,default:"BackButton"};
       if (id.endsWith("/AppTypography")) return {AppText:"Text"};
       if (id.startsWith(".")) return load(resolve(dirname(file), `${id}.tsx`));
@@ -41,7 +42,7 @@ test("legacy administrator notice edit deep links replace the generic composer w
   assert.deepEqual(element.props.href, {pathname: "/admin/boards", params: {editNoticeId: "88"}});
 });
 test("an ordinary-board pinned notice still uses the ordinary composer", () => {
-  assert.equal(route("edit", "post", "web", true).type, "GenericEditor");
+  assert.equal(route("edit", "post", "web", true).props.children.type, "GenericEditor");
 });
 test("legacy administrator notice create deep links use the dedicated notice draft", () => {
   const element = route("create", "notice");
@@ -49,7 +50,7 @@ test("legacy administrator notice create deep links use the dedicated notice dra
   assert.deepEqual(element.props.href, {pathname: "/admin/boards", params: {createNoticeBoardId: "9"}});
 });
 test("ordinary administrator posts retain the generic create and edit composers", () => {
-  assert.equal(route("edit", "post").type, "GenericEditor");
+  assert.equal(route("edit", "post").props.children.type, "GenericEditor");
   assert.equal(route("create", "post").type, "GenericEditor");
 });
 test("notice route adapters introduce no native administrator editor", () => {

@@ -1,17 +1,23 @@
+import re
+from urllib.parse import unquote, urlsplit
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.deps import get_current_user, get_db, require_admin
 from app.errors import AppException
 from app.models.banner import Banner
 from app.models.user import User
+from app.post_access import lock_selectable_notice_post
 from app.response import success_response
 from app.schemas.banner import MAX_BANNER_SORT_ORDER, BannerCreate, BannerReorder, BannerUpdate
 from app.security import utc_now
 from app.audit import log_admin_action
 
 router = APIRouter()
+POST_HREF = re.compile(r"/(?:(?:\(tabs\)/)?board|share)/post/([0-9]+)/?")
 
 
 def _lock_banner_mutations(db: Session) -> None:
@@ -62,6 +68,30 @@ def _require_banner_image(image_url: str | None, image_urls: dict | None) -> Non
             status_code=422,
             message="홈 배너 이미지를 하나 이상 등록해주세요.",
             code="BANNER_IMAGE_REQUIRED",
+        )
+
+
+def _validate_banner_notice_href(db: Session, href: str | None) -> None:
+    try:
+        target = urlsplit((href or "").strip())
+    except ValueError:
+        return
+    if target.netloc:
+        app_host = urlsplit(settings.public_api_url or "").hostname
+        target_host = target.hostname
+        if not app_host or not target_host or target_host.removeprefix("www.") != app_host.removeprefix("www."):
+            return
+    elif target.scheme:
+        return
+    match = POST_HREF.fullmatch(unquote(target.path))
+    if not match:
+        return
+    post_id = int(match[1])
+    if not 0 < post_id <= 2_147_483_647 or lock_selectable_notice_post(db, post_id) is None:
+        raise AppException(
+            status_code=422,
+            message="Select a published notice that members can read.",
+            code="INVALID_BANNER_NOTICE",
         )
 
 
@@ -120,6 +150,7 @@ def create_banner(payload: BannerCreate, db: Session = Depends(get_db), admin: U
     values = payload.model_dump()
     _require_banner_image(values.get("image_url"), values.get("image_urls"))
     _lock_banner_mutations(db)
+    _validate_banner_notice_href(db, payload.cta_href)
     if "sort_order" not in payload.model_fields_set:
         values["sort_order"] = _append_banner_rank(db, payload.placement)
     banner = Banner(**values, created_by=admin.id)
@@ -179,6 +210,8 @@ def update_banner(
         updates.get("image_url", banner.image_url),
         updates.get("image_urls", banner.image_urls),
     )
+    if "cta_href" in updates and (updates["cta_href"] or "").strip() != (banner.cta_href or "").strip():
+        _validate_banner_notice_href(db, updates["cta_href"])
     for key, value in updates.items():
         setattr(banner, key, value)
     banner.updated_at = utc_now()
@@ -189,11 +222,22 @@ def update_banner(
 
 
 @router.delete("/{banner_id}")
-def delete_banner(banner_id: int, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+def delete_banner(
+    banner_id: int,
+    permanent: bool = False,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
     _lock_banner_mutations(db)
     banner = db.get(Banner, banner_id)
     if banner is None:
         raise AppException(status_code=404, message="Banner not found.", code="NOT_FOUND")
+
+    if permanent:
+        db.delete(banner)
+        log_admin_action(db, actor_id=admin.id, action="banner.delete", target_type="banner", target_id=banner_id)
+        db.commit()
+        return success_response({"id": banner_id, "deleted": True})
 
     banner.is_active = False
     banner.updated_at = utc_now()

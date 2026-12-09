@@ -67,6 +67,11 @@ export function isNoticeContentBoard(board: Board) {
   return board.is_active !== false && board.board_type === "notice";
 }
 
+export function isSelectableNoticeBoard(board: Board) {
+  return isNoticeContentBoard(board) && board.slug !== "webinar-notices"
+    && (board.read_permission === "guest" || board.read_permission === "user");
+}
+
 export function normalizeNoticeCategory(value?: string | null) {
   const trimmed = value?.trim();
   if (!trimmed) return null;

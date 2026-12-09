@@ -559,14 +559,14 @@ def confirm_bulk_roster_links(
 def build_workbook(report: dict, *, title: str, question: str, option: str) -> bytes:
     workbook = Workbook(write_only=True)
     timestamp = datetime.now(timezone(timedelta(hours=9))).isoformat(sep=" ", timespec="seconds")
-    header = ("이름", "기수", "전공", "응답", "납부 상태", "1회 납부 적용 게시판")
+    header = ("이름", "기수", "전공", "응답", "납부 상태")
     for group, label in GROUP_LABELS.items():
         sheet = workbook.create_sheet(label)
-        for column, width in enumerate((33, 18, 25, 28, 24, 32), start=1):
+        for column, width in enumerate((33, 18, 25, 28, 24), start=1):
             sheet.column_dimensions[get_column_letter(column)].width = width
         sheet.freeze_panes = "A7"
         items = report[group]["items"]
-        sheet.auto_filter.ref = f"A6:F{6 + len(items)}"
+        sheet.auto_filter.ref = f"A6:{get_column_letter(len(header))}{6 + len(items)}"
         _append_text_row(sheet, ("행사 공지", title))
         _append_text_row(sheet, ("투표", question))
         _append_text_row(sheet, ("선택한 응답", option))
@@ -580,7 +580,6 @@ def build_workbook(report: dict, *, title: str, question: str, option: str) -> b
                 item["major"],
                 ", ".join(item["answers"]),
                 SCOPE_LABELS[item["payment_scope"]],
-                item["once_board_name"],
             ))
     stream = BytesIO()
     workbook.save(stream)

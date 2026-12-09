@@ -450,6 +450,10 @@ Definition of done:
 
 ## Work Package 6: Phase 4 Notifications and Notices
 
+- 2026-12-09 WP6/WP8: Board-management post titles open the dedicated editor
+  and the action menu opens the member-view preview. The web FAQ editor uses a
+  single list without a category field, and report actions label the target type.
+
 - 2026-12-08 WP6/WP8: Saved intake push recipients display their current
   names when administrators reopen the policy or search across member pages.
 
@@ -629,6 +633,10 @@ Definition of done:
 - D-day notification behavior is documented and testable.
 
 ## Work Package 8: Phase 4 Admin Surface
+
+2026-12-08 WP8 roster and dues. Both web upload guides provide an example
+XLSX with the required three columns. The attendance dues export shows the
+payment status without the individual board name.
 
 2026-12-08 WP8 administrator post detail uses the member web frame. A post
 opened from Board Management keeps the administrator shell and renders its

@@ -129,7 +129,6 @@ export type IntroImageTarget = { cardIndex: number; memberIndex?: number };
 export type FAQForm = {
   question: string;
   answer: string;
-  category: string;
 };
 
 
@@ -218,7 +217,6 @@ export const emptyPastCouncil: PastCouncilForm = {
 export const emptyFAQ: FAQForm = {
   question: "",
   answer: "",
-  category: "",
 };
 
 
@@ -1303,7 +1301,7 @@ export const MUTUAL_AID_ADMIN_STATUS: Record<MutualAidStatus, { label: string; t
 };
 
 
-export function MutualAidAdminCard({ item }: { item: PostListItem }) {
+export function MutualAidAdminCard({ item, onOpen }: { item: PostListItem; onOpen?: () => void }) {
   const boardTheme = useAdminBoardWebTheme();
   const request = item.mutual_aid;
   const status = MUTUAL_AID_ADMIN_STATUS[request?.status ?? "processing"];
@@ -1326,8 +1324,8 @@ export function MutualAidAdminCard({ item }: { item: PostListItem }) {
       ) : null}
       <ActionButton
         icon="open-outline"
-        label={request?.status === "processing" ? "검토 · 처리" : "신청 상세 보기"}
-        onPress={() => router.push(`/board/post/${item.id}` as never)}
+        label={request?.status === "processing" ? "검토 · 처리" : onOpen ? "처리 상태 수정" : "신청 상세 보기"}
+        onPress={onOpen ?? (() => router.push(`/board/post/${item.id}` as never))}
         tone={boardTheme ? "outline" : "primary"}
       />
     </View>
@@ -1445,7 +1443,7 @@ export function ReportCard({
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}>
           <ActionButton
-            label="대상 보기"
+            label={`${targetLabel} 보기`}
             onPress={() => {
               if (report.target.post_id) {
                 router.push(`/board/post/${report.target.post_id}` as never);
@@ -1468,10 +1466,7 @@ export function FAQCard({ item, onEdit, onDelete }: { item: FAQItem; onEdit: (it
   const boardTheme = useAdminBoardWebTheme();
   return (
     <View style={[{ borderRadius: RADIUS.card, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.surface, padding: 14, gap: 8 }, boardTheme && BOARD_WEB_STYLES.row]}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-        <StatusText active={item.is_active} />
-        {item.category ? <Chip active label={item.category === "general" ? "일반" : item.category} /> : null}
-      </View>
+      <StatusText active={item.is_active} />
       <Text style={{ color: COLORS.text, fontSize: boardTheme ? 14 : 17, fontWeight: "600" }}>{item.question}</Text>
       <Text style={{ color: COLORS.muted, lineHeight: 20 }} numberOfLines={4}>
         {item.answer}

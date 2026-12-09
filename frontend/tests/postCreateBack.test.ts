@@ -5,6 +5,7 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 
 import { COMMUNITY_TAB_ROUTE, PARTICIPATION_TAB_ROUTE, postCreateCompletionRoute, postCreateFormBackDecision } from "../utils/appRoutes";
+import { adminSectionPath } from "../utils/adminNavigation";
 
 // Run the actual screen's header callback and focus subscription. Route-helper
 // tests alone cannot catch Android Back falling through to the parent Home tab.
@@ -47,7 +48,7 @@ const code = ts.transpileModule(`${backStatements.map((node) => node.getText(sou
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
 }).outputText;
 
-function harness(options: { platform?: string; returnTo?: string; canGoBack?: boolean; postId?: string; editOrigin?: string; boardType?: string; selectionSheet?: string; datePickerOpen?: boolean; hasUnsavedChanges?: boolean; submitted?: boolean } = {}) {
+function harness(options: { platform?: string; adminWebEditor?: boolean; returnTo?: string; canGoBack?: boolean; postId?: string; editOrigin?: string; boardType?: string; selectionSheet?: string; datePickerOpen?: boolean; hasUnsavedChanges?: boolean; submitted?: boolean } = {}) {
   const routes: string[] = [];
   const cleared: string[] = [];
   const state = { selectionSheet: options.selectionSheet ?? null, datePickerOpen: options.datePickerOpen ?? false, discardPromptOpen: false, removeConfirmed: false };
@@ -74,6 +75,8 @@ function harness(options: { platform?: string; returnTo?: string; canGoBack?: bo
     postCreateFormBackDecision,
     postCreateCompletionRoute,
     postId: options.postId ? Number(options.postId) : null,
+    adminWebEditor: options.adminWebEditor ?? false,
+    adminSectionPath,
     hasUnsavedChanges: options.hasUnsavedChanges ?? false,
     // 등록·저장에 성공하면 화면이 이 표시로 잠금을 먼저 푼다.
     submitted: options.submitted ?? false,
@@ -155,6 +158,14 @@ test("수정 취소는 목록 returnTo보다 수정 전 게시글 상세를 우�
   assert.equal(h.hardware(), true);
   h.header();
   assert.deepEqual(h.navigation, ["back", "back"]);
+});
+
+test("관리자 웹 글 수정은 게시판 목록으로 복귀한다", () => {
+  for (const canGoBack of [true, false]) {
+    const h = harness({ platform: "web", adminWebEditor: true, postId: "42", canGoBack });
+    h.header();
+    assert.deepEqual(h.navigation, [canGoBack ? "back" : "replace:/admin/boards"]);
+  }
 });
 
 test("독립 게시판 작성은 스택을 pop하고 이력이 없을 때 해당 게시판으로 대체한다", () => {

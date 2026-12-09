@@ -13,7 +13,7 @@ from app.models.post import Post
 from app.models.user import User
 from app.notifications import create_notification, event_message
 from app.audit import log_admin_action
-from app.post_access import published_member_post_filter
+from app.post_access import lock_selectable_notice_post, published_member_post_filter
 from app.response import success_response
 from app.schemas.event import EventCreate, EventUpdate
 
@@ -97,13 +97,7 @@ def _validate_event_notice(db: Session, notice_post_id: int | None) -> None:
     if notice_post_id is None:
         return
     # Keep the target post and its board unchanged until the event is saved.
-    target = db.scalar(
-        select(Post.id)
-        .join(Board, Board.id == Post.board_id)
-        .where(Post.id == notice_post_id, Board.board_type == "notice", published_member_post_filter())
-        .with_for_update(read=True, of=(Post, Board))
-    )
-    if target is None:
+    if lock_selectable_notice_post(db, notice_post_id) is None:
         raise AppException(
             status_code=422,
             message="Select a published notice that members can read.",

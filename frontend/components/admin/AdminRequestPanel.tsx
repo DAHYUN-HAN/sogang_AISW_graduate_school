@@ -12,7 +12,10 @@ import { canInitializeRequestDraft } from "../../utils/adminMain";
 import { apiErrorCode } from "../../utils/authValidation";
 
 const buttonStyle = { minHeight: 44, borderRadius: 8, borderWidth: 1, borderColor: "#E1E4E9", paddingHorizontal: 16, alignItems: "center", justifyContent: "center" } as const;
-export default function AdminRequestPanel({ item, onClose }: { item: AdminMainRequest; onClose: () => void }) {
+export default function AdminRequestPanel({ item, onClose }: {
+  item: Pick<AdminMainRequest, "id" | "kind" | "author_label">;
+  onClose: () => void;
+}) {
   const client = useQueryClient();
   const detail = useQuery({ queryKey: ["admin-request", item.id], queryFn: () => postApi.getPostDetail(item.id), retry: 1 });
   const [reply, setReply] = useState("");
@@ -93,7 +96,11 @@ export default function AdminRequestPanel({ item, onClose }: { item: AdminMainRe
       setReviewCurrent(false);
       const values = { reply: reply.trim(), status, reason: reason.trim() };
       setReply(values.reply); setReason(values.reason); setBaseline(values); setNotice("저장했습니다.");
-      await Promise.all(["admin-main", "admin-audit-logs", "admin-mutual-aid", "admin-suggestions", "admin-request", "posts", "admin-stats"].map((key) => client.invalidateQueries({ queryKey: [key] })));
+      const affectedLists = ["admin-main", "admin-audit-logs", "admin-mutual-aid", "admin-suggestions", "admin-request", "posts", "admin-stats"];
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["post", item.id] }),
+        ...affectedLists.map((key) => client.invalidateQueries({ queryKey: [key] })),
+      ]);
     } catch (error) {
       if (apiErrorCode(error) === "CASE_CONFLICT") {
         setConflict(true);

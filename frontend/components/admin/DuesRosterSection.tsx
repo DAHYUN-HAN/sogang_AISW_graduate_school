@@ -14,6 +14,7 @@ import {
   duesApiErrorMessage,
   pickDuesWorkbook,
 } from "./DuesAdminPrimitives";
+import DuesImportExampleButton from "./DuesImportExampleButton";
 
 import { useAdminAlert } from "../../utils/adminAlert";
 import AdminTable from "./AdminTable";
@@ -117,6 +118,10 @@ export default function DuesRosterSection() {
       <View style={webStyles.importGuide}>
         <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 10 }}><Text style={webStyles.guideTitle}>엑셀 업로드 안내</Text><Text style={webStyles.muted}>XLSX · 헤더 없이 이름 / 전공 / 학번 순서의 3열</Text></View>
         <Text style={webStyles.muted}>같은 학번의 이름·전공은 갱신하고, 새 학번은 추가합니다. 파일에 없는 기존 원우는 유지됩니다.</Text>
+        <Text style={webStyles.muted}>예제의 이름·전공·학번을 실제 원우 정보로 바꾼 뒤 업로드하세요.</Text>
+        <View style={{ alignSelf: "flex-start" }}>
+          <DuesImportExampleButton filename="원우-명부-업로드-예제.xlsx" />
+        </View>
       </View>
 
       <View style={webStyles.summary}><Text style={webStyles.sectionTitle}>원우 목록 <Text style={webStyles.muted}>{pagination ? `${pagination.total.toLocaleString()}명` : ""}</Text></Text><Text style={webStyles.muted}>100명씩 표시</Text></View>

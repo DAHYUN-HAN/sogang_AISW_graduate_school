@@ -1,5 +1,6 @@
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { Platform } from "react-native";
+import AppWebFrame from "../../../../../components/AppWebFrame";
 import { usePostDetail } from "../../../../../hooks/usePosts";
 import { useAdminWorkspace } from "../../../../../components/admin/AdminWorkspace";
 import AdminPostRouteState from "../../../../../components/admin/AdminPostRouteState";
@@ -19,5 +20,9 @@ export default function AdminPostEditRoute() {
   if (board.board_type === "notice") {
     return <Redirect href={{pathname: "/admin/boards", params: {editNoticeId: String(post!.id)}}} />;
   }
-  return <PostEditScreen />;
+  return (
+    <AppWebFrame testID="admin-post-edit-frame">
+      <PostEditScreen />
+    </AppWebFrame>
+  );
 }

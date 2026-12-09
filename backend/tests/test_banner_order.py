@@ -133,6 +133,31 @@ def test_reorder_requires_an_admin_and_strict_unique_positive_id_lists(api):
             assert response.json()["code"] == "VALIDATION_ERROR"
 
 
+def test_permanent_banner_delete_removes_hidden_banner_and_records_audit(api):
+    first = create_banner(api, "first")["id"]
+    removed = create_banner(api, "remove me")["id"]
+    last = create_banner(api, "last")["id"]
+    url = f"{BANNERS}/{removed}"
+    admin = api.headers["admin"]
+    permanent = {"permanent": True}
+
+    assert api.client.delete(url, params=permanent).status_code == 401
+    assert api.client.delete(url, params=permanent, headers=api.headers["owner"]).status_code == 403
+    hidden = api.client.delete(url, headers=admin)
+    assert hidden.json() == {"status": "success", "data": {"id": removed, "is_active": False}}
+    assert [item["id"] for item in admin_banners(api)] == [first, removed, last]
+
+    response = api.client.delete(url, params=permanent, headers=admin)
+
+    assert response.json() == {"status": "success", "data": {"id": removed, "deleted": True}}
+    assert [item["id"] for item in admin_banners(api)] == [first, last]
+    assert api.client.delete(url, params=permanent, headers=admin).status_code == 404
+    with api.session() as db:
+        assert db.get(Banner, removed) is None
+        audit, = db.scalars(select(OperationalAuditLog).where(OperationalAuditLog.action == "banner.delete"))
+        assert (audit.actor_id, audit.target_type, audit.target_id) == (3, "banner", removed)
+
+
 def test_banner_create_appends_while_existing_explicit_ranks_and_edits_remain_supported(api):
     legacy = create_banner(api, "legacy", sort_order=-10)
     assert legacy["sort_order"] == -10

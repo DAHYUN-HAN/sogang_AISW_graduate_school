@@ -30,6 +30,11 @@ test("원우회비 화면은 업로드 전체 교체와 개별 행사 1회 납�
   assert.doesNotMatch(paymentSource, /납부자 초기화 시작|resetPayments/);
 });
 
+test("두 업로드 안내는 같은 형식의 예제를 화면에 맞는 파일명으로 제공한다", () => {
+  assert.match(rosterSource, /<DuesImportExampleButton filename="원우-명부-업로드-예제\.xlsx" \/>/);
+  assert.match(paymentSource, /<DuesImportExampleButton filename="원우회비-업로드-예제\.xlsx" \/>/);
+});
+
 test("납부 편집기는 세 가지 납부 범위와 읽기 전용 신원을 제공한다", () => {
   assert.match(editorSource, /전체 납부/);
   assert.match(editorSource, /특정 행사 1회 납부/);

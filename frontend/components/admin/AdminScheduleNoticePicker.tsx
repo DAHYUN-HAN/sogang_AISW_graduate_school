@@ -6,6 +6,7 @@ import { AppText as Text, AppTextInput as TextInput } from "../AppTypography";
 import { postApi } from "../../services/api";
 import type { Board, PostListItem } from "../../types";
 import { formatBoardDate } from "../../utils/dateFormat";
+import { isSelectableNoticeBoard } from "../../utils/noticeFeed";
 import { ActionButton, COLORS } from "./AdminControls";
 
 type Props = {
@@ -48,8 +49,7 @@ export default function AdminScheduleNoticePicker({ value, onChange, boards, dis
   const [appliedSearch, setAppliedSearch] = useState("");
   const [page, setPage] = useState(1);
 
-  const noticeBoards = boards.filter((board) => board.board_type === "notice" && board.is_active !== false
-    && (board.read_permission === "guest" || board.read_permission === "user"));
+  const noticeBoards = boards.filter(isSelectableNoticeBoard);
   const notices = useQuery(adminScheduleNoticeQueryOptions({ boardId, search: appliedSearch, page, enabled: open && !disabled }));
   const configuredNotice = useQuery(adminScheduleNoticeQueryOptions({ postId: value, enabled: value !== null }));
   const selectedPost = value === null ? undefined : configuredNotice.data?.data[0]

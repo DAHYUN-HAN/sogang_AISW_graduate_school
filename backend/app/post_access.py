@@ -1,4 +1,4 @@
-from sqlalchemy import and_, or_
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -77,6 +77,19 @@ def published_member_post_filter() -> ColumnElement[bool]:
         Post.deleted_at.is_(None),
         Board.is_active.is_(True),
         Board.read_permission.in_(("guest", "user")),
+    )
+
+
+def selectable_notice_post_filter() -> ColumnElement[bool]:
+    return and_(Board.board_type == "notice", Board.slug != "webinar-notices", published_member_post_filter())
+
+
+def lock_selectable_notice_post(db: Session, post_id: int) -> int | None:
+    return db.scalar(
+        select(Post.id)
+        .join(Board, Board.id == Post.board_id)
+        .where(Post.id == post_id, selectable_notice_post_filter())
+        .with_for_update(read=True, of=(Post, Board))
     )
 
 

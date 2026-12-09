@@ -2,12 +2,13 @@ from dataclasses import dataclass
 from io import BytesIO
 import re
 
-from openpyxl import load_workbook
+from openpyxl import Workbook, load_workbook
 
 from app.errors import AppException
 
 
 STUDENT_NUMBER_PATTERN = re.compile(r"^A\d{5}$")
+XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 @dataclass(frozen=True)
@@ -26,6 +27,18 @@ def _cell_text(value: object) -> str:
 
 def _workbook_error(message: str) -> AppException:
     return AppException(status_code=422, message=message, code="INVALID_DUES_WORKBOOK")
+
+
+def build_dues_import_example() -> bytes:
+    workbook = Workbook(write_only=True)
+    sheet = workbook.create_sheet("업로드 예제")
+    for column in ("A", "B", "C"):
+        sheet.column_dimensions[column].width = 22
+    sheet.append(("예시 원우 1", "인공지능", "A00001"))
+    sheet.append(("예시 원우 2", "소프트웨어공학", "A00002"))
+    with BytesIO() as stream:
+        workbook.save(stream)
+        return stream.getvalue()
 
 
 def parse_dues_payer_workbook(content: bytes) -> list[DuesPayerRow]:

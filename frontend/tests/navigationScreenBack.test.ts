@@ -43,6 +43,7 @@ function harness(path: string, options: Record<string, unknown> = {}) {
     board: undefined,
     post: undefined,
     postId: 42,
+    adminWebEditor: false,
     pendingDeleteCommentId: null,
     showDeleteConfirm: false,
     reportTarget: null,

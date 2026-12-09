@@ -103,7 +103,8 @@ sent as timezone-aware UTC and displayed/edited in Asia/Seoul time.
     from the expected link and the target has yet to be applied.
   - `GET /export` accepts the same optional option filter and returns the
     complete matching report as XLSX, with `납부자`, `미납자`, and
-    `명부 확인 필요` sheets.
+    `명부 확인 필요` sheets. The data columns are name, cohort, major,
+    response, and payment status.
   - `GET /bulk-roster-candidates` accepts the same optional option filter.
     It returns `items` and a `snapshot` for administrator review. Eligible
     rows have a matching name and full academic number from the school
@@ -773,6 +774,12 @@ Optional `sort_by` accepts `name`, `student_number`, or `major`.
 The default is name ascending, then student number and ID. The server sorts
 the filtered result before pagination. Returns `{id, name, major, student_number}` with the shared pagination envelope; payment fields are intentionally absent.
 
+### GET `/dues-payers/admin/import-example`
+
+Admin-only download of a sample XLSX for both roster and payment uploads. The
+first sheet has example rows in the same headerless `name`, `major`, `student_number`
+order used by both imports. The download reads no roster or payment records.
+
 ### POST `/dues-payers/admin/roster/import`
 
 Auth: admin. Multipart field: `file`, restricted to `.xlsx`.
@@ -1108,11 +1115,12 @@ Responses retain the existing normalized pagination contract.
 ## 5. Posts
 
 
-The schedule editor uses `event_notice_eligible=true` to search published,
-undeleted posts on active notice boards with `guest` or `user` read permission.
-This filter applies before totals and pagination and accepts the existing
-`q`, `page`, and `size` parameters. The optional `post_id` filter matches a
-single positive post ID and can be combined with the other filters.
+The banner and schedule editors use `event_notice_eligible=true` to search
+published, undeleted posts on active notice boards with `guest` or `user` read
+permission, excluding the retired `webinar-notices` board. This filter applies
+before totals and pagination and accepts the existing `q`, `page`, and `size`
+parameters. The optional `post_id` filter also supports exact lookup of an
+existing link independently of its eligibility as a new selection.
 
 ### GET `/boards/{board_id}/posts`
 
@@ -1717,6 +1725,14 @@ Guide content does not have a separate `/guides` domain in v1. Club and networki
 - `GET /banners` returns only active, currently visible banners that contain at least one registered image. `include_inactive=true` remains available to the administrator screen for repairing legacy placeholders.
 - `POST /banners` and `PUT /banners/{banner_id}` are administrator-only and require the resulting banner to retain at least one non-empty `image_url` or responsive `image_urls` entry.
 - Missing all images returns `422 BANNER_IMAGE_REQUIRED`.
+- New or changed in-app post destinations must match a notice selectable in
+  the administrator picker. Ineligible destinations return
+  `422 INVALID_BANNER_NOTICE`. Existing links can be retained when editing a
+  banner, and direct URLs remain available.
+- Administrator-only `DELETE /banners/{banner_id}` hides the banner by
+  default and logs `banner.deactivate`. Passing `permanent=true` removes the
+  banner row, logs `banner.delete`, and returns `{id, deleted: true}` in
+  `data`. Uploaded image files and linked posts are independent resources.
 - Administrator-only `PUT /banners/reorder` accepts `banner_ids` (desired order) and
   `expected_banner_ids` (order loaded by the editor). Both lists contain unique
   positive IDs. The order includes all home rows returned by

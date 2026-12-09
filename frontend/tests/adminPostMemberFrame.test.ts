@@ -56,3 +56,29 @@ test("the admin native route displays the existing post detail directly", () => 
   assert.ok(isValidElement(screen));
   assert.equal(screen.type, PostDetail);
 });
+
+test("the admin web edit route uses the member frame for posts and keeps the dedicated notice editor", () => {
+  const PostEdit = () => null;
+  const Frame = () => null;
+  const Redirect = () => null;
+  const route = (boardType: string) => loadComponent("app/admin/boards/post/[postId]/edit.tsx", (name) => {
+    if (name === "expo-router") return { Redirect, useLocalSearchParams: () => ({ postId: "51" }) };
+    if (name === "react-native") return { Platform: { OS: "web" } };
+    if (name.endsWith("/usePosts")) return { usePostDetail: () => ({ data: { data: { id: 51, board_id: 9 } } }) };
+    if (name.endsWith("/AdminWorkspace")) return { useAdminWorkspace: () => ({ boards: [{ id: 9, board_type: boardType }], boardsQuery: {} }) };
+    if (name.endsWith("/AdminPostRouteState")) return { default: () => null };
+    if (name.endsWith("/AppWebFrame")) return { default: Frame };
+    if (name.endsWith("/board/post/create")) return { default: PostEdit };
+    throw new Error(`Unexpected import ${name}`);
+  })();
+  const discussion = route("discussion");
+  assert.ok(isValidElement<{ children: ReactElement; testID: string }>(discussion));
+  assert.equal(discussion.type, Frame);
+  assert.equal(discussion.props.testID, "admin-post-edit-frame");
+  assert.equal(discussion.props.children.type, PostEdit);
+
+  const notice = route("notice");
+  assert.ok(isValidElement<{ href: object }>(notice));
+  assert.equal(notice.type, Redirect);
+  assert.deepEqual(notice.props.href, { pathname: "/admin/boards", params: { editNoticeId: "51" } });
+});

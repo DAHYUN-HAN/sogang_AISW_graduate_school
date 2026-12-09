@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
+from app.models.banner import Banner
 from app.models.board import Board
 from app.models.event import Event
 from app.models.notification import Notification
@@ -41,7 +42,14 @@ def _setup(api) -> dict[str, int]:
             board_type="notice",
             is_active=False,
         )
-        db.add_all([board, private_board, inactive_board])
+        obsolete_board = Board(
+            name="웨비나/특강 공지",
+            slug="webinar-notices",
+            category="notices",
+            board_type="notice",
+            read_permission="user",
+        )
+        db.add_all([board, private_board, inactive_board, obsolete_board])
         db.flush()
         published = Post(board_id=board.id, author_id=3, title="등록 안내", content="c", status="published")
         hidden = Post(board_id=board.id, author_id=3, title="비공개 안내", content="c", status="hidden")
@@ -55,7 +63,8 @@ def _setup(api) -> dict[str, int]:
         )
         private = Post(board_id=private_board.id, author_id=3, title="관리자 안내", content="c")
         inactive = Post(board_id=inactive_board.id, author_id=3, title="숨김 게시판 안내", content="c")
-        db.add_all([published, hidden, removed, private, inactive])
+        obsolete = Post(board_id=obsolete_board.id, author_id=3, title="기존 웨비나 안내", content="c")
+        db.add_all([published, hidden, removed, private, inactive, obsolete])
         db.flush()
         start = datetime.utcnow() + timedelta(days=1)
         linked = Event(title="연계 있음", category="academic", start_at=start, notice_post_id=published.id)
@@ -64,7 +73,8 @@ def _setup(api) -> dict[str, int]:
         to_removed = Event(title="삭제 연계", category="other", start_at=start, notice_post_id=removed.id)
         to_private = Event(title="관리자 공지 연계", category="other", start_at=start, notice_post_id=private.id)
         to_legacy = Event(title="기존 일반 글 연계", category="other", start_at=start, notice_post_id=3)
-        db.add_all([linked, plain, to_hidden, to_removed, to_private, to_legacy])
+        to_obsolete = Event(title="기존 웨비나 공지 연계", category="other", start_at=start, notice_post_id=obsolete.id)
+        db.add_all([linked, plain, to_hidden, to_removed, to_private, to_legacy, to_obsolete])
         db.commit()
         return {
             "published": published.id,
@@ -72,6 +82,7 @@ def _setup(api) -> dict[str, int]:
             "removed": removed.id,
             "private": private.id,
             "inactive": inactive.id,
+            "obsolete": obsolete.id,
             "non_notice": 3,
             "missing": 123456,
             "linked": linked.id,
@@ -80,6 +91,7 @@ def _setup(api) -> dict[str, int]:
             "to_removed": to_removed.id,
             "to_private": to_private.id,
             "to_legacy": to_legacy.id,
+            "to_obsolete": to_obsolete.id,
         }
 
 
@@ -100,9 +112,13 @@ def test_event_list_exposes_only_openable_notice_links(api) -> None:
     assert events[ids["to_removed"]]["notice_post_id"] is None
     assert events[ids["to_private"]]["notice_post_id"] is None
     assert events[ids["to_legacy"]]["notice_post_id"] == ids["non_notice"]
+    assert events[ids["to_obsolete"]]["notice_post_id"] == ids["obsolete"]
 
 
-@pytest.mark.parametrize("event_key,post_key", [("linked", "published"), ("to_legacy", "non_notice"), ("to_hidden", "hidden")])
+@pytest.mark.parametrize(
+    "event_key,post_key",
+    [("linked", "published"), ("to_legacy", "non_notice"), ("to_hidden", "hidden"), ("to_obsolete", "obsolete")],
+)
 def test_event_update_preserves_a_notice_link_when_omitted(api, event_key, post_key) -> None:
     ids = _setup(api)
     updated = api.client.put(f"/api/events/{ids[event_key]}", headers=api.headers["admin"], json=EVENT_PAYLOAD)
@@ -173,7 +189,7 @@ def test_event_update_can_replace_then_remove_the_configured_link(api) -> None:
     assert api.client.get(url, headers=admin).json()["data"]["configured_notice_post_id"] is None
 
 
-@pytest.mark.parametrize("post_key", ["hidden", "removed", "private", "inactive", "non_notice", "missing"])
+@pytest.mark.parametrize("post_key", ["hidden", "removed", "private", "inactive", "non_notice", "obsolete", "missing"])
 def test_event_mutations_reject_ineligible_new_targets(api, post_key) -> None:
     ids = _setup(api)
     payload = {**EVENT_PAYLOAD, "notice_post_id": ids[post_key]}
@@ -232,10 +248,63 @@ def test_admin_post_id_filter_resolves_a_selected_notice(api) -> None:
     response = api.client.get(
         "/api/posts/admin/all",
         headers=api.headers["admin"],
-        params={"post_id": ids["published"]},
+        params={"post_id": ids["obsolete"]},
     )
     assert response.status_code == 200
-    assert [item["id"] for item in response.json()["data"]] == [ids["published"]]
+    assert [item["id"] for item in response.json()["data"]] == [ids["obsolete"]]
+
+
+def test_banner_post_link_rejects_ineligible_targets_and_keeps_existing_links(api) -> None:
+    ids = _setup(api)
+    admin = api.headers["admin"]
+    image = "/test/banner.jpg"
+    with api.session() as db:
+        legacy = Banner(image_url=image, cta_href=f"/board/post/{ids['obsolete']}")
+        db.add(legacy)
+        db.flush()
+        legacy_id = legacy.id
+        db.commit()
+    legacy_url = f"/api/banners/{legacy_id}"
+    banner = api.client.put(legacy_url, headers=admin, json={"cta_href": f"/board/post/{ids['obsolete']}", "is_active": False})
+    assert banner.status_code == 200
+    assert banner.json()["data"]["cta_href"] == f"/board/post/{ids['obsolete']}"
+
+    for key in ("hidden", "private", "inactive", "non_notice", "obsolete", "missing"):
+        href = f"/board/post/{ids[key]}"
+        response = api.client.post("/api/banners", headers=admin, json={"image_url": image, "cta_href": href})
+        assert response.status_code == 422
+        assert response.json()["code"] == "INVALID_BANNER_NOTICE"
+
+    created = api.client.post(
+        "/api/banners", headers=admin, json={"image_url": image, "cta_href": f"/board/post/{ids['published']}"},
+    )
+    assert created.status_code == 200
+    url = f"/api/banners/{created.json()['data']['id']}"
+    assert api.client.put(url, headers=admin, json={"cta_href": f"/board/post/{ids['obsolete']}"}).status_code == 422
+    external = api.client.put(url, headers=admin, json={"cta_href": "https://example.org/events"})
+    assert external.status_code == 200
+    assert external.json()["data"]["cta_href"] == "https://example.org/events"
+
+
+def test_banner_direct_links_apply_the_same_notice_rule_on_the_app_domain(api, monkeypatch) -> None:
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "public_api_url", "https://www.campus.example/api")
+    post_id = _setup(api)["non_notice"]
+    payload = {"image_url": "/test/banner.jpg"}
+    for href in (
+        f"/share/post/{post_id}",
+        f"https://www.campus.example/board/post/{post_id}",
+        f"https://campus.example/share/post/{post_id}",
+    ):
+        response = api.client.post("/api/banners", headers=api.headers["admin"], json={**payload, "cta_href": href})
+        assert response.status_code == 422
+        assert response.json()["code"] == "INVALID_BANNER_NOTICE"
+
+    external = api.client.post("/api/banners", headers=api.headers["admin"], json={
+        **payload, "cta_href": f"https://external.example/board/post/{post_id}",
+    })
+    assert external.status_code == 200
 
 
 @pytest.mark.parametrize(

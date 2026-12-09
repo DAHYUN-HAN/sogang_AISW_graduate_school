@@ -462,6 +462,12 @@ export const bannerApi = {
     const response = await api.delete<ApiSuccess<{ id: number; is_active: boolean }>>(`/banners/${bannerId}`, { _sessionGeneration: sessionGeneration });
     return response.data;
   },
+  deleteBannerPermanently: async (bannerId: number, sessionGeneration: number) => {
+    const response = await api.delete<ApiSuccess<{ id: number; deleted: boolean }>>(`/banners/${bannerId}`, {
+      params: { permanent: true }, _sessionGeneration: sessionGeneration, skipAppErrorOverlay: true,
+    });
+    return response.data;
+  },
   reorderBanners: async (bannerIds: number[], expectedBannerIds: number[], sessionGeneration: number) => {
     const response = await api.put<ApiSuccess<BannerItem[]>>(
       "/banners/reorder",
@@ -1029,6 +1035,14 @@ export const duesPayerApi = {
   },
   getAdminPayments: async (params?: { q?: string; page?: number; size?: number } & Partial<AdminListSort<AdminDuesPaymentSortKey>>) => {
     const response = await api.get<ApiSuccess<AdminDuesPaymentItem[]>>("/dues-payers/admin/payments", { params });
+    return response.data;
+  },
+  downloadImportExample: async (sessionGeneration: number) => {
+    const response = await api.get<Blob>("/dues-payers/admin/import-example", {
+      responseType: "blob",
+      skipAppErrorOverlay: true,
+      _sessionGeneration: sessionGeneration,
+    });
     return response.data;
   },
   importRosterWorkbook: (file: File | { uri: string; name: string; type: string }) =>

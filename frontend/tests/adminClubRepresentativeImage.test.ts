@@ -4,7 +4,9 @@ import test from "node:test";
 import { URL } from "node:url";
 import { QueryClient } from "@tanstack/react-query";
 import React, { isValidElement, type ReactElement, type ReactNode } from "react";
+import * as jsxRuntime from "react/jsx-runtime";
 import ts from "typescript";
+import { adminActivityCertificationBankAccount } from "../utils/adminContentManagement";
 import { assertUploadSize, inferDocumentContentType } from "../utils/documentFiles";
 
 type Element = ReactElement<Record<string, unknown>>;
@@ -36,6 +38,39 @@ function loadModule<Exports>(relativePath: string, dependencies: Record<string, 
   });
   return module.exports;
 }
+
+test("the activity-certification board table displays the selectable account only in its own board", () => {
+  const certification = { id: 9, slug: "club-activity", board_type: "activity_certification" };
+  const guide = { id: 10, slug: "activity-guide", board_type: "post" };
+  const post = { ...current, created_at: "2026-12-08T09:00:00Z", metadata: { bank_account: "서강은행 123-456" } };
+  const { default: BoardPostsTable } = loadModule<{ default: (props: object) => ReactNode }>(
+    "../components/admin/AdminBoardPostsTable.tsx", {
+      "react/jsx-runtime": jsxRuntime,
+      react: { useEffect: () => {}, useState: (value: unknown) => [value, () => {}] },
+      "react-native": { Pressable: "Pressable", View: "View", StyleSheet: { create: (styles: unknown) => styles } },
+      "@expo/vector-icons": { Ionicons: "Ionicons" }, "../AppTypography": { AppText: "Text" }, "../MediaImage": {},
+      "@tanstack/react-query": { useQuery: () => ({ data: { data: [post] } }) },
+      "expo-router": { useRouter: () => ({}) }, "../../services/api": {}, "../../stores/userStore": { useUserStore: () => 1 },
+      "../../utils/noticeFeed": {}, "../../utils/adminBoardTree": { adminBoardTag: () => "활동 인증" },
+      "../../utils/adminNavigation": {}, "../../utils/adminContentManagement": { adminActivityCertificationBankAccount },
+      "./AdminControls": { ActionButton: "ActionButton", Field: "Field", COLORS: {} },
+      "./AdminWorkspace": { useAdminWorkspace: () => ({}) }, "./AdminTable": { default: "Table" },
+      "./AdminBoardContentPanel": { AdminBoardContentQueryState: "ContentState" },
+      "./AdminClubRepresentativeImageDialog": { adminBoardPostsTableQueryKey: [] },
+    },
+  );
+  const table = (boardIds: number[] | null) => {
+    const element = find(BoardPostsTable({ boards: [certification, guide], boardIds }), ({ type }) => type === "Table");
+    assert.ok(element);
+    return element.props as { columns: { label: string }[]; rows: { cells: ReactNode }[] };
+  };
+  assert.ok(table([9]).columns.some(({ label }) => label === "계좌번호"));
+  assert.ok(find(table([9]).rows[0].cells, ({ props }) => props.selectable === true && props.children === post.metadata.bank_account));
+  for (const boardIds of [null, [9, 10], [10]]) {
+    assert.ok(table(boardIds).columns.every(({ label }) => label !== "계좌번호"));
+    assert.equal(find(table(boardIds).rows[0].cells, ({ props }) => props.children === post.metadata.bank_account), undefined);
+  }
+});
 
 function dialogHarness(selectedFile?: File) {
   const queryClient = new QueryClient();

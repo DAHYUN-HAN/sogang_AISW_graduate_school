@@ -135,6 +135,8 @@ def update_faq(faq_id: int, payload: FAQUpdate, db: Session = Depends(get_db), a
         _lock_faq_order(db)
     else:
         del values["sort_order"]
+    if "category" not in payload.model_fields_set:
+        del values["category"]
     faq = db.get(FAQ, faq_id)
     if faq is None:
         raise AppException(status_code=404, message="FAQ not found.", code="NOT_FOUND")

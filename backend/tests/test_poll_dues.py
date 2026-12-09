@@ -149,9 +149,10 @@ def test_xlsx_has_all_groups_filters_and_literal_values(api):
     with api.session() as db:
         db.get(User, 1).nickname = "=1+2\x08"
         member = StudentRosterMember(name="Owner", major="AI", student_number="A75001")
-        db.add(member)
+        board = Board(name="내보내지 않을 게시판", slug="poll-dues-export-once", category="participation", board_type="activity_certification")
+        db.add_all([member, board])
         db.flush()
-        db.add(DuesPayment(roster_member_id=member.id, scope="ALL"))
+        db.add(DuesPayment(roster_member_id=member.id, scope="ONCE", once_board_id=board.id))
         roster_member_id = member.id
         db.commit()
     assert link(api, path, 1, roster_member_id).status_code == 200
@@ -165,9 +166,14 @@ def test_xlsx_has_all_groups_filters_and_literal_values(api):
     workbook = load_workbook(BytesIO(response.content))
     assert workbook.sheetnames == ["납부자", "미납자", "명부 확인 필요"]
     assert workbook["납부자"].freeze_panes == "A7"
-    assert workbook["납부자"].auto_filter.ref == "A6:F7"
+    assert workbook["납부자"].auto_filter.ref == "A6:E7"
+    for sheet in workbook:
+        assert sheet.max_column == 5
+        assert tuple(cell.value for cell in sheet[6]) == ("이름", "기수", "전공", "응답", "납부 상태")
     paid = list(workbook["납부자"].values)
-    assert any("YES" in row and "전체 납부" in row for row in paid)
+    assert any("YES" in row and "1회 납부" in row for row in paid)
+    assert "내보내지 않을 게시판" not in str(paid)
+    assert api.client.get(path, headers=api.headers["admin"]).json()["data"]["paid"]["items"][0]["once_board_name"] == "내보내지 않을 게시판"
     assert "A75001" not in str(paid)
     assert "Other" not in str(list(workbook["명부 확인 필요"].values))
     unsafe_name = next(cell for row in workbook["납부자"].iter_rows() for cell in row if cell.value == "=1+2")

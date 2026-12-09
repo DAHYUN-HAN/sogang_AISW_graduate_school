@@ -24,12 +24,12 @@ import { apiErrorCode, apiErrorStatus } from "../../utils/authValidation";
 import { runAdminMutation } from "../../utils/adminMutationCoordinator";
 import { adminEventDestination, adminSectionFromPath, adminSectionPath, resolveAdminSection } from "../../utils/adminNavigation";
 import { adminSaveFeedback, type AdminSaveFeedbackPresentation } from "../../utils/adminSaveFeedback";
-import { canSaveCohortLeaderCards, canSaveCurrentCouncilCards, canSavePastCouncilCards, cohortLeaderFormsFromMetadata, councilGalleryFields, currentCouncilFormsFromMetadata, moveCouncilIntroductionItem, pastCouncilFormsFromMetadata, withCohortLeaderMetadata, withCurrentCouncilMetadata, withPastCouncilMetadata, type CurrentCouncilFormData } from "../../utils/councilIntroductions";
+import { canSaveCohortLeaderCards, canSaveCurrentCouncilCards, canSavePastCouncilCards, cohortLeaderFormsFromMetadata, councilDraftHasChanges, councilGalleryFields, currentCouncilFormsFromMetadata, moveCouncilIntroductionItem, pastCouncilFormsFromMetadata, rehydrateCouncilDraft, withCohortLeaderMetadata, withCurrentCouncilMetadata, withPastCouncilMetadata, type CouncilDraft, type CurrentCouncilFormData } from "../../utils/councilIntroductions";
 import { formatBoardDateTime, koreaDateTimeInputToUtcISOString, utcApiDateTimeToKoreaInput } from "../../utils/dateFormat";
 import { EVENT_CATEGORY_OPTIONS, eventCategoryValueForSubmit, eventDisplayCategory } from "../../utils/eventCategoryPresentation";
 import { pickAndUploadBannerImage, pickAndUploadContentImage, pickAndUploadImages } from "../../utils/mediaPicker";
 import { formatPastCouncilActivitiesForEditing, parsePastCouncilActivitiesForStorage } from "../../utils/pastCouncil";
-import { ADMIN_POST_MODE_FILTERS, ActionButton, AdminBoardsQueryData, AdminPostCard, AdminPostMode, AdminSection, BOARD_TYPE_LABELS, BannerForm, BannerImageSlot, BannerSaveMessage, BoardForm, COLORS, Chip, CohortLeaderForm, EventCard, EventDateTimePicker, ExecutiveFormMember, ExternalLinkDraftState, FAQForm, Field, IntroImageTarget, IntroMemberEditor, IntroPhotoGalleryEditor, MutualAidAdminCard, NOTICE_CATEGORY_OPTIONS, NoticeCard, NoticeForm, OptimisticManagedBoard, Panel, PastCouncilForm, RADIUS, SuggestionAdminCard, SuggestionAdminFilter, USER_ROLE_LABELS, UnsupportedBoardContent, appendedIntroGalleryPatch, bannerFormFromItem, bannerPosition, cleanNullable, cleanOptional, emptyBanner, emptyBoard, emptyCohortLeader, emptyCurrentCouncil, emptyExecutiveMember, emptyFAQ, emptyNotice, emptyPastCouncil, externalLinkBoardTransition, externalLinkNavigationTransition, externalLinkSaveTransition, firstParam, introGalleryPatch, mediaUrl, normalizeNoticeCategoryValue, parseSort } from "./AdminControls";
+import { ADMIN_POST_MODE_FILTERS, ActionButton, AdminBoardsQueryData, AdminPostCard, AdminPostMode, AdminSection, BOARD_TYPE_LABELS, BannerForm, BannerImageSlot, BannerSaveMessage, BoardForm, COLORS, Chip, CohortLeaderForm, EventCard, EventDateTimePicker, ExecutiveFormMember, ExternalLinkDraftState, FAQForm, Field, IntroImageTarget, IntroMemberEditor, IntroPhotoGalleryEditor, NOTICE_CATEGORY_OPTIONS, NoticeCard, NoticeForm, OptimisticManagedBoard, Panel, PastCouncilForm, RADIUS, SuggestionAdminCard, SuggestionAdminFilter, USER_ROLE_LABELS, UnsupportedBoardContent, appendedIntroGalleryPatch, bannerFormFromItem, bannerPosition, cleanNullable, cleanOptional, emptyBanner, emptyBoard, emptyCohortLeader, emptyCurrentCouncil, emptyExecutiveMember, emptyFAQ, emptyNotice, emptyPastCouncil, externalLinkBoardTransition, externalLinkNavigationTransition, externalLinkSaveTransition, firstParam, introGalleryPatch, mediaUrl, normalizeNoticeCategoryValue, parseSort } from "./AdminControls";
 
 import { useAdminAlert } from "../../utils/adminAlert";
 import AdminNoticePollEditor from "./AdminNoticePollEditor";
@@ -37,6 +37,7 @@ import AdminNoticeBodyEditor from "./AdminNoticeBodyEditor";
 import AdminBannerSchedule from "./AdminBannerSchedule";
 import { AdminFaqList } from "./AdminFaqList";
 import AdminCurrentCouncilArchive from "./AdminCurrentCouncilArchive";
+import AdminMutualAidList from "./AdminMutualAidList";
 import { insertNoticeBodyImage, noticeBodyBlocks, noticeBodyDraft, removeNoticeBodyImage, replaceNoticeBodyImage, type NoticeBodySelection } from "../../utils/noticeBody";
 import { noticePollDraft, noticePollPayload } from "../../utils/noticePoll";
 import { noticeSaveIssue } from "../../utils/noticePollUsability";
@@ -47,6 +48,46 @@ import { adminPostRouter } from "../../utils/adminPostRouter";
 import { BoardFilterRow, BoardSectionTitle } from "./AdminBoardTheme";
 
 const adminMajorOptionsKey = ["admin-registration-majors"] as const;
+
+function currentCouncilEditorCards(metadata: Board["metadata"]): CurrentCouncilFormData[] {
+  return [currentCouncilFormsFromMetadata(metadata)[0] ?? emptyCurrentCouncil];
+}
+
+function pastCouncilEditorCards(metadata: Board["metadata"]): PastCouncilForm[] {
+  return pastCouncilFormsFromMetadata(metadata).map(({ activities, ...card }) => ({
+    ...card,
+    activities_text: formatPastCouncilActivitiesForEditing(activities),
+  }));
+}
+
+function useCouncilDraft<Card>(board: Board | undefined, readCards: (metadata: Board["metadata"]) => Card[]) {
+  const [draft, setDraft] = useState<CouncilDraft<Card> | null>(null);
+  const boardId = board?.id;
+  const metadata = board?.metadata ?? null;
+
+  useEffect(() => {
+    if (boardId === undefined) return;
+    const savedCards = readCards(metadata);
+    setDraft((current) => rehydrateCouncilDraft(current, { boardId, metadata, savedCards }));
+  }, [boardId, metadata, readCards]);
+
+  const setCards = (update: (cards: Card[]) => Card[]) => {
+    setDraft((current) => current && { ...current, cards: update(current.cards) });
+  };
+
+  const acceptSavedCards = (savedBoard: Board, submitted: Card[]) => {
+    const savedMetadata = savedBoard.metadata ?? null;
+    const savedCards = readCards(savedMetadata);
+    setDraft((current) => current?.boardId === savedBoard.id ? {
+      boardId: savedBoard.id,
+      metadata: savedMetadata,
+      savedCards,
+      cards: current.cards === submitted ? savedCards : current.cards,
+    } : current);
+  };
+
+  return { draft, setCards, acceptSavedCards };
+}
 
 export function useAdminController() {
   const Alert = useAdminAlert();
@@ -165,7 +206,7 @@ export function useAdminController() {
 
   const [bannerUploadSlot, setBannerUploadSlot] = useState<BannerImageSlot | null>(null);
 
-  const [bannerOperation, setBannerOperation] = useState<"save" | "upload" | "hide" | "reorder" | null>(null);
+  const [bannerOperation, setBannerOperation] = useState<"save" | "upload" | "hide" | "delete" | "reorder" | null>(null);
   const bannerOperationRef = useRef(false);
 
   const [bannerSaveMessage, setBannerSaveMessage] = useState<BannerSaveMessage>(null);
@@ -207,8 +248,6 @@ export function useAdminController() {
 
   const [noticeUploadIssue, setNoticeUploadIssue] = useState<string | null>(null);
 
-  const [currentCouncils, setCurrentCouncils] = useState<CurrentCouncilFormData[]>([]);
-
   const [currentCouncilUploading, setCurrentCouncilUploading] = useState<IntroImageTarget | null>(null);
 
   const [executivesSaving, setExecutivesSaving] = useState(false);
@@ -216,13 +255,9 @@ export function useAdminController() {
   const [councilArchiving, setCouncilArchiving] = useState(false);
   const councilArchivePendingRef = useRef(false);
 
-  const [cohortLeaders, setCohortLeaders] = useState<CohortLeaderForm[]>([]);
-
   const [cohortLeaderUploading, setCohortLeaderUploading] = useState<IntroImageTarget | null>(null);
 
   const [cohortLeadersSaving, setCohortLeadersSaving] = useState(false);
-
-  const [pastCouncils, setPastCouncils] = useState<PastCouncilForm[]>([]);
 
   const [pastCouncilUploading, setPastCouncilUploading] = useState<IntroImageTarget | null>(null);
 
@@ -513,10 +548,12 @@ export function useAdminController() {
     () => currentCouncilFormsFromMetadata(executivesBoard?.metadata)[0],
     [executivesBoard?.metadata],
   );
-  const savedPastCouncils = useMemo(() => pastCouncilFormsFromMetadata(pastCouncilsBoard?.metadata).map((card) => {
-    const { activities, ...rest } = card;
-    return { ...rest, activities_text: formatPastCouncilActivitiesForEditing(activities) };
-  }), [pastCouncilsBoard?.metadata]);
+  const { draft: currentCouncilDraft, setCards: setCurrentCouncils, acceptSavedCards: acceptCurrentCouncil } = useCouncilDraft(executivesBoard, currentCouncilEditorCards);
+  const { draft: cohortLeadersDraft, setCards: setCohortLeaders, acceptSavedCards: acceptCohortLeaders } = useCouncilDraft(cohortLeadersBoard, cohortLeaderFormsFromMetadata);
+  const { draft: pastCouncilsDraft, setCards: setPastCouncils, acceptSavedCards: acceptPastCouncils } = useCouncilDraft(pastCouncilsBoard, pastCouncilEditorCards);
+  const currentCouncils = currentCouncilDraft?.cards ?? [];
+  const cohortLeaders = cohortLeadersDraft?.cards ?? [];
+  const pastCouncils = pastCouncilsDraft?.cards ?? [];
 
   const { control, handleSubmit, reset, setError: setEventError, formState: { errors: eventErrors, isDirty: eventDirty } } = useForm<EventForm>({
     resolver: zodResolver(eventSchema),
@@ -737,21 +774,6 @@ export function useAdminController() {
     });
     if (webSchedule) setHydratedScheduleEdit(event.id);
   }, [boards, editEventQuery.data?.data, editEventQuery.isError, editEventQuery.isFetching, eventPage, hydratedScheduleEdit, rawAdminLinkKey, reset, webSchedule]);
-
-  useEffect(() => {
-    if (!executivesBoard) return;
-    setCurrentCouncils([savedCurrentCouncil ?? emptyCurrentCouncil]);
-  }, [executivesBoard, savedCurrentCouncil]);
-
-  useEffect(() => {
-    if (!cohortLeadersBoard) return;
-    setCohortLeaders(cohortLeaderFormsFromMetadata(cohortLeadersBoard.metadata));
-  }, [cohortLeadersBoard]);
-
-  useEffect(() => {
-    if (!pastCouncilsBoard) return;
-    setPastCouncils(savedPastCouncils);
-  }, [pastCouncilsBoard, savedPastCouncils]);
 
   const banners = bannersQuery.data?.data ?? [];
 
@@ -1099,9 +1121,11 @@ export function useAdminController() {
       Alert.alert("저장 완료", "배너가 저장되었습니다.");
     } catch (error) {
       if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
-      const message = error instanceof Error ? error.message : "배너 입력 정보를 확인해 주세요.";
+      const noticeMessage = apiErrorCode(error) === "INVALID_BANNER_NOTICE"
+        ? "연결할 수 없는 공지입니다. 공지 목록에서 다시 선택해 주세요." : null;
+      const message = noticeMessage ?? (error instanceof Error ? error.message : "배너 입력 정보를 확인해 주세요.");
       setBannerSaveMessage({ tone: "error", text: `저장 실패: ${message}` });
-      Alert.alert("저장 실패", "배너 입력 정보를 확인해 주세요.");
+      Alert.alert("저장 실패", noticeMessage ?? "배너 입력 정보를 확인해 주세요.");
     } finally {
       finishBannerOperation();
     }
@@ -1130,6 +1154,42 @@ export function useAdminController() {
             if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
             setBannerSaveMessage({ tone: "error", text: "배너를 숨길 수 없습니다." });
             Alert.alert("처리 실패", "배너를 숨길 수 없습니다.");
+          } finally {
+            finishBannerOperation();
+          }
+        },
+      },
+    ]);
+  };
+
+  const handleDeleteBanner = (id: number) => {
+    if (bannerOperationRef.current) return;
+    const sessionGeneration = useUserStore.getState().sessionGeneration;
+    const position = bannerPosition(sortedBanners, id);
+    Alert.alert("배너 삭제", `${position ?? "-"}번째 배너가 목록에서 제거됩니다. 삭제한 배너는 복구할 수 없습니다.`, [
+      { text: "취소", style: "cancel" },
+      {
+        text: "삭제",
+        style: "destructive",
+        onPress: async () => {
+          if (sessionGeneration !== useUserStore.getState().sessionGeneration || !beginBannerOperation("delete")) return;
+          try {
+            const response = await bannerApi.deleteBannerPermanently(id, sessionGeneration);
+            if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
+            if (response.data.deleted !== true) throw new Error("Permanent banner deletion was not confirmed.");
+            await queryClient.cancelQueries({ queryKey: ["admin-banners"] });
+            if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
+            queryClient.setQueryData<Awaited<ReturnType<typeof bannerApi.getBanners>>>(["admin-banners"], current =>
+              current ? { ...current, data: current.data.filter(item => item.id !== id) } : current,
+            );
+            setEditingBannerId(current => current === id ? null : current);
+            if (editingBannerId === id) setBannerForm(emptyBanner);
+            setBannerSaveMessage({ tone: "success", text: `${position ?? "-"}번째 배너를 삭제했습니다.` });
+            await refreshBanners();
+          } catch {
+            if (sessionGeneration !== useUserStore.getState().sessionGeneration) return;
+            setBannerSaveMessage({ tone: "error", text: "배너를 삭제하지 못했습니다. 목록을 확인하고 다시 시도해 주세요." });
+            await refreshBanners();
           } finally {
             finishBannerOperation();
           }
@@ -1740,8 +1800,8 @@ export function useAdminController() {
     }
   };
 
-  const currentCouncilDraftChanged = Boolean(savedCurrentCouncil && JSON.stringify(currentCouncils[0]) !== JSON.stringify(savedCurrentCouncil));
-  const pastCouncilDraftChanged = JSON.stringify(pastCouncils) !== JSON.stringify(savedPastCouncils);
+  const currentCouncilDraftChanged = Boolean(savedCurrentCouncil && (!currentCouncilDraft || councilDraftHasChanges(currentCouncilDraft)));
+  const pastCouncilDraftChanged = councilDraftHasChanges(pastCouncilsDraft);
   const canArchiveCurrentCouncil = Boolean(
     savedCurrentCouncil && executivesBoard?.is_active !== false && executivesBoard?.board_type === "organization_intro"
     && pastCouncilsBoard?.is_active !== false && pastCouncilsBoard?.board_type === "organization_intro",
@@ -1749,6 +1809,22 @@ export function useAdminController() {
   const archiveCouncilDisabled = currentCouncilDraftChanged || pastCouncilDraftChanged || councilArchiving
     || executivesSaving || pastCouncilsSaving || Boolean(currentCouncilUploading || pastCouncilUploading)
     || boardsQuery.isError || boardsQuery.isFetching;
+
+  const applySavedCouncilBoard = async (board: Board, sessionGeneration: number, accept: () => void) => {
+    if (useUserStore.getState().sessionGeneration !== sessionGeneration) return false;
+    await queryClient.cancelQueries({ queryKey: ["admin-boards"] });
+    if (useUserStore.getState().sessionGeneration !== sessionGeneration) return false;
+    accept();
+    queryClient.setQueryData<AdminBoardsQueryData>(["admin-boards"], (cached) => cached && ({
+      ...cached,
+      data: cached.data.map((item) => item.id === board.id ? board : item),
+    }));
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["admin-boards"] }),
+      queryClient.invalidateQueries({ queryKey: ["boards"] }),
+    ]);
+    return useUserStore.getState().sessionGeneration === sessionGeneration;
+  };
 
   const handleArchiveCurrentCouncil = async (councilNumber: number) => {
     if (!executivesBoard || !canArchiveCurrentCouncil || archiveCouncilDisabled || councilArchivePendingRef.current) return false;
@@ -1804,8 +1880,8 @@ export function useAdminController() {
   };
 
   const handleSaveExecutives = async () => {
-    if (councilArchivePendingRef.current) return;
-    if (!executivesBoard) {
+    if (executivesSaving || councilArchivePendingRef.current) return;
+    if (!currentCouncilDraft || currentCouncilDraft.boardId !== executivesBoard?.id) {
       Alert.alert("임원진 저장", "gsa-executives 게시판을 찾을 수 없습니다.");
       return;
     }
@@ -1823,22 +1899,21 @@ export function useAdminController() {
         })),
       };
     });
-    if (!canSaveCurrentCouncilCards(normalized)) {
+    if (!canSaveCurrentCouncilCards(normalized, currentCouncilDraft.savedCards)) {
       Alert.alert("원우회 소개 저장", "원우회 이름·소개글과 모든 임원의 이름·기수·직책을 입력하세요.");
       return;
     }
+    const sessionGeneration = useUserStore.getState().sessionGeneration;
     try {
       setExecutivesSaving(true);
-      await boardApi.updateAdminBoard(executivesBoard.id, {
-        expected_metadata: executivesBoard.metadata ?? null,
-        metadata: withCurrentCouncilMetadata(executivesBoard.metadata, normalized),
-      }, { skipAppErrorOverlay: true });
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["admin-boards"] }),
-        queryClient.invalidateQueries({ queryKey: ["boards"] }),
-      ]);
+      const { data } = await boardApi.updateAdminBoard(currentCouncilDraft.boardId, {
+        expected_metadata: currentCouncilDraft.metadata,
+        metadata: withCurrentCouncilMetadata(currentCouncilDraft.metadata, normalized),
+      }, { skipAppErrorOverlay: true, sessionGeneration });
+      if (!await applySavedCouncilBoard(data, sessionGeneration, () => acceptCurrentCouncil(data, currentCouncils))) return;
       Alert.alert("저장 완료", "원우회 소개와 임원 카드가 저장되었습니다.");
     } catch (error) {
+      if (useUserStore.getState().sessionGeneration !== sessionGeneration) return;
       Alert.alert("저장 실패", apiErrorCode(error) === "BOARD_METADATA_CHANGED"
         ? "저장된 소개가 변경되었습니다. 편집 내용을 확인한 뒤 화면을 새로고침해 주세요."
         : "임원진 소개를 저장할 수 없습니다.");
@@ -1881,7 +1956,8 @@ export function useAdminController() {
   };
 
   const handleSaveCohortLeaders = async () => {
-    if (!cohortLeadersBoard) {
+    if (cohortLeadersSaving) return;
+    if (!cohortLeadersDraft || cohortLeadersDraft.boardId !== cohortLeadersBoard?.id) {
       Alert.alert("기장단 저장", "gsa-cohort-leaders 게시판을 찾을 수 없습니다.");
       return;
     }
@@ -1899,22 +1975,24 @@ export function useAdminController() {
         })),
       };
     });
-    if (!canSaveCohortLeaderCards(normalized)) {
+    if (!canSaveCohortLeaderCards(normalized, cohortLeadersDraft.savedCards)) {
       Alert.alert("기장단 저장", "각 기수의 기수·소개글과 모든 임원의 이름·기수·직책을 입력하세요.");
       return;
     }
+    const sessionGeneration = useUserStore.getState().sessionGeneration;
     try {
       setCohortLeadersSaving(true);
-      await boardApi.updateAdminBoard(cohortLeadersBoard.id, {
-        metadata: withCohortLeaderMetadata(cohortLeadersBoard.metadata, normalized),
-      });
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["admin-boards"] }),
-        queryClient.invalidateQueries({ queryKey: ["boards"] }),
-      ]);
+      const { data } = await boardApi.updateAdminBoard(cohortLeadersDraft.boardId, {
+        expected_metadata: cohortLeadersDraft.metadata,
+        metadata: withCohortLeaderMetadata(cohortLeadersDraft.metadata, normalized),
+      }, { skipAppErrorOverlay: true, sessionGeneration });
+      if (!await applySavedCouncilBoard(data, sessionGeneration, () => acceptCohortLeaders(data, cohortLeaders))) return;
       Alert.alert("저장 완료", "기수별 기장단 소개가 저장되었습니다.");
-    } catch {
-      Alert.alert("저장 실패", "기장단 소개를 저장할 수 없습니다.");
+    } catch (error) {
+      if (useUserStore.getState().sessionGeneration !== sessionGeneration) return;
+      Alert.alert("저장 실패", apiErrorCode(error) === "BOARD_METADATA_CHANGED"
+        ? "기장단 목록이 변경되었습니다. 편집 내용을 확인한 뒤 화면을 새로고침해 주세요."
+        : "기장단 소개를 저장할 수 없습니다.");
     } finally {
       setCohortLeadersSaving(false);
     }
@@ -1954,8 +2032,8 @@ export function useAdminController() {
   };
 
   const handleSavePastCouncils = async () => {
-    if (councilArchivePendingRef.current) return;
-    if (!pastCouncilsBoard) {
+    if (pastCouncilsSaving || councilArchivePendingRef.current) return;
+    if (!pastCouncilsDraft || pastCouncilsDraft.boardId !== pastCouncilsBoard?.id) {
       Alert.alert("역대 원우회 저장", "gsa-past-councils 게시판을 찾을 수 없습니다.");
       return;
     }
@@ -1975,19 +2053,21 @@ export function useAdminController() {
         })),
       };
     });
-    if (!canSavePastCouncilCards(normalized)) {
+    if (!canSavePastCouncilCards(normalized, pastCouncilFormsFromMetadata(pastCouncilsDraft.metadata))) {
       Alert.alert("역대 원우회 저장", "각 원우회의 대수·소개글과 모든 임원의 이름·기수·직책을 입력하세요.");
       return;
     }
+    const sessionGeneration = useUserStore.getState().sessionGeneration;
     try {
       setPastCouncilsSaving(true);
-      await boardApi.updateAdminBoard(pastCouncilsBoard.id, {
-        expected_metadata: pastCouncilsBoard.metadata ?? null,
-        metadata: withPastCouncilMetadata(pastCouncilsBoard.metadata, normalized),
-      }, { skipAppErrorOverlay: true });
-      await Promise.all([queryClient.invalidateQueries({ queryKey: ["admin-boards"] }), queryClient.invalidateQueries({ queryKey: ["boards"] })]);
+      const { data } = await boardApi.updateAdminBoard(pastCouncilsDraft.boardId, {
+        expected_metadata: pastCouncilsDraft.metadata,
+        metadata: withPastCouncilMetadata(pastCouncilsDraft.metadata, normalized),
+      }, { skipAppErrorOverlay: true, sessionGeneration });
+      if (!await applySavedCouncilBoard(data, sessionGeneration, () => acceptPastCouncils(data, pastCouncils))) return;
       Alert.alert("저장 완료", "역대 원우회 정보가 저장되었습니다.");
     } catch (error) {
+      if (useUserStore.getState().sessionGeneration !== sessionGeneration) return;
       Alert.alert("저장 실패", apiErrorCode(error) === "BOARD_METADATA_CHANGED"
         ? "역대 원우회 목록이 변경되었습니다. 편집 내용을 확인한 뒤 화면을 새로고침해 주세요."
         : "역대 원우회 정보를 저장할 수 없습니다.");
@@ -2253,7 +2333,6 @@ export function useAdminController() {
     setFAQForm({
       question: item.question,
       answer: item.answer,
-      category: item.category === "general" ? "" : item.category ?? "",
     });
   };
 
@@ -2268,7 +2347,6 @@ export function useAdminController() {
     const payload = {
       question,
       answer,
-      category: faqForm.category.trim() || "general",
       is_active: true,
     };
 
@@ -2449,7 +2527,7 @@ export function useAdminController() {
   };
 
   const renderNoticeContent = (editorOnly = false) => (
-    <View style={{ gap: 12 }}>
+    <View style={[{ gap: 12 }, editorOnly && Boolean(editingNoticeId) && { alignSelf: "center", width: "100%", maxWidth: 760 }]}>
       <Panel>
         <View style={{ gap: 10 }}>
           <BoardSectionTitle style={{ color: COLORS.primary900, fontSize: 18, fontWeight: "600" }}>
@@ -2775,7 +2853,7 @@ export function useAdminController() {
         <View style={{ gap: 10 }}>
           <BoardSectionTitle style={{ color: COLORS.primary900, fontSize: 18, fontWeight: "600" }}>상조회 신청 관리</BoardSectionTitle>
           <Text style={{ color: COLORS.muted, lineHeight: 20 }}>
-            신청 상세에서 증빙서류를 확인한 후 처리 완료 또는 반려를 선택합니다. 반려 시 사유 입력이 필수입니다.
+            신청별 증빙서류를 확인하고 처리 상태를 수정할 수 있습니다. 반려 시 사유를 입력해 주세요.
           </Text>
           <BoardFilterRow>{([['processing', '처리중'], ['completed', '처리 완료'], ['rejected', '반려'], ['all', '전체']] as const).map(([value, label]) => (
               <Chip key={value} active={mutualAidFilter === value} label={label} onPress={() => setMutualAidFilter(value)} />
@@ -2793,7 +2871,7 @@ export function useAdminController() {
         emptyMessage="해당 상태의 상조회 신청이 없습니다."
         onRetry={() => void mutualAidPostsQuery.refetch()}
       />
-      {visibleMutualAidPosts.map((item) => <MutualAidAdminCard key={item.id} item={item} />)}
+      <AdminMutualAidList items={visibleMutualAidPosts} />
     </View>
   );
 
@@ -3036,7 +3114,6 @@ export function useAdminController() {
           <BoardSectionTitle style={{ color: COLORS.primary900, fontSize: 18, fontWeight: "600" }}>{editingFAQId ? "FAQ 수정" : "FAQ 등록"}</BoardSectionTitle>
           <Field value={faqForm.question} onChangeText={(value) => setFAQForm((current) => ({ ...current, question: value }))} placeholder="질문" />
           <Field value={faqForm.answer} onChangeText={(value) => setFAQForm((current) => ({ ...current, answer: value }))} placeholder="답변" multiline />
-          <Field value={faqForm.category} onChangeText={(value) => setFAQForm((current) => ({ ...current, category: value }))} placeholder="분류 (기본값: 일반)" />
           <View style={{ flexDirection: "row", gap: 8 }}>
             <View style={{ flex: 1 }}><ActionButton icon="save-outline" label={editingFAQId ? "FAQ 저장" : "FAQ 등록"} onPress={handleSaveFAQ} disabled={faqOrderMutation.isPending} /></View>
             {editingFAQId ? <View style={{ flex: 1 }}><ActionButton label="취소" onPress={resetFAQForm} tone="outline" /></View> : null}
@@ -3160,6 +3237,7 @@ export function useAdminController() {
     auditPage,
     bannerForm,
     bannerHiding: bannerOperation === "hide",
+    bannerDeleting: bannerOperation === "delete",
     bannerOrderSaving: bannerOperation === "reorder",
     bannerSaveMessage,
     bannerSaving: bannerOperation === "save",
@@ -3191,6 +3269,7 @@ export function useAdminController() {
     handleCreateManagedBoard,
     acceptCreatedBoard,
     handleDeleteAdminPost,
+    handleDeleteBanner,
     handleDeleteTarget,
     handleEditBanner,
     handleEditNotice,
