@@ -1604,7 +1604,7 @@ Rules:
 
 - The server streams the upload to a temporary file in chunks and deletes partial files after every failure.
 - The fixed maximum size is 10 MiB (`10485760` bytes). `MEDIA_UPLOAD_MAX_BYTES` defaults to 10 MiB and cannot exceed it; streaming chunks default to 1 MiB via `MEDIA_UPLOAD_CHUNK_BYTES`.
-- Non-admin uploads retain the production throttle of 20 requests per account and 60 requests per client IP in each 3600-second window. Admin-role uploads bypass this request-count throttle, but still pass every size, type, signature, privacy, storage, and attachment validation.
+- Non-admin uploads use the production throttle of 30 requests per account and 60 requests per client IP in each 3600-second window (raised from 20 on 2026-12-09 because the app now caps each post at 20 attachments, leaving room to remove and re-add or retry). Admin-role uploads bypass this request-count throttle, but still pass every size, type, signature, privacy, storage, and attachment validation.
 - Allowed extensions and MIME pairs are defined by `MEDIA_ALLOWED_EXTENSIONS` and `MEDIA_ALLOWED_MIME_TYPES`. The launch defaults are `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.heic`, `.heif`, `.pdf`, `.doc`, `.xls`, `.ppt`, `.docx`, `.xlsx`, `.pptx`, `.hwp`, `.zip`, `.txt`, and `.ipynb`, paired with the MIME values in `backend/.env.example`.
 - Storage directories are configured with `MEDIA_UPLOAD_DIR` and `MEDIA_PRIVATE_UPLOAD_DIR` and must not be exposed by a web server.
 - Images, PDF, office/HWP documents, ZIP archives, plain text, and valid Jupyter notebooks are accepted. ZIP structure, notebook JSON shape, HWP's internal signature, and other supported file signatures are validated; empty, oversized, forbidden, or mismatched files are rejected.

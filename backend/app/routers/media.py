@@ -72,11 +72,13 @@ async def upload_media(
     user: User = Depends(get_current_user),
 ):
     if user.role != "admin":
+        # 앱이 글 하나에 첨부를 최대 20개로 막으므로(2026-12-09), 20개를 올린 뒤 지웠다 다시 올리거나
+        # 실패해 재시도할 여유를 두고 회원당 1시간 30번으로 둔다.
         enforce_rate_limit(
             request,
             action="media.upload",
             subject=str(user.id),
-            limit=20,
+            limit=30,
             ip_limit=60,
             window_seconds=3600,
         )
