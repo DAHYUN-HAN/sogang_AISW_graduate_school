@@ -1297,9 +1297,12 @@ def get_admin_posts(
         if council_activity or board_type not in (None, case_board_type):
             raise AppException(status_code=422, message="Case status does not match the board filter.", code="VALIDATION_ERROR")
         board_type = case_board_type
-        filters.append(select(case_model.id).where(
-            case_model.post_id == Post.id, case_model.status == case_status,
-        ).exists())
+        case_rows = select(case_model.id).where(case_model.post_id == Post.id)
+        matches_status = case_rows.where(case_model.status == case_status).exists()
+        if case_status == "received":
+            # Reply editing can initialize a missing legacy suggestion record.
+            matches_status = or_(matches_status, ~case_rows.exists())
+        filters.append(matches_status)
     if council_activity:
         if board_type not in (None, "notice"):
             raise AppException(status_code=422, message="Council activity requires notice boards.", code="VALIDATION_ERROR")

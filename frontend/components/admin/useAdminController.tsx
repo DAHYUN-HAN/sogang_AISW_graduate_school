@@ -82,7 +82,7 @@ function useManagedBoardPostPage({ queryKey, params, enabled }: {
   return {
     query,
     page,
-    totalPages: totalPages ?? 1,
+    totalPages,
     isLoading: query.isLoading || validPage !== page,
     setPage: (nextPage: number) => setPagination({ contextKey, page: nextPage }),
   };
@@ -123,13 +123,14 @@ function useManagedCasePosts({ key, boardType, boardId, filter, pendingStatus, e
 
 function ManagedBoardPostPager({ pagination }: { pagination: ReturnType<typeof useManagedBoardPostPage> }) {
   const { page, totalPages, query, isLoading, setPage } = pagination;
-  if (totalPages <= 1 || isLoading) return null;
+  const canGoNext = totalPages !== undefined && page < totalPages;
+  if (isLoading || (page === 1 && !canGoNext)) return null;
 
   return (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 }}>
       <ActionButton label="이전" tone="outline" disabled={page <= 1 || query.isFetching} onPress={() => setPage(page - 1)} />
-      <Text style={{ color: COLORS.text, fontWeight: "600" }}>{page} / {totalPages}</Text>
-      <ActionButton label="다음" tone="outline" disabled={page >= totalPages || query.isFetching} onPress={() => setPage(page + 1)} />
+      <Text style={{ color: COLORS.text, fontWeight: "600" }}>{totalPages === undefined ? `${page}페이지` : `${page} / ${totalPages}`}</Text>
+      <ActionButton label="다음" tone="outline" disabled={!canGoNext || query.isFetching} onPress={() => setPage(page + 1)} />
     </View>
   );
 }

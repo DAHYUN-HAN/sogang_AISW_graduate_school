@@ -37,6 +37,9 @@ def test_case_status_filters_before_total_and_pagination(api, board_type, status
                 ))
             else:
                 db.add(PostSuggestion(post_id=post.id, status=status))
+        if board_type == "suggestion":
+            legacy_suggestion_id = posts[-1].id
+            expected["received"].insert(0, legacy_suggestion_id)
         db.commit()
 
     headers = api.headers["admin"]
@@ -50,11 +53,15 @@ def test_case_status_filters_before_total_and_pagination(api, board_type, status
         assert result["data"][0][board_type]["status"] == status
 
     late = api.client.get(_PATH, headers=headers, params={
-        "board_id": board_id, "case_status": newest_status, "size": 1, "page": 101,
+        "board_id": board_id, "case_status": newest_status, "size": 1, "page": len(expected[newest_status]),
     })
     assert late.status_code == 200
-    assert late.json()["pagination"]["total"] == 101
+    assert late.json()["pagination"]["total"] == len(expected[newest_status])
     assert [item["id"] for item in late.json()["data"]] == expected[newest_status][-1:]
+    if board_type == "suggestion":
+        pending = api.client.get(_PATH, headers=headers, params={"post_id": legacy_suggestion_id, "case_status": "received"})
+        assert pending.status_code == 200
+        assert [item["id"] for item in pending.json()["data"]] == [legacy_suggestion_id]
 
 
 def test_council_activity_only_paginates_visible_notices_with_boolean_link(api):

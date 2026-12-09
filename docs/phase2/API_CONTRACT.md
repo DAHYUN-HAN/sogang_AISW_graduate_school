@@ -2,7 +2,8 @@
 
 2026-12-09 WP8/WP9: `GET /posts/admin/all` accepts `case_status` for
 mutual-aid requests (`processing`, `completed`, `rejected`) and suggestions
-(`received`, `answered`). Omit the parameter for all statuses. A
+(`received`, `answered`). The `received` filter includes legacy suggestion
+posts whose reply status record is missing. Omit the parameter for all statuses. A
 `council_activity=true` request selects notices linked to council activity.
 Apply these filters before computing pagination totals and selecting rows.
 The endpoint retains administrator authorization and board visibility rules.

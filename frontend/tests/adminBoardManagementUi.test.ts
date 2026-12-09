@@ -154,7 +154,7 @@ const media = (id: number): MediaAsset => ({
 
 type RenderedElement = {
   type?: unknown;
-  props?: { children?: unknown; disabled?: boolean; onPress?: () => void };
+  props?: { children?: unknown; label?: string; disabled?: boolean; onPress?: () => void };
 };
 
 function renderedElements(node: unknown): RenderedElement[] {
@@ -163,6 +163,36 @@ function renderedElements(node: unknown): RenderedElement[] {
   const element = node as RenderedElement;
   return [element, ...renderedElements(element.props?.children)];
 }
+
+test("관리자 원우회 목록은 다음 페이지 조회에 실패해도 이전 페이지로 돌아갈 수 있다", () => {
+  const pageSource = adminSource.slice(
+    adminSource.indexOf("function useManagedBoardPostPage"),
+    adminSource.indexOf("function useManagedCasePosts"),
+  );
+  const pagerSource = adminSource.slice(
+    adminSource.indexOf("function ManagedBoardPostPager"),
+    adminSource.indexOf("function currentCouncilEditorCards"),
+  );
+  const { outputText } = ts.transpileModule(pageSource + pagerSource, {
+    compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS },
+  });
+  let nextPage: number | undefined;
+  const render = new Function(
+    "require", "exports", "View", "Text", "ActionButton", "COLORS", "useState", "useQuery", "useEffect", "adminPostPageForContext",
+    outputText + '\nreturn ManagedBoardPostPager({ pagination: useManagedBoardPostPage({ queryKey: [], params: {}, enabled: true }) });',
+  );
+  const controls = renderedElements(render(
+    nodeRequire, {}, "View", "Text", "ActionButton", {},
+    () => [{ page: 2 }, (value: { page: number }) => { nextPage = value.page; }],
+    () => ({ isError: true, isLoading: false, isFetching: false, data: undefined }),
+    () => {}, (saved: { page: number }) => saved.page,
+  ));
+  const previous = controls.find(element => element.props?.label === "이전");
+  assert.equal(previous?.props?.disabled, false);
+  previous?.props?.onPress?.();
+  assert.equal(nextPage, 1);
+  assert.equal(controls.find(element => element.props?.label === "다음")?.props?.disabled, true);
+});
 
 test("통합 탐색기는 그룹 게시판 콘텐츠 운영설정 탭을 제공한다", () => {
   assert.match(navigatorSource, /전체/);
