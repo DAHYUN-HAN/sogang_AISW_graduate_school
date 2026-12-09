@@ -567,7 +567,7 @@ const styles = StyleSheet.create({
   heading: { color: COLORS.text, fontSize: 20, fontWeight: "500", lineHeight: 28 }, // Figma: Inter Medium 20/28
   helper: { color: COLORS.tertiary, fontSize: 13, fontWeight: "400", lineHeight: 18 }, // Figma: Inter Regular 13/18
   field: { gap: 6 }, // Figma label→input gap
-  label: { color: COLORS.text, fontSize: 14, fontWeight: "500", lineHeight: 22 }, // Figma: Inter Medium 14/22
+  label: { color: COLORS.text, fontSize: 13, fontWeight: "500", lineHeight: 16 }, // 피그마 12/09(21번): 입력 칸 라벨은 13 Medium #15171C, 줄 높이 기본(16), 칸까지 6
   // 입력 칸 테두리는 FieldBorder 공통 원칙(평소 0.5 · 입력 중 1 #21262E · 오류 1 #D64545)을 따른다.
   input: { minHeight: 48, borderRadius: 8, backgroundColor: COLORS.bg, color: COLORS.text, fontSize: 14, fontWeight: "400", paddingHorizontal: 16 }, // Figma SignUp-Step3: 48h, px16, Regular 14
   codeInput: { height: 48, borderRadius: 8, backgroundColor: COLORS.bg, color: COLORS.text, fontSize: 14, fontWeight: "400", lineHeight: 22, paddingHorizontal: 16 }, // Figma verification code input: 48h, px16

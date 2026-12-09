@@ -180,8 +180,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.bg },
   scroller: { flex: 1 },
   content: { paddingTop: 12, paddingHorizontal: 16, paddingBottom: 24, gap: 20 },
-  fieldGroup: { gap: 8 },
-  label: { color: COLORS.text, fontSize: 13, fontWeight: "400", lineHeight: 16 }, // Figma: 13/16 #15171C
+  fieldGroup: { gap: 6 }, // 피그마 12/09(21번): 라벨↔칸, 칸↔오류 문구 6
+  label: { color: COLORS.text, fontSize: 13, fontWeight: "500", lineHeight: 16 }, // 피그마 12/09(21번): 입력 칸 라벨은 13 Medium #15171C, 줄 높이 기본(16), 칸까지 6
   input: {
     minHeight: 41,
     // 테두리는 FieldBorder 공통 원칙을 따른다.

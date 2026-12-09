@@ -1167,36 +1167,39 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
               />
             </View>
 
-            <Text style={styles.activityFieldTitle}>활동한 날짜</Text>
-            <Controller
-              control={control}
-              name="activityDate"
-              render={({ field, fieldState }) => (
-                <>
-                  <Pressable
-                    accessibilityHint="달력에서 실제 활동 날짜를 선택합니다"
-                    accessibilityLabel="활동일 선택"
-                    accessibilityRole="button"
-                    onPress={() => { Keyboard.dismiss(); setDatePickerOpen((open) => !open); }}
-                    style={[styles.activityInputWithIcon, fieldState.error ? styles.inputError : null]}
-                  >
-                    <Text style={styles.activityDateValue}>{field.value ? formatBoardDate(field.value) : "활동일을 선택하세요"}</Text>
-                    <CalendarSmallIcon size={15} color="#A6ACB7" />
-                  </Pressable>
-                  {datePickerOpen ? (
-                    <InlineCalendar
-                      maximumDate={maximumActivityCertificationDate()}
-                      value={field.value}
-                      onSelect={(dateStr) => {
-                        field.onChange(dateStr);
-                        clearErrors("activityDate");
-                        setDatePickerOpen(false);
-                      }}
-                    />
-                  ) : null}
-                </>
-              )}
-            />
+            {/* 피그마 12/09(21번): 라벨↔날짜 칸 6. 예전엔 화면 간격 16이 그대로 들어갔다. */}
+            <View style={styles.activityFieldGroup}>
+              <Text style={styles.activityFieldTitle}>활동한 날짜</Text>
+              <Controller
+                control={control}
+                name="activityDate"
+                render={({ field, fieldState }) => (
+                  <>
+                    <Pressable
+                      accessibilityHint="달력에서 실제 활동 날짜를 선택합니다"
+                      accessibilityLabel="활동일 선택"
+                      accessibilityRole="button"
+                      onPress={() => { Keyboard.dismiss(); setDatePickerOpen((open) => !open); }}
+                      style={[styles.activityInputWithIcon, fieldState.error ? styles.inputError : null]}
+                    >
+                      <Text style={styles.activityDateValue}>{field.value ? formatBoardDate(field.value) : "활동일을 선택하세요"}</Text>
+                      <CalendarSmallIcon size={15} color="#A6ACB7" />
+                    </Pressable>
+                    {datePickerOpen ? (
+                      <InlineCalendar
+                        maximumDate={maximumActivityCertificationDate()}
+                        value={field.value}
+                        onSelect={(dateStr) => {
+                          field.onChange(dateStr);
+                          clearErrors("activityDate");
+                          setDatePickerOpen(false);
+                        }}
+                      />
+                    ) : null}
+                  </>
+                )}
+              />
+            </View>
 
             <View
               style={styles.activityFieldGroup}
@@ -1233,7 +1236,7 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
               style={[styles.activityFieldGroup, styles.activityParticipantGroup]}
               onLayout={(event) => { participantGroupTop.current = event.nativeEvent.layout.y; }}
             >
-              <Text style={styles.activityFieldTitle}>참가자</Text>
+              <Text style={[styles.activityFieldTitle, styles.activityParticipantTitle]}>참가자</Text>
               <Controller
                 control={control}
                 name="participants"
@@ -2360,6 +2363,10 @@ const styles = StyleSheet.create({
   activityParticipantGroup: {
     gap: 10,
   },
+  // 피그마 12/09(21번): '참가자' 라벨↔검색 칸만 6. 검색 칸 아래(선택된 참가자·안내)는 10 그대로.
+  activityParticipantTitle: {
+    marginBottom: -4,
+  },
   activityFieldTitle: {
     color: COLORS.text, // Figma Verify 최신 스펙: 참가자/계좌 소제목 #15171C
     fontSize: 13,
@@ -2474,7 +2481,7 @@ const styles = StyleSheet.create({
     fontWeight: "400",
   },
   field: {
-    gap: 8,
+    gap: 6, // 피그마 12/09(21번): 라벨↔입력 칸 6. 글쓰기 화면 입력 칸 라벨은 모두 6
   },
   labelRow: {
     flexDirection: "row",

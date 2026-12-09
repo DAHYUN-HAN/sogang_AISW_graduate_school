@@ -352,9 +352,10 @@ const styles = StyleSheet.create({
     lineHeight: 14,
   },
   fieldLabel: {
-    color: COLORS.muted,
+    color: COLORS.text, // 피그마 12/09(21번): 입력 칸 라벨은 13 Medium #15171C, 줄 높이 기본(16), 칸까지 6
     fontSize: 13,
     fontWeight: "500",
+    lineHeight: 16,
   },
   input: {
     minHeight: 44,

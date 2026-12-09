@@ -465,7 +465,7 @@ const styles = StyleSheet.create({
   helper: { color: COLORS.tertiary, fontSize: 13, fontWeight: "400", lineHeight: 18 }, // Figma: Regular 13, gray/500
   helperCode: { lineHeight: 16 }, // Figma 인증코드 안내: 13/16
   field: { gap: 6 }, // Figma label→input gap
-  label: { color: COLORS.text, fontSize: 14, fontWeight: "500", lineHeight: 22 }, // Figma: Inter Medium 14/22
+  label: { color: COLORS.text, fontSize: 13, fontWeight: "500", lineHeight: 16 }, // 피그마 12/09(21번): 입력 칸 라벨은 13 Medium #15171C, 줄 높이 기본(16), 칸까지 6
   input: {
     minHeight: 48,
     // 테두리는 FieldBorder 공통 원칙을 따른다.

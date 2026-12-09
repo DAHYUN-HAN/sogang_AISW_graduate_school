@@ -177,9 +177,9 @@ const styles = StyleSheet.create({
   },
   label: {
     color: COLORS.text,
-    fontSize: 14,
-    lineHeight: 22, // Figma Login: 라벨 22h
-    fontWeight: "500", // Figma: Inter Medium
+    fontSize: 13, // 피그마 12/09(21번): 입력 칸 라벨은 13 Medium #15171C, 줄 높이 기본(16), 칸까지 6
+    lineHeight: 16,
+    fontWeight: "500",
   },
   input: {
     height: 48,
