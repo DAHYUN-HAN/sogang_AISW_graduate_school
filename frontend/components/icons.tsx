@@ -666,6 +666,15 @@ export function SheetCheckIcon({ size = 16, color = "#2761FF" }: IconProps) {
   );
 }
 
+// FAQ 질문 오른쪽 펼침 화살표 — 피그마 FAQ-v2 '펼침' 16x16, 선 1.6 #A6ACB7, 끝 둥글게.
+export function ChevronDownIcon({ size = 16, color = "#A6ACB7" }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+      <Path d="M4 6L8 10L12 6" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
 export function ChevronRightIcon({ size = 15, color = "#A6ACB7" }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 15 15" fill="none">

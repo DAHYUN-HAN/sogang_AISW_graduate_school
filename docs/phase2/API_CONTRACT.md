@@ -1724,6 +1724,7 @@ FAQ:
   IDs return `422 VALIDATION_ERROR`. If the list or its order changed in the meantime,
   the API returns `409 FAQ_ORDER_CONFLICT`. Retrying an already saved order succeeds.
 - `DELETE /faqs/{faq_id}` admin
+- FAQ `category` holds one of the English keys `course`, `other_grad`, `graduation`, `etc` (2026-12-09, Figma `Screen/Council/FAQ-v2`). The app labels them 수강신청 · 타 대학원 · 청강 · 학사 · 졸업 · 기타 and filters the list on the client. An empty or unknown value is shown under `etc`.
 - FAQ response items include ordered `attachments` using the normal media payload. Active FAQ
   images are member-readable through `/api/media/{id}/access-url`; no CDN or public static URL is returned.
 
