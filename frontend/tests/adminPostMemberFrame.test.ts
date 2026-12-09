@@ -9,6 +9,12 @@ const route = "app/admin/boards/post/[postId]/index.tsx";
 const PostDetail = () => null;
 const AdminPostRouteState = () => null;
 
+test("admin post titles open the member preview and the row menu provides editing", () => {
+  const table = readFileSync("components/admin/AdminBoardPostsTable.tsx", "utf8");
+  assert.match(table, /<Pressable accessibilityRole="link" onPress=\{\(\) => preview\(post\)\}>\s*<Text[^>]*>\{post\.title\}<\/Text>/);
+  assert.match(table, /link\("수정", \(\) => edit\(post\)\)/);
+});
+
 function loadComponent(path: string, requireModule: (name: string) => unknown) {
   const compiled = ts.transpileModule(readFileSync(path, "utf8"), {
     compilerOptions: {

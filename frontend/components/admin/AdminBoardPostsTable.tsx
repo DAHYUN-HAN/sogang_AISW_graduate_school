@@ -69,7 +69,7 @@ export default function AdminBoardPostsTable({boards, boardIds, noticeCategory, 
       const hasThumbnail = Boolean(post.thumbnail_media_id || post.thumbnail_url);
       const imageAction = hasThumbnail ? "이미지 변경" : "이미지 등록";
       const title = <View key="title" style={clubBoard ? styles.clubTitle : {gap:7}}>
-        <Pressable accessibilityRole="button" onPress={() => edit(post)}>
+        <Pressable accessibilityRole="link" onPress={() => preview(post)}>
           <Text style={{fontSize:14,color:"#111827",fontWeight:"500"}}>{post.title}</Text>
         </Pressable>
         <Text style={{fontSize:12,color:"#6B7280"}}>{caption}{post.activity_source_title?` · ${post.activity_source_title}`:""}</Text>

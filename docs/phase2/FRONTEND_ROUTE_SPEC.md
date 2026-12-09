@@ -570,8 +570,8 @@ the web at `/admin/boards/post/:id`. The frame centers inside the administrator
 shell and shrinks with the available width. Post media and album controls use
 their own viewport for sizing.
 
-2026-12-09 WP8 board management opens editing from the post title and opens the
-member layout from the row's preview action. Non-notice web editing uses the
+2026-12-09 WP8 board management opens the member layout from the post title or
+the row's preview action. The row's edit action opens the editor. Non-notice web editing uses the
 same member frame. The dedicated notice editor is capped at 760px during editing
 to keep the poll and attachment controls usable. Closing or saving a web post
 edit returns to the board console. The FAQ management form shows one list and
