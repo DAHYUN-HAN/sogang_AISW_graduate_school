@@ -2,12 +2,13 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppTextInput as TextInput } from "./AppTypography";
-import { ClearSearchIcon, SearchBackIcon, SearchIcon } from "./icons";
+import { BackIcon, ClearSearchIcon, SearchIcon } from "./icons";
 
 // 검색 중 맨 위 상단 바. 공지·커뮤니티·스터디 인증 검색이 같이 쓴다.
 // 피그마 검색 화면(Notice/Search, Community/Search, StudyVerifyFeed-Search 등 7개)이 모두 같은 모양이다.
 // - 상태 표시줄 아래 높이 100. 검색 칸(높이 44)이 위에서 28에 놓여 가운데가 50이다.
-// - 뒤로 화살표(모양 6.7×12.8)는 x16의 20 칸에 있고, 검색 칸은 x36에서 시작해 오른쪽 16에서 끝난다.
+// - 뒤로 화살표는 다른 상단 바와 같은 BackIcon(22 칸 x16, 모양 8×14가 x22)이고,
+//   검색 칸은 x48에서 시작해 오른쪽 16에서 끝난다(폭 296, 피그마 12/09).
 // 상태 표시줄이 없는 기기도 일반 상단 바(utils/appBar)처럼 위쪽을 최소 10 띄운다.
 const TEXT = "#15171C";
 const SUBTLE = "#8A919C";
@@ -44,7 +45,7 @@ export default function SearchAppBar({
   return (
     <View style={[styles.bar, { backgroundColor, height: top + HEIGHT, paddingTop: top + BAR_TOP }]}>
       <Pressable accessibilityLabel={backLabel} accessibilityRole="button" hitSlop={12} onPress={onBack} style={styles.backButton}>
-        <SearchBackIcon size={16} color={TEXT} />
+        <BackIcon size={22} color={TEXT} />
       </Pressable>
       <View style={styles.searchBar}>
         <SearchIcon size={18} color={SUBTLE} />
@@ -75,9 +76,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   backButton: {
-    width: 20,
+    width: 22,
     height: BAR_HEIGHT,
     justifyContent: "center",
+    marginRight: 10,
   },
   searchBar: {
     flex: 1,

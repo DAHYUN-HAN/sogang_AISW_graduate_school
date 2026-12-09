@@ -41,10 +41,12 @@ export default function AppBar({
   style,
 }: Props) {
   const insets = useSafeAreaInsets();
-  const center = variant === "auth" ? AUTH_APP_BAR_CONTENT_CENTER : APP_BAR_CONTENT_CENTER;
-  const band = (APP_BAR_HEIGHT - center) * 2;
+  // 아이콘 줄은 모든 화면이 가운데 28. 제목만 로그인 쪽(auth)에서 가운데 30이다(피그마 12/09).
+  const band = (APP_BAR_HEIGHT - APP_BAR_CONTENT_CENTER) * 2;
+  const titleCenter = variant === "auth" ? AUTH_APP_BAR_CONTENT_CENTER : APP_BAR_CONTENT_CENTER;
+  const titleBand = (APP_BAR_HEIGHT - titleCenter) * 2;
   return (
-    <View style={[styles.bar, { backgroundColor }, appBarFrame(insets.top, center), style]}>
+    <View style={[styles.bar, { backgroundColor }, appBarFrame(insets.top, APP_BAR_CONTENT_CENTER), style]}>
       <View style={[styles.row, { height: band }]}>
         {onBack ? (
           <AppBarIconButton
@@ -59,7 +61,7 @@ export default function AppBar({
         <View style={styles.right}>{right}</View>
       </View>
       {title ? (
-        <View pointerEvents="none" style={[styles.titleWrap, { height: band }]}>
+        <View pointerEvents="none" style={[styles.titleWrap, { height: titleBand }]}>
           <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
             {title}
           </Text>

@@ -595,15 +595,6 @@ export function SearchIcon({ size = 20, color = "#15171C" }: IconProps) {
   );
 }
 
-// 게시판 검색 모드 뒤로가기 — 디자인 원본 10x16, stroke 1.6.
-export function SearchBackIcon({ size = 16, color = "#15171C" }: IconProps) {
-  return (
-    <Svg width={(size * 10) / 16} height={size} viewBox="0 0 10 16" fill="none">
-      <Path d="M8.33317 1.6001L1.6665 8.0001L8.33317 14.4001" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
-    </Svg>
-  );
-}
-
 // 일정 세부사항 날짜행 달력 아이콘 — 디자인 원본 15x15, stroke 1.21875.
 export function EventCalendarIcon({ size = 15, color = "#6B7280" }: IconProps) {
   return (

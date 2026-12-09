@@ -14,7 +14,9 @@ test("공통 상단 바는 왼쪽·가운데·오른쪽 규칙을 한 곳에서 
   assert.match(appBar, /title: \{[\s\S]*fontSize: 18,[\s\S]*fontWeight: "500",[\s\S]*lineHeight: 21/);
   // 제목은 양옆 아이콘 수와 상관없이 화면 정가운데(좌우 같은 여백의 절대 배치)에 둔다.
   assert.match(appBar, /titleWrap: \{[\s\S]*position: "absolute",[\s\S]*left: TITLE_SIDE_INSET,[\s\S]*right: TITLE_SIDE_INSET,/);
-  assert.match(appBar, /appBarFrame\(insets\.top, center\)/);
+  // 아이콘 줄은 로그인 쪽 화면도 가운데 28(피그마 12/09: 화살표 모양 위 21). 제목만 auth에서 30.
+  assert.match(appBar, /appBarFrame\(insets\.top, APP_BAR_CONTENT_CENTER\)/);
+  assert.match(appBar, /const titleCenter = variant === "auth" \? AUTH_APP_BAR_CONTENT_CENTER : APP_BAR_CONTENT_CENTER;/);
 });
 
 // 화면마다 상단 바를 따로 그리면 위치가 다시 어긋난다. 검색 중 상단 바는 SearchAppBar 하나가 그린다.
@@ -33,18 +35,16 @@ test("화면은 상단 바를 직접 그리지 않고 AppBar를 쓴다", () => {
     if (path.replace(/\\/g, "/").endsWith("components/AppBar.tsx")) continue;
     const source = readFileSync(path, "utf8");
     assert.doesNotMatch(source, /appBarFrame\(/, `${path}가 상단 바를 직접 그린다`);
-    if (!path.replace(/\\/g, "/").endsWith("components/SearchAppBar.tsx")) {
-      assert.doesNotMatch(source, /<SearchBackIcon/, `${path}가 검색 상단 바를 직접 그린다`);
-    }
   }
 });
 
-// 피그마 검색 화면 7개: 상태 표시줄 아래 100, 검색 칸 44가 위에서 28, 화살표 칸 20은 x16, 검색 칸은 x36부터.
+// 피그마 검색 화면 7개(12/09): 상태 표시줄 아래 100, 검색 칸 44가 위에서 28, 화살표는 BackIcon 22 칸 x16, 검색 칸은 x48부터.
 test("검색 상단 바는 피그마 검색 화면과 같은 자리에 그린다", () => {
   const source = readFileSync("components/SearchAppBar.tsx", "utf8");
   assert.match(source, /const HEIGHT = 100;/);
   assert.match(source, /const BAR_HEIGHT = 44;/);
   assert.match(source, /const BAR_TOP = 28;/);
-  assert.match(source, /backButton: \{\s+width: 20,/);
+  assert.match(source, /<BackIcon size=\{22\} color=\{TEXT\} \/>/);
+  assert.match(source, /backButton: \{\s+width: 22,[\s\S]*?marginRight: 10,/);
   assert.match(source, /paddingHorizontal: 16,/);
 });
