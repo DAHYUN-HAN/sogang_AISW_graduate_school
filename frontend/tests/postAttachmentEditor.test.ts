@@ -21,11 +21,18 @@ function editorHarness(isPrivate = false, limit?: number) {
   let failure = false;
   let cursor = 0;
   let limitReached = 0;
+  let skipOnPick = 0;
+  const skippedEvents: string[] = [];
   const state: any[] = [];
   const busy: boolean[] = [];
   const pickerCalls: unknown[][] = [];
   const opened: unknown[][] = [];
-  const picker = async (...args: unknown[]) => { pickerCalls.push(args); if (failure) throw new Error("upload failed"); return result; };
+  const picker = async (...args: unknown[]) => {
+    pickerCalls.push(args);
+    if (skipOnPick) (args[2] as { onSkipped?: (count: number) => void } | undefined)?.onSkipped?.(skipOnPick);
+    if (failure) throw new Error("upload failed");
+    return result;
+  };
   const jsx = (type: unknown, props: any) => ({ type, props });
   const module = { exports: {} as any };
   runInNewContext(code, {
@@ -53,7 +60,7 @@ function editorHarness(isPrivate = false, limit?: number) {
   });
   const render = () => {
     cursor = 0;
-    return module.exports.default({ attachments: items, isPrivate, limit, onLimitReached: () => { limitReached += 1; }, title: isPrivate ? "증빙파일" : undefined, onUploadingChange: (value: boolean) => busy.push(value), onChange: (next: any) => { items = typeof next === "function" ? next(items) : next; } });
+    return module.exports.default({ attachments: items, isPrivate, limit, onLimitReached: () => { limitReached += 1; }, onLimitSkipped: (count: number) => { skippedEvents.push(`skipped ${count} after ${items.length}`); }, title: isPrivate ? "증빙파일" : undefined, onUploadingChange: (value: boolean) => busy.push(value), onChange: (next: any) => { items = typeof next === "function" ? next(items) : next; } });
   };
   function nodes(node: any): any[] {
     if (!node || typeof node !== "object") return [];
@@ -71,7 +78,7 @@ function editorHarness(isPrivate = false, limit?: number) {
     assert.ok(button, `Missing action: ${label}`);
     await button.props.onPress();
   };
-  return { press, render, nodes, texts, busy, pickerCalls, opened, items: () => items, setItems: (value: Item[]) => { items = value; }, limitReached: () => limitReached, select: (value: Item[]) => { result = value; }, fail: () => { failure = true; } };
+  return { press, render, nodes, texts, busy, pickerCalls, opened, items: () => items, setItems: (value: Item[]) => { items = value; }, limitReached: () => limitReached, skipOnPick: (count: number) => { skipOnPick = count; }, skippedEvents, select: (value: Item[]) => { result = value; }, fail: () => { failure = true; } };
 }
 
 test("community attachment editor matches the approved single-button attachment design", () => {
@@ -121,6 +128,21 @@ test("글쓰기 첨부는 최대 20개: 추가 칸에 개수를 보이고 남은
   await h.press("파일 첨부");
   assert.equal(h.limitReached(), 1);
   assert.equal(h.pickerCalls.length, 1);
+});
+
+// 2026-12-09 사용자 결정: 넘겨 고르면 남은 파일이 다 올라간 뒤에 안내한다(활동 인증과 같은 순서). 실패하면 안내하지 않는다.
+test("넘겨 고른 안내는 남은 파일이 붙은 뒤에, 실패하면 띄우지 않는다", async () => {
+  const h = editorHarness(false, 3);
+  h.select([replacement]);
+  h.skipOnPick(4);
+  await h.press("첨부 추가");
+  assert.deepEqual(h.skippedEvents, ["skipped 4 after 3"]);
+
+  const failed = editorHarness(false, 3);
+  failed.skipOnPick(4);
+  failed.fail();
+  await failed.press("첨부 추가");
+  assert.deepEqual(failed.skippedEvents, []);
 });
 
 test("removing an existing photo preserves the existing document", async () => {

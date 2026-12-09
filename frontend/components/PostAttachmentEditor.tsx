@@ -56,16 +56,20 @@ export default function PostAttachmentEditor({ attachments, onChange, onUploadin
     setUploading(true);
     onUploadingChange(true);
     try {
+      // 넘친 개수는 고를 때 세어 두고, 남은 파일이 다 올라간 뒤에 알린다(활동 인증과 같은 순서, 2026-12-09).
+      // 올리다 실패하면 실패 안내만 보인다.
+      let skippedCount = 0;
       const selected = await pickAndUploadDocuments(undefined, isPrivate, {
         multiple: !previous,
         maxSelection: !previous && limit !== undefined ? limit - attachments.length : undefined,
-        onSkipped: onLimitSkipped,
+        onSkipped: (count) => { skippedCount = count; },
       });
       if (selected.length) {
         onChange((current) => previous
           ? current.map((item) => item.id === previous.id ? selected[0] : item)
           : [...current, ...selected]);
       }
+      if (skippedCount > 0) onLimitSkipped?.(skippedCount);
     } catch (uploadError) {
       onError?.(uploadError);
     } finally {
