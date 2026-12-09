@@ -1113,7 +1113,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 0,
     paddingVertical: 12,
-    borderBottomWidth: 0.5,
+    borderBottomWidth: 1, // 피그마 12/09: 구분선은 앱 전체 1px #E1E4E9
     borderBottomColor: "#E1E4E9",
   },
   noticeRowLast: {
@@ -1200,7 +1200,7 @@ const styles = StyleSheet.create({
   alumniDirectoryRow: {
     minHeight: 50,
     marginTop: 24,
-    borderTopWidth: 0.5,
+    borderTopWidth: 1, // 피그마 12/09 Home-NoticeToast 구분선/동문회주소록항목 320x1
     borderTopColor: COLORS.border,
     flexDirection: "row",
     alignItems: "center",

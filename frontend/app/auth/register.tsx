@@ -577,7 +577,7 @@ const styles = StyleSheet.create({
   // Figma SignUp-Step1-Duplicate: 칸 아래 14에 오류 문구, 그 아래 28에 버튼 (field gap 6, 본문 gap 20 기준)
   emailErrorRow: { marginTop: 8, marginBottom: 8 },
   // Figma SignUp-Step2: 인증코드 칸 아래 6에 재전송·안내 줄을 둔다(본문 gap 20 - 14).
-  statusRow: { flexDirection: "row", alignItems: "center", width: "100%", gap: 8, marginTop: -14 },
+  statusRow: { flexDirection: "row", alignItems: "center", width: "100%", minHeight: 16, gap: 8, marginTop: -14 }, // 16 = 재전송 글자 줄. 만료·잠금처럼 재전송이 빠져도 SignUp-Step2와 같은 높이(12/09 결정)
   statusLeft: { flexShrink: 1, minWidth: 0 },
   resendControlTrailing: { marginLeft: "auto" },
   resendLink: { color: COLORS.primary, fontSize: 13, fontWeight: "400", lineHeight: 16 }, // Figma "재전송 (04:59)": Regular 13/16

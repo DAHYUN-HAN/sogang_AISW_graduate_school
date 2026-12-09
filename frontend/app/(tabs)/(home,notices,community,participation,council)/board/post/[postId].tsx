@@ -1823,10 +1823,6 @@ const styles = StyleSheet.create({
   menuItemDanger: {
     color: "#D64545",
   },
-  menuDivider: {
-    height: 1,
-    backgroundColor: "#EAECEF",
-  },
   // Figma Report/MoreMenu: 메뉴 글자는 늘 15 Medium.
   sheetMenuText: {
     fontWeight: "500",

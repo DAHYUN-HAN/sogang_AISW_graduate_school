@@ -26,6 +26,9 @@ const TAB_BAR_METRICS = Platform.OS === "ios"
 
 const TAB_BAR_STYLE = {
   ...TAB_BAR_METRICS,
+  // 구분선은 앱 전체 1px #E1E4E9(피그마 12/09 메모). 피그마 하단 네비게이션은 아직 0.5지만 메모 기준을 따른다.
+  // 기본값 hairline은 기기에서 물리 픽셀 1개라 더 가늘었다.
+  borderTopWidth: 1,
   borderTopColor: "#E1E4E9",
   backgroundColor: "#FFFFFF",
 };
