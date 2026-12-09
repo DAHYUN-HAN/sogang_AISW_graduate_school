@@ -1,5 +1,10 @@
 # Codex Work Backlog
 
+2026-12-09 WP5/WP9: remove the empty `post_lecture_reviews` table and the duplicate
+`push_deliveries.token_snapshot` column through `0045_push_snapshot_default` and
+`0046_remove_unused_schema`. Keep lecture review content, push delivery history, and
+the installed app's API contract. See `docs/phase2/DB_SCHEMA_DECISIONS.md`.
+
 2026-11-12 WP1/WP9 local image delivery and VM right-sizing completed: user
 authorized local builds and delegated the 4GiB-versus-6GiB choice. Source
 `8f1ab4a` built/exported locally; verified backend/worker images deployed without

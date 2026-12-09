@@ -1,21 +1,9 @@
 from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Integer, SmallInteger, String, Text
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
-
-
-class PostLectureReview(Base):
-    __tablename__ = "post_lecture_reviews"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    post_id: Mapped[int] = mapped_column(ForeignKey("posts.id", ondelete="CASCADE"), unique=True, nullable=False)
-    subject_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    professor: Mapped[str | None] = mapped_column(String(50))
-    semester: Mapped[str | None] = mapped_column(String(20))
-    difficulty: Mapped[int | None] = mapped_column(SmallInteger)
-    satisfaction: Mapped[int | None] = mapped_column(SmallInteger)
 
 
 class PostSuggestion(Base):

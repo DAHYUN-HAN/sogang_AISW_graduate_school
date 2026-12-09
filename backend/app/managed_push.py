@@ -304,7 +304,7 @@ def _claim_recipient(
     deliveries = [
         PushDelivery(
             notification_id=recipient.notification_id, managed_push_recipient_id=recipient.id, push_token_id=token.id,
-            token_snapshot="", platform=token.platform, provider=token.provider, status="pending", attempt_count=1,
+            platform=token.platform, provider=token.provider, status="pending", attempt_count=1,
         )
         for token in tokens
     ]

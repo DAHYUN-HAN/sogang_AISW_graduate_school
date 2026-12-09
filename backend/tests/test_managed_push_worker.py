@@ -196,7 +196,6 @@ def test_ambiguous_send_is_recorded_without_retry(api, monkeypatch):
         assert (record.status, record.reason) == ("unknown", "outcome_unknown")
         assert delivery.error_code == "outcome_unknown"
         assert delivery.error_message is None
-        assert delivery.token_snapshot == ""
 
 
 def test_manual_retry_is_idempotent_and_reused_key_must_match(api):
@@ -477,7 +476,7 @@ def test_mixed_provider_intake_sends_once_and_only_expo_has_receipts(api, monkey
         }
         assert (recipient.status, recipient.reason) == ("sent", None)
         accepted = deliveries["fcm"]
-        assert (accepted.status, accepted.ticket_id, accepted.token_snapshot) == ("accepted", None, "")
+        assert (accepted.status, accepted.ticket_id) == ("accepted", None)
         assert accepted.receipt_checked_at is None
         deliveries["expo"].updated_at = utc_now() - timedelta(minutes=6)
         db.commit()
@@ -514,7 +513,7 @@ def test_fcm_intake_records_failure_or_unknown_without_resending(api, monkeypatc
         assert calls == [token.token]
         assert (recipient.status, recipient.reason) == (recipient_status, error_code)
         assert (delivery.status, delivery.error_code, delivery.error_message) == ("failed", error_code, None)
-        assert (delivery.attempt_count, delivery.token_snapshot, token.is_active) == (1, "", True)
+        assert (delivery.attempt_count, token.is_active) == (1, True)
 
 
 @pytest.mark.parametrize("changed", [None, "owner", "token"])
@@ -608,7 +607,7 @@ def test_ordinary_notification_api_only_queues_fcm_and_worker_sends_once(api, mo
             "notification_id": notice.id, "notification_type": "notice", "post_id": notice.post_id, "event_id": None,
         })]
         assert (delivery.provider, delivery.status, delivery.attempt_count) == ("fcm", "accepted", 1)
-        assert (delivery.token_snapshot, delivery.ticket_id, delivery.error_message) == ("", None, None)
+        assert (delivery.ticket_id, delivery.error_message) == (None, None)
         assert push.sync_push_receipts(db) == {"checked": 0, "delivered": 0, "failed": 0}
 
 

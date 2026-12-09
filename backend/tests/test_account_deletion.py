@@ -227,7 +227,6 @@ def test_authenticated_account_deletion_removes_pii_and_preserves_all_authored_c
             PushDelivery(
                 notification_id=owner_notification.id,
                 push_token_id=push_token.id,
-                token_snapshot=push_token.token,
             )
         )
         db.commit()

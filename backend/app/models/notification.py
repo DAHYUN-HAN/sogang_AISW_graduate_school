@@ -78,7 +78,6 @@ class PushDelivery(Base):
     platform: Mapped[str | None] = mapped_column(String(12))
     provider: Mapped[str] = mapped_column(String(8), default="expo", server_default="expo", nullable=False)
     error_code: Mapped[str | None] = mapped_column(String(40))
-    token_snapshot: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
     attempt_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     ticket_id: Mapped[str | None] = mapped_column(String(255))

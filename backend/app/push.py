@@ -231,13 +231,13 @@ def send_push_to_user(
     for token in get_active_push_tokens(db, user_id):
         if token.provider == "expo":
             if settings.expo_push_enabled:
-                delivery = PushDelivery(notification_id=notification_id, push_token_id=token.id, token_snapshot=token.token)
+                delivery = PushDelivery(notification_id=notification_id, push_token_id=token.id)
                 db.add(delivery)
                 expo_deliveries.append((token, delivery))
         elif notification_id is not None:
             # The scheduler can reconstruct the normal alert from the committed notification.
             db.add(PushDelivery(
-                notification_id=notification_id, push_token_id=token.id, token_snapshot="",
+                notification_id=notification_id, push_token_id=token.id,
                 platform=token.platform, provider="fcm",
             ))
     if expo_deliveries:

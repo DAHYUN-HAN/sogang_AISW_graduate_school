@@ -294,11 +294,11 @@ def test_push_history_filters_fcm_acceptance_separately_from_receipt_delivery(ap
         db.add_all([
             PushDelivery(
                 managed_push_recipient_id=fcm_recipient.id, platform="android", provider="fcm",
-                status="accepted", token_snapshot="",
+                status="accepted",
             ),
             PushDelivery(
                 managed_push_recipient_id=expo_recipient.id, platform="ios", provider="expo",
-                status="delivered", token_snapshot="", receipt_checked_at=utc_now(),
+                status="delivered", receipt_checked_at=utc_now(),
             ),
         ])
         dispatch_id = dispatch.id

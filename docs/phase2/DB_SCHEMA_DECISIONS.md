@@ -1,5 +1,18 @@
 # Phase 2 DB Schema Decisions
 
+### 2026-12-09 unused schema removal (WP5/WP9)
+
+`0045_push_snapshot_default` lets old and new backend processes write delivery records during
+the transition. `0046_remove_unused_schema` drops the duplicate `push_deliveries.token_snapshot`
+and removes `post_lecture_reviews` only when the table is empty. The lecture review board stores
+its fields in `posts.metadata`. Push delivery uses `push_tokens` and the existing provider and
+receipt fields. Client API contracts stay compatible with installed app versions.
+
+Stop the previous API and notification worker before applying the final revision. Rehearse the
+upgrade and downgrade on a restored PostgreSQL backup. Downgrade recreates an empty lecture
+review table and initializes legacy snapshots to empty strings. Recover any previous snapshot
+values from the backup if required.
+
 2026-10-28 WP5/WP9 HEIC display copies need no schema migration. `media_assets`
 keeps the original filename, MIME, byte size, stored filename and stable reference;
 attachments keep their existing media IDs and order. A disposable, versioned
