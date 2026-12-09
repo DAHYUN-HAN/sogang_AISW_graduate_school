@@ -837,6 +837,7 @@ Definition of done:
 
 - 2026-10-07 WP9 P0 Home network error consolidation: connection failures/timeouts from active Home queries now replace the section body with one white, centered network-error state. Header actions remain accessible, Retry refreshes all enabled Home queries, and HTTP response errors retain existing section behavior. Five focused render/network tests, frontend typecheck and scoped lint pass; device verification remains `Phase 5 QA`.
 
+- 2026-12-09 WP9 P0 native calendar font scaling. Home and the shared month grid limit the system font multiplier to 1.25 for calendar labels and date numbers. Home filters and the selected-date/count heading share the cap. The date cells keep their existing dimensions. Event titles, times, and empty-state text follow the system font setting.
 - 2026-10-07 WP9 P0 Home calendar bottom spacing: removed the final schedule row's extra 8px bottom margin while preserving gaps between rows. The bottom inset is now the card's scaled 14px padding, matching the supplied design. Frontend typecheck and Home-file lint pass.
 
 - 2026-10-07 WP9 P0 local schedule navigation fixture: added development-only event 11 (`[테스트] 일정 상세 이동 확인`, October 7, 19:00–20:00 KST) linked to published event-notice post 57. Verified the day event response exposes its notice link and a regular member can read the linked detail. Existing Home notice navigation remains unchanged; fixture creation is audited and sends no notifications. Device tap verification remains `Phase 5 QA`.

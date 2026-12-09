@@ -35,6 +35,19 @@ function render(props: Record<string, unknown>) {
   return { elements };
 }
 
+test("공통 달력의 월 제목·요일·날짜 숫자만 125%까지 확대하고 날짜 칸 크기를 유지한다", () => {
+  const { elements } = render({
+    month: new Date(2026, 9, 1), selectedDay: 31, onSelect: () => {}, onChangeMonth: () => {},
+  });
+  const labels = elements.filter((node) => node.type === "Text");
+  assert.equal(labels.length, 39);
+  assert.ok(labels.every((node) => node.props.maxFontSizeMultiplier === 1.25));
+  assert.ok(labels.every((node) => node.props.allowFontScaling !== false));
+  const lastDay = elements.find((node) => node.props.accessibilityLabel === "2026년 10월 31일")!;
+  assert.equal(lastDay.props.style.height, 44);
+  assert.equal(lastDay.children[0].props.style[0].height, 24);
+});
+
 test("공통 달력은 6주짜리 월과 윤년 날짜를 선택하고 오늘과 선택일을 구분한다", () => {
   const selected: Date[] = [];
   for (const [month, count] of [[new Date(2026, 7, 1), 31], [new Date(2028, 1, 1), 29]] as const) {

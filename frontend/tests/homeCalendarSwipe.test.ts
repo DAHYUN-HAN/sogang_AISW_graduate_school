@@ -85,6 +85,23 @@ test("제스처는 날짜 격자에 붙고 화살표 버튼은 그대로 남는�
   assert.ok(homeSource.includes('accessibilityLabel="다음 달"'), "다음 달 버튼");
 });
 
+test("홈 달력은 고정 영역의 글자만 확대를 제한하고 일정 내용은 시스템 설정을 따른다", () => {
+  const cappedStyles = ["month", "weekday", "dayText", "chipText", "scheduleTitle", "scheduleCount"];
+  const contentStyles = ["scheduleName", "scheduleTime", "scheduleEmpty"];
+  const labels = card.getText(source).match(/<Text\b[^>]*>/g) ?? [];
+  for (const style of cappedStyles) {
+    const matches = labels.filter((tag) => new RegExp(`cal\\.${style}\\b`).test(tag));
+    assert.ok(matches.length > 0, `달력 글자 cal.${style}`);
+    assert.ok(matches.every((tag) => tag.includes("maxFontSizeMultiplier={CALENDAR_LABEL_MAX_FONT_SIZE_MULTIPLIER}")), style);
+    assert.ok(matches.every((tag) => !tag.includes("allowFontScaling={false}")), style);
+  }
+  for (const style of contentStyles) {
+    const tag = labels.find((label) => new RegExp(`cal\\.${style}\\b`).test(label));
+    assert.ok(tag, `일정 글자 cal.${style}`);
+    assert.doesNotMatch(tag, /maxFontSizeMultiplier|allowFontScaling/);
+  }
+});
+
 test("달력은 카드 폭에 맞춰 시안 비율 그대로 커진다", () => {
   // Figma 캘린더 카드는 360dp 화면·카드 폭 320 기준이다. 화면이 넓어지면 카드도
   // 넓어지는데 글자만 고정이면 시안보다 작아 보인다.

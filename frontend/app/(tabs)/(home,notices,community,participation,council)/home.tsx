@@ -11,7 +11,7 @@ import MyPageDrawer from "../../../components/MyPageDrawer";
 import NetworkErrorState, { useLoadErrorOverlay } from "../../../components/NetworkErrorState";
 import { isNetworkError } from "../../../utils/networkError";
 
-import { calendarMonthStyles } from "../../../components/CalendarMonth";
+import { CALENDAR_LABEL_MAX_FONT_SIZE_MULTIPLIER, calendarMonthStyles } from "../../../components/CalendarMonth";
 import { MediaImageBackground } from "../../../components/MediaImage";
 import HomeSectionGate from "../../../components/HomeSectionGate";
 import LoadingState from "../../../components/LoadingState";
@@ -561,7 +561,7 @@ function CalendarCard({
         <Pressable accessibilityLabel="이전 달" onPress={() => onChangeMonth(-1)} style={cal.arrow}>
           <BackIcon size={arrowSize} color={COLORS.subtle} />
         </Pressable>
-        <Text style={cal.month}>{monthLabel(month)}</Text>
+        <Text style={cal.month} maxFontSizeMultiplier={CALENDAR_LABEL_MAX_FONT_SIZE_MULTIPLIER}>{monthLabel(month)}</Text>
         <Pressable accessibilityLabel="다음 달" onPress={() => onChangeMonth(1)} style={cal.arrow}>
           <ForwardIcon size={arrowSize} color={COLORS.subtle} />
         </Pressable>
@@ -574,7 +574,9 @@ function CalendarCard({
           onPress={() => setCategory(null)}
           style={[cal.chip, category === null ? cal.chipActive : null]}
         >
-          <Text style={[cal.chipText, category === null ? cal.chipTextActive : null]}>전체</Text>
+          <Text maxFontSizeMultiplier={CALENDAR_LABEL_MAX_FONT_SIZE_MULTIPLIER} style={[cal.chipText, category === null ? cal.chipTextActive : null]}>
+            전체
+          </Text>
         </Pressable>
         {EVENT_CATEGORY_ORDER.map((value) => (
           <Pressable
@@ -586,7 +588,7 @@ function CalendarCard({
             style={[cal.chip, category === value ? cal.chipActive : null]}
           >
             <View style={[cal.chipDot, { backgroundColor: eventCategoryAccent(value) }]} />
-            <Text style={[cal.chipText, category === value ? cal.chipTextActive : null]}>
+            <Text maxFontSizeMultiplier={CALENDAR_LABEL_MAX_FONT_SIZE_MULTIPLIER} style={[cal.chipText, category === value ? cal.chipTextActive : null]}>
               {eventCategoryShortLabel(value)}
             </Text>
           </Pressable>
@@ -595,7 +597,7 @@ function CalendarCard({
 
       <View {...monthSwipe.panHandlers} style={cal.grid}>
         {WEEKDAYS.map((day, index) => (
-          <Text key={day} style={[cal.weekday, index === 0 ? cal.weekdaySunday : null]}>
+          <Text key={day} maxFontSizeMultiplier={CALENDAR_LABEL_MAX_FONT_SIZE_MULTIPLIER} style={[cal.weekday, index === 0 ? cal.weekdaySunday : null]}>
             {day}
           </Text>
         ))}
@@ -619,7 +621,8 @@ function CalendarCard({
               {cell.day ? (
                 <>
                   <View style={[cal.dayBadge, isSelected ? cal.dayBadgeSelected : isToday ? cal.dayBadgeToday : null]}>
-                    <Text style={[cal.dayText, isSelected ? cal.dayTextSelected : isToday ? cal.dayTextToday : null]}>
+                    <Text maxFontSizeMultiplier={CALENDAR_LABEL_MAX_FONT_SIZE_MULTIPLIER}
+                      style={[cal.dayText, isSelected ? cal.dayTextSelected : isToday ? cal.dayTextToday : null]}>
                       {cell.day}
                     </Text>
                   </View>
@@ -639,10 +642,14 @@ function CalendarCard({
       </View>
 
       <View style={cal.scheduleHeader}>
-        <Text style={cal.scheduleTitle}>
+        <Text style={cal.scheduleTitle} maxFontSizeMultiplier={CALENDAR_LABEL_MAX_FONT_SIZE_MULTIPLIER}>
           {`${month.getMonth() + 1}월 ${selectedDay}일 (${WEEKDAYS[selectedDate.getDay()]})`}
         </Text>
-        {selectedEvents.length > 0 ? <Text style={cal.scheduleCount}>{`일정 ${selectedEvents.length}개`}</Text> : null}
+        {selectedEvents.length > 0 ? (
+          <Text style={cal.scheduleCount} maxFontSizeMultiplier={CALENDAR_LABEL_MAX_FONT_SIZE_MULTIPLIER}>
+            {`일정 ${selectedEvents.length}개`}
+          </Text>
+        ) : null}
       </View>
       {selectedEvents.length === 0 ? (
         <View style={cal.scheduleEmptyContainer}>

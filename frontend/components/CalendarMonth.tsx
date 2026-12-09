@@ -10,6 +10,9 @@ const COLORS = {
 };
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
+// Keep the 16-point date line inside its 24-point badge at large system sizes.
+export const CALENDAR_LABEL_MAX_FONT_SIZE_MULTIPLIER = 1.25;
+
 export function calendarMonthStyles(scale: number) {
   const r = (value: number) => value * scale;
   return StyleSheet.create({
@@ -88,14 +91,20 @@ export default function CalendarMonth({ month, selectedDay, onChangeMonth, onSel
         <Pressable accessibilityLabel="이전 달" onPress={() => onChangeMonth(-1)} style={cal.arrow}>
           <BackIcon size={16 * scale} color={COLORS.subtle} />
         </Pressable>
-        <Text style={cal.month}>{`${month.getFullYear()}년 ${month.getMonth() + 1}월`}</Text>
+        <Text style={cal.month} maxFontSizeMultiplier={CALENDAR_LABEL_MAX_FONT_SIZE_MULTIPLIER}>
+          {`${month.getFullYear()}년 ${month.getMonth() + 1}월`}
+        </Text>
         <Pressable accessibilityLabel="다음 달" accessibilityState={{ disabled: nextDisabled }} disabled={nextDisabled}
           onPress={() => onChangeMonth(1)} style={[cal.arrow, nextDisabled ? cal.navigationDisabled : null]}>
           <ForwardIcon size={16 * scale} color={COLORS.subtle} />
         </Pressable>
       </View>
       <View style={cal.grid}>
-        {WEEKDAYS.map((day, index) => <Text key={day} style={[cal.weekday, index === 0 ? cal.weekdaySunday : null]}>{day}</Text>)}
+        {WEEKDAYS.map((day, index) => (
+          <Text key={day} maxFontSizeMultiplier={CALENDAR_LABEL_MAX_FONT_SIZE_MULTIPLIER} style={[cal.weekday, index === 0 ? cal.weekdaySunday : null]}>
+            {day}
+          </Text>
+        ))}
         {Array.from({ length: cellCount }, (_, index) => {
           const day = index - firstDay + 1;
           if (day < 1 || day > lastDay) return <View key={`blank-${index}`} style={cal.dayCell} />;
@@ -107,7 +116,10 @@ export default function CalendarMonth({ month, selectedDay, onChangeMonth, onSel
             <Pressable key={day} accessibilityLabel={`${month.getFullYear()}년 ${month.getMonth() + 1}월 ${day}일`}
               accessibilityState={{ selected, disabled }} disabled={disabled} onPress={() => onSelect(date)} style={cal.dayCell}>
               <View style={[cal.dayBadge, selected ? cal.dayBadgeSelected : isToday ? cal.dayBadgeToday : null]}>
-                <Text style={[cal.dayText, selected ? cal.dayTextSelected : isToday ? cal.dayTextToday : null, disabled ? cal.dayTextDisabled : null]}>{day}</Text>
+                <Text maxFontSizeMultiplier={CALENDAR_LABEL_MAX_FONT_SIZE_MULTIPLIER}
+                  style={[cal.dayText, selected ? cal.dayTextSelected : isToday ? cal.dayTextToday : null, disabled ? cal.dayTextDisabled : null]}>
+                  {day}
+                </Text>
               </View>
             </Pressable>
           );
