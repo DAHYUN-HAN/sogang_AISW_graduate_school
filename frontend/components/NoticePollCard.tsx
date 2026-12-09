@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
   questionTitle: {flexShrink: 1, fontSize: 15, lineHeight: 20, fontWeight: "600", color: "#15171C"},
   // 피그마 Notice/Detail-Vote-Closed 마감뱃지: 36x17, 11 Medium(목록·상세 마감 칩은 Regular).
   closedBadge: {paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, backgroundColor: CLOSED_CHIP.bg},
-  closedBadgeText: {fontSize: 11, lineHeight: 13, fontWeight: "500", color: CLOSED_CHIP.fg},
+  closedBadgeText: {fontSize: 11, lineHeight: 13, fontWeight: "400", color: CLOSED_CHIP.fg}, // 피그마 12/09: 다른 '마감' 칩과 같은 11 Regular
   subtitle: {fontSize: 12, lineHeight: 16, color: "#6B7280"},
   muted: {fontSize: 11, color: "#7B8291", lineHeight: 18},
   option: {minHeight: 46, borderRadius: 8, borderWidth: 1.5, borderColor: "transparent", backgroundColor: "#F4F5F7", overflow: "hidden", justifyContent: "center", outlineColor: "#2761FF"},
