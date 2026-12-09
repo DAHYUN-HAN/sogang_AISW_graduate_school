@@ -1,5 +1,12 @@
 # Phase 2 API Contract
 
+2026-12-09 WP8/WP9: `GET /posts/admin/all` accepts `case_status` for
+mutual-aid requests (`processing`, `completed`, `rejected`) and suggestions
+(`received`, `answered`). Omit the parameter for all statuses. A
+`council_activity=true` request selects notices linked to council activity.
+Apply these filters before computing pagination totals and selecting rows.
+The endpoint retains administrator authorization and board visibility rules.
+
 2026-10-28 WP5/WP9 HEIC display: default media access requests (ID, legacy path
 resolver and download-link alias) issue `/api/media/previews/{id}` signed URLs
 for HEIC/HEIF; the response envelope and stable stored references stay unchanged.

@@ -18,6 +18,7 @@ import { requestWriteLeave, setWriteLeaveGuard } from "../../stores/writeLeaveGu
 import type { AdminAuditLog, AdminReportItem, AdminUserItem, BannerItem, Board, EventItem, EventPayload, FAQItem, MajorOption, MediaAsset, MutualAidStatus, PostListItem, ReportStatus } from "../../types";
 import { adminBoardSettingsDraft, adminBoardSettingsPayload, externalLinkMetadata, validateExternalHttpUrl, type AdminBoardSettingsDraft } from "../../utils/adminBoardSettings";
 import { adminBoardCapability, adminBoardContentControl, adminBoardDestinationForLegacySection, adminBoardDestinationForSlug, adminBoardNavigationTransition, adminCalendarQueryEnabled, adminDeferredEventGateInitialState, adminDeferredEventGateTransition, adminFaqQueryEnabled, adminPostListQueryParams, adminPostPageForContext, runAdminPostDelete, type AdminBoardContentKind, type AdminBoardDestination, type AdminBoardManagementTab, type AdminContentScope } from "../../utils/adminContentManagement";
+import { adminBoardVisiblePage } from "../../utils/adminBoardTree";
 import { adminEventFormRouteTransition, adminEventNoticeChange, emptyEvent, eventSchema, type EventForm } from "../../utils/adminEventForm";
 import { adjacentMajorOrder } from "../../utils/adminMajorOrder";
 import { apiErrorCode, apiErrorStatus } from "../../utils/authValidation";
@@ -38,6 +39,7 @@ import AdminBannerSchedule from "./AdminBannerSchedule";
 import { AdminFaqList } from "./AdminFaqList";
 import AdminCurrentCouncilArchive from "./AdminCurrentCouncilArchive";
 import AdminMutualAidList from "./AdminMutualAidList";
+import AdminRequestPanel from "./AdminRequestPanel";
 import { insertNoticeBodyImage, noticeBodyBlocks, noticeBodyDraft, removeNoticeBodyImage, replaceNoticeBodyImage, type NoticeBodySelection } from "../../utils/noticeBody";
 import { noticePollDraft, noticePollPayload } from "../../utils/noticePoll";
 import { noticeSaveIssue } from "../../utils/noticePollUsability";
@@ -48,6 +50,89 @@ import { adminPostRouter } from "../../utils/adminPostRouter";
 import { BoardFilterRow, BoardSectionTitle } from "./AdminBoardTheme";
 
 const adminMajorOptionsKey = ["admin-registration-majors"] as const;
+const MANAGED_BOARD_PAGE_SIZE = 10;
+
+type AdminPostsParams = NonNullable<Parameters<typeof postApi.getAdminPosts>[0]>;
+type CaseStatus = NonNullable<AdminPostsParams["case_status"]>;
+
+function useManagedBoardPostPage({ queryKey, params, enabled }: {
+  queryKey: readonly (number | string | undefined)[];
+  params: AdminPostsParams;
+  enabled: boolean;
+}) {
+  const contextKey = JSON.stringify([enabled, ...queryKey]);
+  const [pagination, setPagination] = useState({ contextKey, page: 1 });
+  const page = adminPostPageForContext(pagination, contextKey);
+  const query = useQuery({
+    queryKey: [...queryKey, page],
+    queryFn: () => postApi.getAdminPosts({ ...params, page, size: MANAGED_BOARD_PAGE_SIZE }),
+    enabled,
+  });
+  const totalPages = query.data?.pagination?.total_pages;
+  const validPage = enabled && query.isSuccess && !query.isFetching && totalPages !== undefined
+    ? adminBoardVisiblePage(page, totalPages)
+    : page;
+
+  useEffect(() => {
+    setPagination((current) => current.contextKey === contextKey && current.page === validPage
+      ? current
+      : { contextKey, page: validPage });
+  }, [contextKey, validPage]);
+
+  return {
+    query,
+    page,
+    totalPages: totalPages ?? 1,
+    isLoading: query.isLoading || validPage !== page,
+    setPage: (nextPage: number) => setPagination({ contextKey, page: nextPage }),
+  };
+}
+
+function useManagedCasePosts({ key, boardType, boardId, filter, pendingStatus, enabled }: {
+  key: "admin-mutual-aid" | "admin-suggestions";
+  boardType: "mutual_aid" | "suggestion";
+  boardId?: number;
+  filter: CaseStatus | "all";
+  pendingStatus: CaseStatus;
+  enabled: boolean;
+}) {
+  const scopeKey = [key, "managed", boardId];
+  const boardParams = { board_id: boardId, board_type: boardType };
+  const caseStatus = filter === "all" ? {} : { case_status: filter };
+  const page = useManagedBoardPostPage({
+    queryKey: [...scopeKey, filter],
+    params: { ...boardParams, ...caseStatus },
+    enabled,
+  });
+  const allCount = useQuery({
+    queryKey: [...scopeKey, "all", "count"],
+    queryFn: () => postApi.getAdminPosts({ ...boardParams, page: 1, size: 1 }),
+    enabled: enabled && filter !== "all",
+  });
+  const pendingCount = useQuery({
+    queryKey: [...scopeKey, pendingStatus, "count"],
+    queryFn: () => postApi.getAdminPosts({ ...boardParams, case_status: pendingStatus, page: 1, size: 1 }),
+    enabled: enabled && filter !== pendingStatus,
+  });
+  return {
+    ...page,
+    total: (filter === "all" ? page.query.data : allCount.data)?.pagination?.total,
+    pendingTotal: (filter === pendingStatus ? page.query.data : pendingCount.data)?.pagination?.total,
+  };
+}
+
+function ManagedBoardPostPager({ pagination }: { pagination: ReturnType<typeof useManagedBoardPostPage> }) {
+  const { page, totalPages, query, isLoading, setPage } = pagination;
+  if (totalPages <= 1 || isLoading) return null;
+
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 }}>
+      <ActionButton label="이전" tone="outline" disabled={page <= 1 || query.isFetching} onPress={() => setPage(page - 1)} />
+      <Text style={{ color: COLORS.text, fontWeight: "600" }}>{page} / {totalPages}</Text>
+      <ActionButton label="다음" tone="outline" disabled={page >= totalPages || query.isFetching} onPress={() => setPage(page + 1)} />
+    </View>
+  );
+}
 
 function currentCouncilEditorCards(metadata: Board["metadata"]): CurrentCouncilFormData[] {
   return [currentCouncilEditorFormsFromMetadata(metadata)[0] ?? emptyCurrentCouncil];
@@ -191,6 +276,7 @@ export function useAdminController() {
   const [mutualAidFilter, setMutualAidFilter] = useState<MutualAidStatus | "all">("processing");
 
   const [suggestionFilter, setSuggestionFilter] = useState<SuggestionAdminFilter>("received");
+  const [selectedSuggestionId, setSelectedSuggestionId] = useState<number | null>(null);
 
   const [reportStatus, setReportStatus] = useState<ReportStatus | "all">("open");
 
@@ -496,33 +582,45 @@ export function useAdminController() {
     enabled: isAdmin && (section === "dashboard" || showsStandardPosts),
   });
 
-  const mutualAidPostsQuery = useQuery({
-    queryKey: ["admin-mutual-aid", section === "dashboard" ? "dashboard" : noticeQueryPolicy.mutualAidBoardId],
-    queryFn: () => postApi.getAdminPosts({
-      page: 1,
-      size: 100,
-      board_type: "mutual_aid",
-      board_id: section === "dashboard" ? undefined : noticeQueryPolicy.mutualAidBoardId,
-    }),
-    enabled: isAdmin && (section === "dashboard" || (showsMutualAidContent && Boolean(noticeQueryPolicy.mutualAidBoardId))),
+  const dashboardMutualAid = useQuery({
+    queryKey: ["admin-mutual-aid", "dashboard"],
+    queryFn: () => postApi.getAdminPosts({ page: 1, size: 100, board_type: "mutual_aid" }),
+    enabled: isAdmin && section === "dashboard",
   });
 
-  const suggestionPostsQuery = useQuery({
-    queryKey: ["admin-suggestions", section === "dashboard" ? "dashboard" : noticeQueryPolicy.suggestionBoardId],
-    queryFn: () => postApi.getAdminPosts({
-      page: 1,
-      size: 100,
-      board_type: "suggestion",
-      board_id: section === "dashboard" ? undefined : noticeQueryPolicy.suggestionBoardId,
-    }),
-    enabled: isAdmin && (section === "dashboard" || (showsSuggestionContent && Boolean(noticeQueryPolicy.suggestionBoardId))),
+  const dashboardSuggestions = useQuery({
+    queryKey: ["admin-suggestions", "dashboard"],
+    queryFn: () => postApi.getAdminPosts({ page: 1, size: 100, board_type: "suggestion" }),
+    enabled: isAdmin && section === "dashboard",
   });
 
-  const activityHistoryPostsQuery = useQuery({
-    queryKey: ["admin-notices", "activity-history"],
-    queryFn: () => postApi.getAdminPosts({ page: 1, size: 100, board_type: "notice" }),
+  const managedMutualAid = useManagedCasePosts({
+    key: "admin-mutual-aid",
+    boardType: "mutual_aid",
+    boardId: noticeQueryPolicy.mutualAidBoardId,
+    filter: mutualAidFilter,
+    pendingStatus: "processing",
+    enabled: isAdmin && showsMutualAidContent && Boolean(noticeQueryPolicy.mutualAidBoardId),
+  });
+
+  const managedSuggestions = useManagedCasePosts({
+    key: "admin-suggestions",
+    boardType: "suggestion",
+    boardId: noticeQueryPolicy.suggestionBoardId,
+    filter: suggestionFilter,
+    pendingStatus: "received",
+    enabled: isAdmin && showsSuggestionContent && Boolean(noticeQueryPolicy.suggestionBoardId),
+  });
+
+  const activityHistory = useManagedBoardPostPage({
+    queryKey: ["admin-notices", "activity-history", selectedManagedBoard?.id],
+    params: { council_activity: true },
     enabled: isAdmin && showsActivityHistoryContent,
   });
+
+  useEffect(() => {
+    setSelectedSuggestionId(null);
+  }, [isAdmin, noticeQueryPolicy.suggestionBoardId, showsSuggestionContent]);
 
   const noticeBoards = useMemo(
     () => (boardsQuery.data?.data ?? []).filter((board) => board.board_type === "notice" && board.is_active !== false),
@@ -797,24 +895,13 @@ export function useAdminController() {
 
   const adminPosts = adminPostsQuery.data?.data ?? [];
 
-  const activityHistoryPosts = (activityHistoryPostsQuery.data?.data ?? [])
-    .filter((item) => item.metadata?.show_in_council_activity === true);
-
-  const mutualAidPosts = mutualAidPostsQuery.data?.data ?? [];
-
-  const visibleMutualAidPosts = mutualAidFilter === "all"
-    ? mutualAidPosts
-    : mutualAidPosts.filter((item) => item.mutual_aid?.status === mutualAidFilter);
-
-  const processingMutualAidCount = mutualAidPosts.filter((item) => item.mutual_aid?.status === "processing").length;
-
-  const suggestionPosts = suggestionPostsQuery.data?.data ?? [];
-
-  const visibleSuggestionPosts = suggestionFilter === "all"
-    ? suggestionPosts
-    : suggestionPosts.filter((item) => item.suggestion?.status === suggestionFilter);
-
-  const pendingSuggestionCount = suggestionPosts.filter((item) => item.suggestion?.status !== "answered").length;
+  const activityHistoryPosts = activityHistory.query.data?.data ?? [];
+  const visibleMutualAidPosts = managedMutualAid.query.data?.data ?? [];
+  const visibleSuggestionPosts = managedSuggestions.query.data?.data ?? [];
+  const processingMutualAidCount = (dashboardMutualAid.data?.data ?? [])
+    .filter((item) => item.mutual_aid?.status === "processing").length;
+  const pendingSuggestionCount = (dashboardSuggestions.data?.data ?? [])
+    .filter((item) => item.suggestion?.status !== "answered").length;
 
   const adminPostTotal = adminPostsQuery.data?.pagination?.total ?? adminPosts.length;
 
@@ -2824,18 +2911,19 @@ export function useAdminController() {
             ))}
           </BoardFilterRow>
           <Text style={{ color: COLORS.subtle, fontSize: 12, fontWeight: "600" }}>
-            처리 대기 {processingMutualAidCount}건 · 전체 {mutualAidPosts.length}건
+            처리 대기 {managedMutualAid.pendingTotal ?? "—"}건 · 전체 {managedMutualAid.total ?? "—"}건
           </Text>
         </View>
       </Panel>
       <AdminBoardContentQueryState
-        isLoading={mutualAidPostsQuery.isLoading}
-        isError={mutualAidPostsQuery.isError}
+        isLoading={managedMutualAid.isLoading}
+        isError={managedMutualAid.query.isError}
         isEmpty={visibleMutualAidPosts.length === 0}
         emptyMessage="해당 상태의 상조회 신청이 없습니다."
-        onRetry={() => void mutualAidPostsQuery.refetch()}
+        onRetry={() => void managedMutualAid.query.refetch()}
       />
       <AdminMutualAidList items={visibleMutualAidPosts} />
+      <ManagedBoardPostPager pagination={managedMutualAid} />
     </View>
   );
 
@@ -2852,22 +2940,36 @@ export function useAdminController() {
             ))}
           </BoardFilterRow>
           <Text style={{ color: COLORS.subtle, fontSize: 12, fontWeight: "600" }}>
-            답변 대기 {pendingSuggestionCount}건 · 전체 {suggestionPosts.length}건
+            답변 대기 {managedSuggestions.pendingTotal ?? "—"}건 · 전체 {managedSuggestions.total ?? "—"}건
           </Text>
         </View>
       </Panel>
       <AdminBoardContentQueryState
-        isLoading={suggestionPostsQuery.isLoading}
-        isError={suggestionPostsQuery.isError}
+        isLoading={managedSuggestions.isLoading}
+        isError={managedSuggestions.query.isError}
         isEmpty={visibleSuggestionPosts.length === 0}
         emptyMessage="해당 상태의 건의사항이 없습니다."
-        onRetry={() => void suggestionPostsQuery.refetch()}
+        onRetry={() => void managedSuggestions.query.refetch()}
       />
-      {visibleSuggestionPosts.map((item) => <SuggestionAdminCard key={item.id} item={item} />)}
+      {visibleSuggestionPosts.map((item) => (
+        <SuggestionAdminCard
+          key={item.id}
+          item={item}
+          onOpen={Platform.OS === "web" ? () => setSelectedSuggestionId(item.id) : undefined}
+        />
+      ))}
+      <ManagedBoardPostPager pagination={managedSuggestions} />
+      {selectedSuggestionId !== null ? (
+        <AdminRequestPanel
+          key={selectedSuggestionId}
+          item={{ id: selectedSuggestionId, kind: "suggestion", author_label: "익명" }}
+          onClose={() => setSelectedSuggestionId(null)}
+        />
+      ) : null}
     </View>
   );
 
-  const renderActivityHistoryContent = () => (
+  const renderActivityHistoryContent = (onEdit: (item: PostListItem) => void = handleEditActivityHistoryNotice) => (
     <View style={{ gap: 12 }}>
       <Panel>
         <View style={{ gap: 8 }}>
@@ -2875,24 +2977,28 @@ export function useAdminController() {
           <Text style={{ color: COLORS.muted, lineHeight: 20 }}>
             원우회 활동내역 연동이 켜진 공지만 표시합니다. 수정하면 같은 게시판 관리 화면에서 실제 공지 게시판으로 전환됩니다.
           </Text>
+          <Text style={{ color: COLORS.subtle, fontSize: 12, fontWeight: "600" }}>
+            전체 {activityHistory.query.data?.pagination?.total ?? "—"}건
+          </Text>
         </View>
       </Panel>
       <AdminBoardContentQueryState
-        isLoading={activityHistoryPostsQuery.isLoading}
-        isError={activityHistoryPostsQuery.isError}
+        isLoading={activityHistory.isLoading}
+        isError={activityHistory.query.isError}
         isEmpty={activityHistoryPosts.length === 0}
         emptyMessage="연동된 공지사항이 없습니다."
-        onRetry={() => void activityHistoryPostsQuery.refetch()}
+        onRetry={() => void activityHistory.query.refetch()}
       />
       {activityHistoryPosts.map((item) => (
         <NoticeCard
           key={item.id}
           item={item}
-          onEdit={handleEditActivityHistoryNotice}
+          onEdit={onEdit}
           onPinToggle={handlePinNotice}
           onDelete={handleDeleteNotice}
         />
       ))}
+      <ManagedBoardPostPager pagination={activityHistory} />
     </View>
   );
 
@@ -3231,6 +3337,7 @@ export function useAdminController() {
     reportStatus,
     reports,
     reportsQuery,
+    renderActivityHistoryContent,
     resetBannerForm,
     saveSuccessFeedback,
     section,

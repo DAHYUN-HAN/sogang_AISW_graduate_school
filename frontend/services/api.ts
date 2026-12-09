@@ -540,6 +540,8 @@ export const postApi = {
     board_category?: string;
     board_type?: string;
     board_ids?: string;
+    case_status?: "processing" | "completed" | "rejected" | "received" | "answered";
+    council_activity?: boolean;
     post_id?: number;
     event_notice_eligible?: boolean;
     notice_category?: "academic" | "event" | "other";

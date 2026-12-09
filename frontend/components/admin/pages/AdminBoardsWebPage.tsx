@@ -55,7 +55,9 @@ export default function AdminBoardsWebPage() {
   const showAllPosts=selection.section===null&&selection.boardId===null;
   const label=(isMemberBoard?section?.label:target?.name)??(showAllPosts?"전체 게시글":"게시판");
   const locked=workspace.managedNavigationLocked||busy;
-  const isTable=selection.section==="notices"||selection.section==="resources"||isParticipation||["aggregate-posts","posts","album","activity-certification","resource","activity-history","guide"].includes(adminBoardCapability(target).kind);
+  const targetCapability=adminBoardCapability(target);
+  const isActivityHistory=target?.is_active!==false&&targetCapability.kind==="activity-history";
+  const isTable=!isActivityHistory&&(selection.section==="notices"||selection.section==="resources"||isParticipation||["aggregate-posts","posts","album","activity-certification","resource","activity-history","guide"].includes(targetCapability.kind));
   const choose=(nextSection:AdminBoardSectionKey|null,boardId:number|null,noticeCategory?:Selection["noticeCategory"])=>{
     if(locked)return;
     const proceed=()=>{
@@ -82,7 +84,12 @@ export default function AdminBoardsWebPage() {
   const openCreate=()=>{if(locked)return;const proceed=()=>setPanel("create");if(!requestWriteLeave(proceed))proceed();};
   const setWorkspaceBusy=workspace.setPageOperationPending;
   useEffect(()=>{setWorkspaceBusy(busy);return()=>setWorkspaceBusy(false);},[busy,setWorkspaceBusy]);
-  const noticeEdit=useCallback((post:Pick<PostListItem,"id"|"board_id">)=>{const board=boards.find(b=>b.id===post.board_id);if(!board||locked)return;expectedBoard.current=board.id;workspace.openManagedBoard(board.slug);setBusy(true);setPendingNotice(post);},[boards,locked,workspace]);
+  const noticeEdit=useCallback((post:Pick<PostListItem,"id"|"board_id">,selectBoard=false)=>{
+    const board=boards.find(b=>b.id===post.board_id);
+    if(!board||locked)return;
+    if(selectBoard)setSelection({section:adminBoardSection(board),boardId:board.id});
+    expectedBoard.current=board.id;workspace.openManagedBoard(board.slug);setBusy(true);setPendingNotice(post);
+  },[boards,locked,workspace]);
   useEffect(()=>{
     const post=requestedNotice.data?.data;
     const intent=params.editNoticeId?`edit:${params.editNoticeId}`:params.createNoticeBoardId?`create:${params.createNoticeBoardId}`:null;
@@ -194,7 +201,7 @@ export default function AdminBoardsWebPage() {
             onPress={()=>choose(section.key,filter.boardId,filter.noticeCategory)} />)}
         </View>:null}
         {selection.boardId&&target?.is_active===false?<Panel><Text style={{color:"#6B7280"}}>숨긴 게시판입니다. 기존 콘텐츠는 보존되어 있습니다.</Text><ActionButton label="게시판 복원" tone="outline" disabled={locked} onPress={()=>void restore(target)} /></Panel>:null}
-        {isTable?<AdminBoardPostsTable key={JSON.stringify(selection)} boards={boards} boardIds={listIds} noticeCategory={selection.noticeCategory} onNoticeEdit={post=>void noticeEdit(post)} />:target?<AdminBoardContentPanel board={target} capability={adminBoardCapability(target)} renderers={workspace.managedContentRenderers} />:<Panel><Text>등록된 게시판이 없습니다.</Text></Panel>}
+        {isActivityHistory?workspace.renderActivityHistoryContent(post=>noticeEdit(post, true)):isTable?<AdminBoardPostsTable key={JSON.stringify(selection)} boards={boards} boardIds={listIds} noticeCategory={selection.noticeCategory} onNoticeEdit={post=>void noticeEdit(post)} />:target?<AdminBoardContentPanel board={target} capability={targetCapability} renderers={workspace.managedContentRenderers} />:<Panel><Text>등록된 게시판이 없습니다.</Text></Panel>}
       </>}
     </View>
   </View></AdminBoardWebTheme>;

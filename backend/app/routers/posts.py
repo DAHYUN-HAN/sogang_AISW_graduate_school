@@ -1,10 +1,12 @@
 import math
 from datetime import date, datetime, timedelta, timezone
+from typing import Literal
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import String, and_, case, cast, func, or_, select, update
+from sqlalchemy import String, and_, case, cast, func, literal, or_, select, update
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session, aliased
 
 from app.author_snapshots import resolve_author_display
@@ -1280,11 +1282,33 @@ def get_admin_posts(
     status: str | None = Query(None, pattern="^(draft|published|hidden|deleted)$"),
     is_pinned: bool | None = None,
     is_notice: bool | None = None,
+    case_status: Literal["processing", "completed", "rejected", "received", "answered"] | None = None,
+    council_activity: bool = False,
     event_notice_eligible: bool = False,
     db: Session = Depends(get_db),
     _: User = Depends(require_admin),
 ):
     filters = [Post.deleted_at.is_(None), admin_board_visibility_filter(db)]
+    if case_status is not None:
+        if case_status in ("processing", "completed", "rejected"):
+            case_board_type, case_model = "mutual_aid", PostMutualAid
+        else:
+            case_board_type, case_model = "suggestion", PostSuggestion
+        if council_activity or board_type not in (None, case_board_type):
+            raise AppException(status_code=422, message="Case status does not match the board filter.", code="VALIDATION_ERROR")
+        board_type = case_board_type
+        filters.append(select(case_model.id).where(
+            case_model.post_id == Post.id, case_model.status == case_status,
+        ).exists())
+    if council_activity:
+        if board_type not in (None, "notice"):
+            raise AppException(status_code=422, message="Council activity requires notice boards.", code="VALIDATION_ERROR")
+        board_type = "notice"
+        # Match exactly the JSON boolean that the prior client-side filter used.
+        if db.get_bind().dialect.name == "sqlite":
+            filters.append(func.json_type(Post.metadata_json, "$.show_in_council_activity") == "true")
+        else:
+            filters.append(Post.metadata_json["show_in_council_activity"] == literal(True, type_=JSONB))
     if post_id is not None:
         filters.append(Post.id == post_id)
     if event_notice_eligible:

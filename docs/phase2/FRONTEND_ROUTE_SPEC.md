@@ -1,5 +1,11 @@
 # Phase 2 Frontend Route and Screen Spec
 
+2026-12-09 WP8/WP9: Administrator board management shows ten mutual-aid
+requests, suggestions, or linked council activity notices per page.
+The previous and next controls navigate the filtered results. Changing the
+board or request status resets the page. The retired council activity board
+stays absent.
+
 2026-12-09 WP5/WP8/WP9: Home omits the popular posts section. Ordinary post
 cards omit the pin badge and notice lists continue to show pinned notices.
 The Home alumni directory opens its fixed external link. The retired board

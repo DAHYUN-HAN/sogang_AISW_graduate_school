@@ -120,13 +120,17 @@ export async function invalidatePostMutationCaches(
   queryClient: QueryClient,
   { boardIds, feedScopes = [], refreshHomeNotices = false }: PostMutationCacheTargets,
 ): Promise<void> {
+  const affectedBoardIds = [...new Set(boardIds)];
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: ["admin-main"] }),
     queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] }),
     queryClient.invalidateQueries({ queryKey: ["admin-audit-logs"] }),
     queryClient.invalidateQueries({ queryKey: ["admin-stats"] }),
-    ...[...new Set(boardIds)].map((boardId) =>
+    ...affectedBoardIds.map((boardId) =>
       queryClient.invalidateQueries({ queryKey: ["posts", boardId] })),
+    ...affectedBoardIds.flatMap((boardId) => ["admin-mutual-aid", "admin-suggestions"].map((key) =>
+      queryClient.invalidateQueries({ queryKey: [key, "managed", boardId] }))),
+    ...(feedScopes.includes("notices") ? [queryClient.invalidateQueries({ queryKey: ["admin-notices", "activity-history"] })] : []),
     ...[...new Set(feedScopes)].map((scope) =>
       queryClient.invalidateQueries({ queryKey: [...AGGREGATE_POST_FEED_QUERY_KEY, scope] })),
     ...(refreshHomeNotices ? [queryClient.invalidateQueries({ queryKey: HOME_NOTICE_QUERY_KEY })] : []),

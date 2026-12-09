@@ -1,5 +1,9 @@
 # Codex Work Backlog
 
+2026-12-09 WP8/WP9: paginate the administrator board-management views for
+mutual-aid requests, suggestions, and linked council activity notices.
+Apply status and notice filters before counting and selecting each page.
+
 2026-12-09 WP3/WP5/WP8/WP9: retire the ten designated legacy boards after
 verifying a private database and attachment backup. Remove the Home popular
 posts section and ordinary post-card pin badge. Keep pinned notices and existing

@@ -663,12 +663,31 @@ test("숨겨진 게시판 콘텐츠 쿼리는 실행하지 않고 대시보드 �
 });
 
 test("활동내역 공지 편집은 통합 게시판 선택을 실제 공지 게시판으로 전환한다", () => {
-  assert.match(adminSource, /board_type: "notice"/);
-  assert.match(adminSource, /show_in_council_activity === true/);
+  assert.match(adminSource, /params: \{ council_activity: true \}/);
+  assert.match(adminSource, /renderActivityHistoryContent\(post\s*=>\s*noticeEdit\(post, true\)\)/);
   assert.match(adminSource, /setSelectedNoticeBoardId\(item\.board_id\)/);
   assert.match(adminSource, /setBoardManagementScope\("notices"\)/);
   assert.match(adminSource, /setBoardManagementBoardId\(item\.board_id\)/);
   assert.match(adminSource, /setBoardManagementTab\("content"\)/);
+});
+
+test("상조회와 건의 목록은 상태와 게시판을 서버에 전달하고 대시보드에서는 기존 집계를 사용한다", () => {
+  const managedCaseQueries = adminSource.slice(
+    adminSource.indexOf("const managedMutualAid ="),
+    adminSource.indexOf("const activityHistory ="),
+  );
+  assert.match(managedCaseQueries, /boardId: noticeQueryPolicy\.mutualAidBoardId,\s*filter: mutualAidFilter/);
+  assert.match(managedCaseQueries, /boardId: noticeQueryPolicy\.suggestionBoardId,\s*filter: suggestionFilter/);
+  assert.match(adminSource, /const caseStatus = filter === "all" \? \{\} : \{ case_status: filter \}/);
+  assert.match(adminSource, /page: 1, size: 100, board_type: "mutual_aid"/);
+  assert.match(adminSource, /page: 1, size: 100, board_type: "suggestion"/);
+});
+
+test("건의사항 답변 관리 버튼은 관리자 웹 편집 패널을 열고 앱 경로를 유지한다", () => {
+  assert.match(adminSource, /<SuggestionAdminCard[\s\S]*?onOpen=\{Platform\.OS === "web" \? \(\) => setSelectedSuggestionId\(item\.id\) : undefined\}/);
+  assert.match(adminSource, /<AdminRequestPanel[\s\S]*?item=\{\{ id: selectedSuggestionId, kind: "suggestion", author_label: "익명" \}\}/);
+  const card = adminSource.slice(adminSource.indexOf("export function SuggestionAdminCard"), adminSource.indexOf("export function UserCard"));
+  assert.match(card, /onPress=\{onOpen \?\? \(\(\) => router\.push\(`\/board\/post\/\$\{item\.id\}` as never\)\)\}/);
 });
 
 test("건의와 상조회 통합 쿼리는 선택한 실제 게시판 ID를 사용하고 대시보드는 집계한다", () => {

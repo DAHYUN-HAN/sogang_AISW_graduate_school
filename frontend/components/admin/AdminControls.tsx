@@ -1266,7 +1266,7 @@ export function MutualAidAdminCard({ item, onOpen }: { item: PostListItem; onOpe
 }
 
 
-export function SuggestionAdminCard({ item }: { item: PostListItem }) {
+export function SuggestionAdminCard({ item, onOpen }: { item: PostListItem; onOpen?: () => void }) {
   const boardTheme = useAdminBoardWebTheme();
   const answered = item.suggestion?.status === "answered";
   return (
@@ -1287,7 +1287,7 @@ export function SuggestionAdminCard({ item }: { item: PostListItem }) {
       <ActionButton
         icon={answered ? "create-outline" : "chatbox-ellipses-outline"}
         label={answered ? "답변 확인 · 수정" : "답변 작성"}
-        onPress={() => router.push(`/board/post/${item.id}` as never)}
+        onPress={onOpen ?? (() => router.push(`/board/post/${item.id}` as never))}
         tone={boardTheme ? "outline" : "primary"}
       />
     </View>
