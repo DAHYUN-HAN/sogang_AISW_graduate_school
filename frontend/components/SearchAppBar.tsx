@@ -56,7 +56,7 @@ export default function SearchAppBar({
           onSubmitEditing={onSubmit}
           returnKeyType="search"
           placeholder={placeholder}
-          placeholderTextColor={SUBTLE}
+          placeholderTextColor="#A6ACB7" // 피그마 12/09(20번): 입력 전 안내 문구. 돋보기는 #8A919C 그대로
           style={[styles.input, { outlineStyle: "none" } as never]}
         />
         {value ? (

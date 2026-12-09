@@ -467,12 +467,12 @@ export default function RegisterScreen() {
               <Text style={styles.heading}>기본 정보를 입력해주세요</Text>
               <View style={styles.field}>
                 <Text style={styles.label}>이름</Text>
-                <FieldInput hasError={Boolean(errors.nickname)} value={nickname} onChangeText={(value) => { setNickname(value); setErrors((current) => ({ ...current, nickname: undefined, form: undefined })); }} placeholder="이름" placeholderTextColor={COLORS.tertiary} style={styles.input} />
+                <FieldInput hasError={Boolean(errors.nickname)} value={nickname} onChangeText={(value) => { setNickname(value); setErrors((current) => ({ ...current, nickname: undefined, form: undefined })); }} placeholder="이름" placeholderTextColor={COLORS.subtle} style={styles.input} />
                 <FieldError message={errors.nickname} />
               </View>
               <View style={styles.field}>
                 <Text style={styles.label}>기수</Text>
-                <FieldInput hasError={Boolean(errors.cohort)} value={cohort} onChangeText={(value) => { setCohort(value.replace(/\D/g, "").slice(0, 3)); setErrors((current) => ({ ...current, cohort: undefined })); }} keyboardType="number-pad" placeholder="숫자만 입력 (예: 72)" placeholderTextColor={COLORS.tertiary} style={styles.input} />
+                <FieldInput hasError={Boolean(errors.cohort)} value={cohort} onChangeText={(value) => { setCohort(value.replace(/\D/g, "").slice(0, 3)); setErrors((current) => ({ ...current, cohort: undefined })); }} keyboardType="number-pad" placeholder="숫자만 입력 (예: 72)" placeholderTextColor={COLORS.subtle} style={styles.input} />
                 <FieldError message={errors.cohort} />
               </View>
               <View style={styles.field}>
@@ -485,17 +485,17 @@ export default function RegisterScreen() {
               </View>
               <View style={styles.field}>
                 <Text style={styles.label}>연락처</Text>
-                <FieldInput hasError={Boolean(errors.phone)} value={phone} onChangeText={(value) => { setPhone(value.replace(/\D/g, "").slice(0, 11)); setErrors((current) => ({ ...current, phone: undefined })); }} keyboardType="phone-pad" placeholder="숫자만 입력 (예: 01012345678)" placeholderTextColor={COLORS.tertiary} style={styles.input} />
+                <FieldInput hasError={Boolean(errors.phone)} value={phone} onChangeText={(value) => { setPhone(value.replace(/\D/g, "").slice(0, 11)); setErrors((current) => ({ ...current, phone: undefined })); }} keyboardType="phone-pad" placeholder="숫자만 입력 (예: 01012345678)" placeholderTextColor={COLORS.subtle} style={styles.input} />
                 <FieldError message={errors.phone} />
               </View>
               <View style={styles.field}>
                 <Text style={styles.label}>비밀번호</Text>
-                <FieldInput hasError={Boolean(errors.password)} value={password} onChangeText={(value) => { setPassword(value); setErrors((current) => ({ ...current, password: undefined })); }} secureTextEntry placeholder="비밀번호" placeholderTextColor={COLORS.tertiary} style={styles.input} />
+                <FieldInput hasError={Boolean(errors.password)} value={password} onChangeText={(value) => { setPassword(value); setErrors((current) => ({ ...current, password: undefined })); }} secureTextEntry placeholder="비밀번호" placeholderTextColor={COLORS.subtle} style={styles.input} />
                 {errors.password ? <FieldError message={errors.password} /> : <Text style={styles.passwordHelper}>영문, 숫자, 특수문자 포함 8자 이상</Text>}
               </View>
               <View style={styles.field}>
                 <Text style={styles.label}>비밀번호 확인</Text>
-                <FieldInput hasError={Boolean(errors.passwordConfirm)} value={passwordConfirm} onChangeText={(value) => { setPasswordConfirm(value); setErrors((current) => ({ ...current, passwordConfirm: undefined })); }} secureTextEntry placeholder="비밀번호 확인" placeholderTextColor={COLORS.tertiary} style={styles.input} />
+                <FieldInput hasError={Boolean(errors.passwordConfirm)} value={passwordConfirm} onChangeText={(value) => { setPasswordConfirm(value); setErrors((current) => ({ ...current, passwordConfirm: undefined })); }} secureTextEntry placeholder="비밀번호 확인" placeholderTextColor={COLORS.subtle} style={styles.input} />
                 <FieldError message={errors.passwordConfirm} />
               </View>
               {/* Figma SignUp-Step3-Error 약관동의블록: 동의 줄 아래 6에 오류 문구를 붙인다. */}
@@ -581,7 +581,7 @@ const styles = StyleSheet.create({
   statusLeft: { flexShrink: 1, minWidth: 0 },
   resendControlTrailing: { marginLeft: "auto" },
   resendLink: { color: COLORS.primary, fontSize: 13, fontWeight: "400", lineHeight: 16 }, // Figma "재전송 (04:59)": Regular 13/16
-  resendLinkDisabled: { color: "#999EA8" }, // Figma SignUp-Step2-Resent: 재전송 뒤 카운트다운은 회색
+  resendLinkDisabled: { color: COLORS.subtle }, // 피그마 12/09(20번): #999EA8 → #A6ACB7. SignUp-Step2-Resent: 재전송 뒤 카운트다운은 회색
   errorText: { flexShrink: 1, color: COLORS.danger, fontSize: 12, fontWeight: "400", lineHeight: 14 }, // Figma: error/500 Regular 12/14
   errorTextMultiline: { lineHeight: 17.4 }, // Figma SignUp-Step2-Failed: 두 줄 문구 줄 높이 145%
   successText: { color: "#3B6D11", fontSize: 12, fontWeight: "400", lineHeight: 15 }, // Figma: success green Regular 12/15
@@ -589,7 +589,7 @@ const styles = StyleSheet.create({
   passwordHelper: { color: COLORS.subtle, fontSize: 12, fontWeight: "400", lineHeight: 18 }, // Figma: Regular 12
   selectField: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderRadius: 8, paddingHorizontal: 14, paddingVertical: 12 }, // Figma: px14 py12 (테두리는 FieldBorder)
   selectText: { color: COLORS.text, fontSize: 14, fontWeight: "400" },
-  selectPlaceholder: { color: COLORS.tertiary },
+  selectPlaceholder: { color: COLORS.subtle }, // 피그마 12/09(20번): 입력 전 안내는 #A6ACB7
   primaryButton: { height: BUTTON_HEIGHT, outlineStyle: "none" as never, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: COLORS.primary }, // Figma: 48h
   validationDisabledButton: { backgroundColor: DISABLED_BUTTON.bg },
   validationDisabledButtonText: { color: DISABLED_BUTTON.fg },

@@ -488,7 +488,7 @@ const styles = StyleSheet.create({
   statusLeft: { flexShrink: 1, minWidth: 0 },
   resendControlTrailing: { marginLeft: "auto" },
   resendLink: { color: COLORS.primary, fontSize: 13, fontWeight: "400", lineHeight: 16 }, // Figma 타이머행: Regular 13/16
-  resendLinkDisabled: { color: "#999EA8" }, // Figma FindPassword-Resent: 재전송 뒤 카운트다운은 회색 (처음 발송은 파랑, FindPassword-Sent)
+  resendLinkDisabled: { color: COLORS.subtle }, // 피그마 12/09(20번): #999EA8 → #A6ACB7. FindPassword-Resent: 재전송 뒤 카운트다운은 회색 (처음 발송은 파랑, FindPassword-Sent)
   passwordHelper: { color: COLORS.subtle, fontSize: 12, fontWeight: "400", lineHeight: 18 }, // Figma: Regular 12
   primaryButton: {
     height: BUTTON_HEIGHT,

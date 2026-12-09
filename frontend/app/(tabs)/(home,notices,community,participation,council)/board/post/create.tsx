@@ -2550,8 +2550,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   evidenceImageHint: {
-    // Figma MutualAidApply-ImageMode-Error: Regular 13/16 #999EA8
-    color: "#999EA8",
+    // Figma MutualAidApply-ImageMode-Error: Regular 13/16 (12/09 20번: #999EA8 → #A6ACB7)
+    color: "#A6ACB7",
     fontSize: 13,
     fontWeight: "400",
     lineHeight: 16,
@@ -2591,16 +2591,6 @@ const styles = StyleSheet.create({
     gap: 6,
     borderRadius: 8,
     paddingVertical: 10,
-  },
-  evidenceFileButtonText: {
-    flex: 1,
-    flexShrink: 1,
-    minWidth: 0,
-    flexWrap: "wrap",
-    color: "#999EA8", // Figma 13/16 #999EA8
-    fontSize: 13,
-    fontWeight: "400",
-    lineHeight: 16,
   },
   evidenceThumbArea: {
     width: "100%",

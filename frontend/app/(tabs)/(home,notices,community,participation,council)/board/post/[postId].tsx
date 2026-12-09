@@ -1228,7 +1228,7 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
         {hasMutualAidEvidenceFiles ? (
           <View style={[styles.infoRow, styles.mutualAidInfoRow, styles.mutualAidInfoRowLast]}>
             <Text style={[styles.infoLabel, styles.mutualAidInfoLabel]}>증빙서류</Text>
-            {/* Figma 증빙이미지: 96×96, #EDF0F5, 테두리 1 #E1E4E9, r8, 이미지 아이콘 24 #999EA8. 원본은 표시하지 않는다. */}
+            {/* Figma 증빙이미지: 96×96, #EDF0F5, 테두리 1 #E1E4E9, r8, 이미지 아이콘 24(색은 ImagePlaceholderIcon 기본값). 원본은 표시하지 않는다. */}
             <View style={styles.mutualAidEvidenceTiles}>
               {visibleAttachments.map((attachment) => (
                 <Pressable
@@ -1255,7 +1255,7 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
                   }}
                   style={styles.mutualAidEvidenceTile}
                 >
-                  <ImagePlaceholderIcon size={24} color="#999EA8" />
+                  <ImagePlaceholderIcon size={24} />
                   {attachment.content_type.startsWith("image/") ? (
                     <MediaImageBackground media={attachment} imageStyle={styles.mutualAidEvidenceTileImage} style={styles.mutualAidEvidenceTileFill} />
                   ) : null}
@@ -1833,7 +1833,7 @@ const styles = StyleSheet.create({
   reportScroller: { flexGrow: 0 },
   // Figma ReasonSheet: 제목 아래 4에 안내(13, 높이 16), 그 아래 20에 첫 사유(y99).
   reportSheetSubtitle: {
-    color: "#6B727D",
+    color: "#6B7280", // 피그마 12/09(20번): #6B727D 없앰
     fontSize: 13,
     fontWeight: "400",
     lineHeight: 16,

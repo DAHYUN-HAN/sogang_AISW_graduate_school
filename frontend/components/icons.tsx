@@ -69,8 +69,9 @@ export function NoticeTabIcon({ size = 22, color = TAB_INACTIVE }: IconProps) {
   );
 }
 
-// 참여활동 상세 대표 이미지 플레이스홀더 — 디자인 icon/image 36px, stroke 1.7 #999999.
-export function ImagePlaceholderIcon({ size = 36, color = "#999999" }: IconProps) {
+// 빈 사진 자리 아이콘 — 디자인 icon/image, stroke 1.7. 사진이 덮어 실제로는 거의 보이지 않아,
+// 피그마의 #999999·#999EA8 대신 회색 단계 안의 #A6ACB7 하나로 둔다(12/09 결정).
+export function ImagePlaceholderIcon({ size = 36, color = "#A6ACB7" }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 36 36" fill="none">
       <Rect x={4.5} y={6} width={27} height={24} rx={3} stroke={color} strokeWidth={1.7} />
