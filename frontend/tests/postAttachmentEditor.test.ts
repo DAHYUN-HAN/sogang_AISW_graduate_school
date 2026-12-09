@@ -10,7 +10,7 @@ const document: Item = { ...photo, id: 2, content_type: "application/pdf", origi
 const replacement: Item = { ...photo, id: 3, original_filename: "replacement.png" };
 const replacementDocument: Item = { ...document, id: 3, original_filename: "replacement.pdf" };
 
-function editorHarness(isPrivate = false) {
+function editorHarness(isPrivate = false, limit?: number) {
   const path = "components/PostAttachmentEditor.tsx";
   assert.ok(existsSync(path), "The shared attachment editor is implemented");
   const code = ts.transpileModule(readFileSync(path, "utf8"), {
@@ -20,6 +20,7 @@ function editorHarness(isPrivate = false) {
   let result: Item[] = [];
   let failure = false;
   let cursor = 0;
+  let limitReached = 0;
   const state: any[] = [];
   const busy: boolean[] = [];
   const pickerCalls: unknown[][] = [];
@@ -36,10 +37,12 @@ function editorHarness(isPrivate = false) {
       if (id === "react") return {
         useState: (initial: unknown) => { const i = cursor++; if (!(i in state)) state[i] = initial; return [state[i], (value: unknown) => { state[i] = value; }]; },
         useRef: (initial: unknown) => { const i = cursor++; if (!(i in state)) state[i] = { current: initial }; return state[i]; },
+        useCallback: (fn: unknown) => fn,
       };
       if (id === "react-native") return { View: "View", Text: "Text", Pressable: "Pressable", Platform: { OS: "web" }, Keyboard: { dismiss: () => {} }, StyleSheet: { create: (x: unknown) => x } };
       if (id === "@expo/vector-icons") return { Ionicons: "Icon" };
       if (id === "./icons") return { AttachFileIcon: "AttachFileIcon", AttachmentDocumentIcon: "AttachmentDocumentIcon", AttachmentRemoveIcon: "AttachmentRemoveIcon", CloseIcon: "CloseIcon" };
+      if (id === "./PhotoTiles") return { usePhotoGridTile: () => ({ onLayout: () => {}, size: 74 }), PhotoAddTile: "PhotoAddTile", PhotoRemoveBadge: "PhotoRemoveBadge", PHOTO_REMOVE_INSET: 4 };
       if (id.includes("mediaPicker")) return { pickAndUploadImages: picker, pickAndUploadDocuments: picker };
       if (id.includes("useMediaAccessUrl")) return { resolveMediaAccessUrl: async () => "/signed-file" };
       if (id.includes("mediaOpener")) return { openMediaUrl: async (url: string, options: any) => options.assignWebLocation(url) };
@@ -50,7 +53,7 @@ function editorHarness(isPrivate = false) {
   });
   const render = () => {
     cursor = 0;
-    return module.exports.default({ attachments: items, isPrivate, title: isPrivate ? "증빙파일" : undefined, onUploadingChange: (value: boolean) => busy.push(value), onChange: (next: any) => { items = typeof next === "function" ? next(items) : next; } });
+    return module.exports.default({ attachments: items, isPrivate, limit, onLimitReached: () => { limitReached += 1; }, title: isPrivate ? "증빙파일" : undefined, onUploadingChange: (value: boolean) => busy.push(value), onChange: (next: any) => { items = typeof next === "function" ? next(items) : next; } });
   };
   function nodes(node: any): any[] {
     if (!node || typeof node !== "object") return [];
@@ -68,7 +71,7 @@ function editorHarness(isPrivate = false) {
     assert.ok(button, `Missing action: ${label}`);
     await button.props.onPress();
   };
-  return { press, render, nodes, texts, busy, pickerCalls, opened, items: () => items, select: (value: Item[]) => { result = value; }, fail: () => { failure = true; } };
+  return { press, render, nodes, texts, busy, pickerCalls, opened, items: () => items, setItems: (value: Item[]) => { items = value; }, limitReached: () => limitReached, select: (value: Item[]) => { result = value; }, fail: () => { failure = true; } };
 }
 
 test("community attachment editor matches the approved single-button attachment design", () => {
@@ -101,6 +104,23 @@ test("community attachment editor matches the approved single-button attachment 
   assert.equal(openDocumentButton.props.style.marginVertical, -12);
   assert.equal(removeDocumentButton.props.style[0].height, 42);
   assert.equal(removeDocumentButton.props.style[0].margin, -12);
+});
+
+// 피그마 12/09: 글쓰기 사진 줄 끝 추가 칸(개수/20), 안내 문구 (최대 20개), 20개가 차면 추가 칸을 숨긴다.
+test("글쓰기 첨부는 최대 20개: 추가 칸에 개수를 보이고 남은 만큼만 고르게 한다", async () => {
+  const h = editorHarness(false, 20);
+  const rendered = h.render();
+  assert.ok(h.texts(rendered).includes("※ JPG, PNG, PDF, DOCX 첨부 가능 (최대 20개)"));
+  const addTile = h.nodes(rendered).find((node) => node.type === "PhotoAddTile");
+  assert.deepEqual({ count: addTile.props.count, limit: addTile.props.limit }, { count: 2, limit: 20 });
+  h.select([replacement]);
+  await h.press("첨부 추가");
+  assert.equal((h.pickerCalls[0][2] as { maxSelection: number }).maxSelection, 18);
+  h.setItems(Array.from({ length: 20 }, (_, index) => ({ ...photo, id: 100 + index, original_filename: `p${index}.png` })));
+  assert.ok(!h.nodes(h.render()).some((node) => node.type === "PhotoAddTile"));
+  await h.press("파일 첨부");
+  assert.equal(h.limitReached(), 1);
+  assert.equal(h.pickerCalls.length, 1);
 });
 
 test("removing an existing photo preserves the existing document", async () => {

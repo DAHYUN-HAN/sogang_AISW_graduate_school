@@ -20,6 +20,7 @@ import ClubOperationStatusField from "../../../../../components/ClubOperationSta
 import { operationStatus } from "../../../../../utils/participationGuide";
 import LoadingState from "../../../../../components/LoadingState";
 import PostAttachmentEditor from "../../../../../components/PostAttachmentEditor";
+import { PHOTO_REMOVE_INSET, PhotoAddTile, PhotoRemoveBadge, usePhotoGridTile } from "../../../../../components/PhotoTiles";
 import SelectionSheet, { type SelectionOption } from "../../../../../components/SelectionSheet";
 import { FIELD_BORDER, FIELD_PLACEHOLDER_COLOR } from "../../../../../components/FieldBorder";
 import PostFormAppBar from "../../../../../components/PostFormAppBar";
@@ -72,6 +73,7 @@ import {
 } from "../../../../../utils/mutualAid";
 import {
   PHOTO_ALBUM_IMAGE_SELECTION_LIMIT,
+  POST_ATTACHMENT_LIMIT,
   participationGuideImageSections,
   postImageSelectionLimit,
   replaceParticipationGuideRepresentative,
@@ -292,6 +294,9 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
   const [submitted, setSubmitted] = useState(false);
   const pendingSubmitNavigation = useRef<(() => void) | null>(null);
   const [notice, setNotice] = useState<NoticeModalContent | null>(null);
+  // 첨부 사진 줄(피그마 12/09): 4칸 균등 + 간격 8. 활동 인증은 사진 상자 안쪽 16(테두리 1 + 여백 15) 양쪽을 뺀다.
+  const activityPhotoGrid = usePhotoGridTile(66, 30);
+  const evidencePhotoGrid = usePhotoGridTile(74);
   // 업로드 실패 원인에 따라 토스트와 모달을 나눠 보여준다.
   const showUploadFailure = useCallback((error: unknown, imagesOnly = false) => {
     const feedback = uploadFailureFeedback(error, imagesOnly);
@@ -508,6 +513,8 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
   } = participationGuideImageSections(attachments);
   const albumImageSelectionLimit = postImageSelectionLimit(boardType, attachmentIds.length);
   const isAlbumImageLimitReached = isAlbum && albumImageSelectionLimit === 0;
+  // 활동 인증도 사진 최대 20장(피그마 12/09). 장수 계산은 사진첩과 같은 postImageSelectionLimit을 쓴다.
+  const isActivityImageLimitReached = isActivity && albumImageSelectionLimit === 0;
   const syncParticipants = (items: ActivityParticipant[]) => {
     setSelectedParticipants(items);
     setValue("participants", items.map(formatActivityParticipant).join(", "), { shouldValidate: true });
@@ -756,7 +763,7 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
         setMissingRequiredAttachment(false);
         setAttachments((current) => {
           const next = [...current, ...uploaded];
-          return isAlbum ? next.slice(0, PHOTO_ALBUM_IMAGE_SELECTION_LIMIT) : next;
+          return isAlbum || isActivity ? next.slice(0, PHOTO_ALBUM_IMAGE_SELECTION_LIMIT) : next;
         });
       }
     } catch (error) {
@@ -767,22 +774,24 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
   };
 
   const pickPostImages = () => {
-    if (isAlbumImageLimitReached) {
+    if (isAlbumImageLimitReached || isActivityImageLimitReached) {
       showToast(TOAST_INFO_MESSAGES.albumPhotoLimit, "info");
       return Promise.resolve([]);
     }
     return pickAndUploadImages(
       undefined,
-      isAlbum
+      isAlbum || isActivity
         ? {
             maxSelection: albumImageSelectionLimit,
             retainSuccessfulUploads: true,
             onBatchIssue: ({ uploadedCount, failedCount, skippedCount }) => {
+              // 활동 인증은 20장을 넘겨 고르면 남은 만큼만 올리고 안내 토스트로 알린다(2026-12-09 사용자 결정).
+              if (isActivity && skippedCount > 0) showToast(TOAST_INFO_MESSAGES.albumPhotoLimit, "info");
               const messages = [
-                skippedCount > 0 ? `게시글당 최대 20장까지 등록할 수 있어 ${skippedCount}장은 제외했어요.` : null,
+                skippedCount > 0 && !isActivity ? `게시글당 최대 20장까지 등록할 수 있어 ${skippedCount}장은 제외했어요.` : null,
                 failedCount > 0 ? `${uploadedCount}장은 추가했고 ${failedCount}장은 업로드하지 못했어요.` : null,
               ].filter((message): message is string => Boolean(message));
-              setNotice({ title: "사진 업로드 안내", body: messages.join("\n") });
+              if (messages.length > 0) setNotice({ title: "사진 업로드 안내", body: messages.join("\n") });
             },
           }
         : undefined,
@@ -1104,31 +1113,36 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
             <View style={styles.activityFieldGroup}>
               <Pressable disabled={isUploading} onPress={selectFile} style={[styles.activityPhotoBox, missingRequiredAttachment ? styles.borderOnlyError : null]}>
                 {imageAttachments.length > 0 ? (
-                  <View style={styles.activityPhotoGrid}>
+                  <View style={styles.activityPhotoGrid} onLayout={activityPhotoGrid.onLayout}>
                     {imageAttachments.map((attachment) => {
                       return (
-                        <MediaImageBackground key={attachment.id} media={attachment} imageStyle={styles.activityPhotoTileImage} style={styles.activityPhotoTile}>
+                        <MediaImageBackground key={attachment.id} media={attachment} imageStyle={styles.activityPhotoTileImage} style={[styles.activityPhotoTile, { width: activityPhotoGrid.size, height: activityPhotoGrid.size }]}>
                           <Pressable
                             accessibilityLabel={`${attachment.original_filename} 삭제`}
-                            hitSlop={6}
+                            hitSlop={10}
                             onPress={() => setAttachments((current) => current.filter((item) => item.id !== attachment.id))}
                             style={styles.activityPhotoRemove}
                           >
-                            <CloseIcon size={12} color="#FFFFFF" />
+                            <PhotoRemoveBadge />
                           </Pressable>
                         </MediaImageBackground>
                       );
                     })}
-                    <View style={styles.activityPhotoAddTile}>
-                      <Ionicons name="add" size={20} color={COLORS.subtle} />
-                    </View>
+                    {/* 20장이 다 차면 추가 칸을 숨긴다(피그마 12/09). */}
+                    {imageAttachments.length < POST_ATTACHMENT_LIMIT ? (
+                      <PhotoAddTile size={activityPhotoGrid.size} count={imageAttachments.length} limit={POST_ATTACHMENT_LIMIT} />
+                    ) : null}
                   </View>
                 ) : (
                   <>
                     <CameraAddIcon size={26} />
-                    <Text style={styles.activityPhotoText}>
-                      활동 사진을 추가해주세요
-                    </Text>
+                    <View style={styles.activityPhotoTexts}>
+                      {/* 피그마 Activity/Verify 문구 그대로(12/09) */}
+                      <Text style={styles.activityPhotoText}>
+                        활동 사진을 추가하세요
+                      </Text>
+                      <Text style={styles.activityPhotoLimitText}>{`(최대 ${POST_ATTACHMENT_LIMIT}장)`}</Text>
+                    </View>
                   </>
                 )}
               </Pressable>
@@ -1601,21 +1615,21 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
             </View>
             {evidenceMode === "file" ? (
               <View style={styles.evidenceImageSection}>
-                {/* Figma MutualAidApply-ImageAttached: 사진을 붙이면 안내문 자리에 80x80 썸네일이 온다. */}
+                {/* Figma MutualAidApply-ImageAttached: 사진을 붙이면 안내문 자리에 썸네일이 온다(12/09: 4칸 균등, 360 폭에서 74). */}
                 {imageAttachments.length > 0 ? (
-                  <View style={styles.evidenceThumbArea}>
+                  <View style={styles.evidenceThumbArea} onLayout={evidencePhotoGrid.onLayout}>
                     {imageAttachments.map((attachment) => (
-                      <View key={attachment.id} style={styles.evidenceThumbWrap}>
-                        <MediaImageBackground media={attachment} imageStyle={styles.evidenceThumbImage} style={styles.evidenceThumb} />
+                      <View key={attachment.id} style={{ width: evidencePhotoGrid.size, height: evidencePhotoGrid.size }}>
+                        <MediaImageBackground media={attachment} imageStyle={styles.evidenceThumbImage} style={[styles.evidenceThumb, { width: evidencePhotoGrid.size, height: evidencePhotoGrid.size }]} />
                         <Pressable
                           accessibilityLabel={`${attachment.original_filename} 삭제`}
                           accessibilityRole="button"
                           disabled={isSubmitting}
-                          hitSlop={11}
+                          hitSlop={10}
                           onPress={() => setAttachments((current) => current.filter((item) => item.id !== attachment.id))}
                           style={styles.evidenceThumbRemove}
                         >
-                          <CloseIcon size={10} color="#FFFFFF" />
+                          <PhotoRemoveBadge />
                         </Pressable>
                       </View>
                     ))}
@@ -1735,6 +1749,11 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
           onUploadingChange={setIsUploading}
           onError={showUploadFailure}
           disabled={createMutation.isPending || updateMutation.isPending}
+          // 피그마 12/09: 글쓰기는 사진+문서 합쳐 최대 20개.
+          limit={POST_ATTACHMENT_LIMIT}
+          onLimitReached={() => showToast(TOAST_INFO_MESSAGES.attachmentLimit, "info")}
+          // 20개를 넘겨 고르면 남은 만큼만 올리고 같은 안내 토스트로 알린다(2026-12-09 사용자 결정).
+          onLimitSkipped={() => showToast(TOAST_INFO_MESSAGES.attachmentLimit, "info")}
           onLayout={(event) => { attachSectionTop.current = event.nativeEvent.layout.y; }}
           onActionsLayout={(event) => { attachActionsBottom.current = event.nativeEvent.layout.y + event.nativeEvent.layout.height; }}
         />
@@ -2146,14 +2165,21 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.bg,
     overflow: "hidden",
   },
+  // 피그마 Activity/Verify-PhotoPreview(12/09): 사진 상자 안쪽 16(테두리 1 + 여백 15), 4칸 균등 + 간격 8.
   activityPhotoGrid: {
     width: "100%",
     height: "100%",
     flexDirection: "row",
     alignItems: "flex-start",
+    alignContent: "flex-start",
     flexWrap: "wrap",
-    gap: 10,
-    padding: 12,
+    gap: 8,
+    padding: 15,
+  },
+  // 빈 상자 안내 두 줄 사이 2(피그마 '안내 문구' gap 2).
+  activityPhotoTexts: {
+    alignItems: "center",
+    gap: 2,
   },
   activityPhotoText: {
     color: "#A6ACB7",
@@ -2161,36 +2187,25 @@ const styles = StyleSheet.create({
     fontWeight: "400",
     lineHeight: 16,
   },
+  activityPhotoLimitText: {
+    color: "#A6ACB7", // 피그마: '(최대 20장)' 12 Regular
+    fontSize: 12,
+    fontWeight: "400",
+    lineHeight: 14,
+  },
+  // 크기는 activityPhotoGrid(usePhotoGridTile)가 정한다. 360 폭에서 66.
   activityPhotoTile: {
-    width: 62,
-    height: 62,
     overflow: "hidden",
-    borderRadius: 7,
+    borderRadius: 8,
     backgroundColor: COLORS.primary100,
   },
   activityPhotoTileImage: {
-    borderRadius: 7,
+    borderRadius: 8,
   },
   activityPhotoRemove: {
     position: "absolute",
-    top: 4,
-    right: 4,
-    width: 18,
-    height: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 9,
-    backgroundColor: "rgba(17,24,39,0.65)",
-  },
-  activityPhotoAddTile: {
-    width: 62,
-    height: 62,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 7,
-    backgroundColor: COLORS.page,
+    top: PHOTO_REMOVE_INSET,
+    right: PHOTO_REMOVE_INSET,
   },
   activityPhotoPreview: {
     width: "100%",
@@ -2588,6 +2603,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   evidenceThumbArea: {
+    width: "100%",
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
@@ -2596,13 +2612,8 @@ const styles = StyleSheet.create({
     // 그 뒤에 붙으므로, 남은 7만 위 패딩으로 둔다.
     paddingTop: 7,
   },
-  evidenceThumbWrap: {
-    width: 80,
-    height: 80,
-  },
+  // 크기는 evidencePhotoGrid(usePhotoGridTile)가 정한다. 360 폭에서 74.
   evidenceThumb: {
-    width: 80,
-    height: 80,
     borderRadius: 8,
     overflow: "hidden",
     alignItems: "center",
@@ -2619,16 +2630,11 @@ const styles = StyleSheet.create({
   evidenceThumbImage: {
     borderRadius: 8,
   },
+  // 피그마 12/09: 글쓰기와 같은 ⓧ 16을 사진 안쪽 위·오른쪽 4에 둔다(예전 22 · 사진 밖 걸침).
   evidenceThumbRemove: {
     position: "absolute",
-    top: -6,
-    right: -2, // Figma: left 60 of 80 → 우측으로 2px 돌출
-    width: 22,
-    height: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 11,
-    backgroundColor: "rgba(33, 36, 41, 0.8)",
+    top: PHOTO_REMOVE_INSET,
+    right: PHOTO_REMOVE_INSET,
   },
   evidenceLinkField: {
     ...FIELD_BORDER.normal, // 입력 칸 공통 원칙(FieldBorder)

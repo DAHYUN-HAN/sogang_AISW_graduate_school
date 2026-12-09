@@ -195,7 +195,7 @@ test("비밀번호 변경 성공은 다시 로그인 안내 모달을 띄운다"
 
 // 글 수정도 글쓰기 화면(create.tsx)의 수정 모드라 같은 코드가 등록·수정 모두에서 안내한다.
 test("사진첩 20장 안내는 등록·수정 화면 모두 안내 토스트로 띄운다", () => {
-  assert.match(createSource, /if \(isAlbumImageLimitReached\) \{\s*showToast\(TOAST_INFO_MESSAGES\.albumPhotoLimit, "info"\);/);
+  assert.match(createSource, /if \(isAlbumImageLimitReached \|\| isActivityImageLimitReached\) \{\s*showToast\(TOAST_INFO_MESSAGES\.albumPhotoLimit, "info"\);/);
 });
 
 test("댓글 삭제 실패는 확인창을 닫고 오류 토스트로 알린다", () => {

@@ -103,7 +103,17 @@ type DocumentUploadOptions = {
   multiple?: boolean;
   accept?: string;
   types?: string | string[];
+  /** 이만큼만 올리고 나머지는 올리지 않는다(글쓰기 첨부 최대 20개). 뺀 개수는 onSkipped로 알린다. */
+  maxSelection?: number;
+  onSkipped?: (skippedCount: number) => void;
 };
+
+function limitSelection<T>(items: T[], options?: DocumentUploadOptions) {
+  if (options?.maxSelection === undefined) return items;
+  const kept = items.slice(0, Math.max(0, Math.trunc(options.maxSelection)));
+  if (kept.length < items.length) options.onSkipped?.(items.length - kept.length);
+  return kept;
+}
 
 export async function pickAndUploadDocuments(onProgress?: UploadProgress, isPrivate = false, options?: DocumentUploadOptions): Promise<MediaAsset[]> {
   // 증빙 이미지처럼 더 좁게 받는 자리가 아니면 안내한 4가지만 받는다. 선택
@@ -112,7 +122,7 @@ export async function pickAndUploadDocuments(onProgress?: UploadProgress, isPriv
   const accept = options?.accept ?? ATTACHMENT_ACCEPT;
 
   if (Platform.OS === "web") {
-    const files = await pickLocalFiles({ accept, multiple: options?.multiple ?? true });
+    const files = limitSelection(await pickLocalFiles({ accept, multiple: options?.multiple ?? true }), options);
     const normalizedFiles = files.map((file) => {
       const type = inferDocumentContentType(file.name, file.type);
       return file.type === type
@@ -135,7 +145,7 @@ export async function pickAndUploadDocuments(onProgress?: UploadProgress, isPriv
     return [];
   }
 
-  const pickedFiles = result.assets.map((asset) => ({
+  const pickedFiles = limitSelection(result.assets, options).map((asset) => ({
     uri: asset.uri,
     name: asset.name || fileNameFromUri(asset.uri, "upload"),
     type: inferDocumentContentType(

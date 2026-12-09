@@ -62,6 +62,7 @@ export const TOAST_INFO_MESSAGES = {
   ledgerLinkMissing: "아직 회계장부 링크가 등록되지 않았어요.",
   alumniDirectoryOpenFailed: "주소록을 열 수 없어요.",
   albumPhotoLimit: "사진은 최대 20장까지 올릴 수 있어요.",
+  attachmentLimit: "첨부는 최대 20개까지 올릴 수 있어요.",
 } as const;
 
 export type ToastMessage = (typeof TOAST_MESSAGES)[keyof typeof TOAST_MESSAGES];
