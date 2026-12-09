@@ -98,11 +98,14 @@ test("비어 있는 필수 칸은 문구 없이 테두리만 빨갛게 한다", 
   // setError의 message가 비어 있어야 칸 아래 문구가 뜨지 않는다.
   assert.match(createSource, /setError\(name, \{ message: "" \}\)/);
   // 폼 밖의 첨부·증빙은 별도 상태로 테두리를 켠다. 활동인증은 첨부 박스,
-  // 상조회는 고른 쪽 증빙 탭이 같은 상태를 본다 — Figma MutualAidApply-*-Error.
+  // 상조회는 비어 있는 곳이 같은 상태를 본다 — Figma MutualAidApply-*-Error(12/09).
   assert.match(createSource, /missingRequiredAttachment \? styles\.borderOnlyError : null/);
-  assert.match(createSource, /showsError \? styles\.evidenceModeTabError : null/);
-  // 링크 입력칸은 회색을 유지한다. 오류는 탭에만 띄운다.
-  assert.doesNotMatch(createSource, /missingRequiredAttachment \? styles\.inputError : null/);
+  assert.match(createSource, /showsUnselectedError \? styles\.evidenceModeTabError : null/);
+  // 이미지 쪽: 파란 선택 모양은 두고 테두리만 빨갛게.
+  assert.match(createSource, /showsSelectedError \? styles\.evidenceModeTabActiveError : null/);
+  assert.match(createSource, /const showsSelectedError = missingRequiredAttachment && active && mode\.key === "file";/);
+  // 링크 쪽: 탭은 그대로, URL 칸이 빨개진다.
+  assert.match(createSource, /missingRequiredAttachment \? styles\.evidenceLinkFieldError : null/);
 });
 
 test("증빙을 아무 쪽도 고르지 않았으면 두 탭 모두 빨갛게 한다", () => {
@@ -110,7 +113,7 @@ test("증빙을 아무 쪽도 고르지 않았으면 두 탭 모두 빨갛게 �
   // 띄우면 토스트만 뜨고 빨간 테두리는 어디에도 안 그려진다.
   assert.match(
     createSource,
-    /const showsError = missingRequiredAttachment && \(active \|\| evidenceMode === null\);/,
+    /const showsUnselectedError = missingRequiredAttachment && evidenceMode === null;/,
   );
   assert.match(createSource, /const \[evidenceMode, setEvidenceMode\] = useState<"file" \| "link" \| null>\(null\)/);
 });
