@@ -1,6 +1,7 @@
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "./AppTypography";
 import { BUTTON_TEXT } from "../utils/buttonText";
+import { POPUP_BUTTON_HEIGHT } from "../utils/buttonHeight";
 import { DIM_BACKDROP } from "../utils/dimBackdrop";
 
 // Figma: Screen/Common/UploadFailModal (1136:57), Screen/Common/RateLimitModal (1142:45)
@@ -87,7 +88,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   confirmButton: {
-    height: 40,
+    height: POPUP_BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,

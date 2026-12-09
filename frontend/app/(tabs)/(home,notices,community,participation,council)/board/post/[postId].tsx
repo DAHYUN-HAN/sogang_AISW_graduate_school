@@ -94,7 +94,7 @@ import SheetRow from "../../../../../components/SheetRow";
 import { DIM_BACKDROP } from "../../../../../utils/dimBackdrop";
 import { CLOSED_CHIP } from "../../../../../utils/closedChip";
 import BusyOverlay from "../../../../../components/BusyOverlay";
-import { BUTTON_HEIGHT } from "../../../../../utils/buttonHeight";
+import { BUTTON_HEIGHT, POPUP_BUTTON_HEIGHT } from "../../../../../utils/buttonHeight";
 import AppBar, { AppBarIconButton } from "../../../../../components/AppBar";
 
 const COLORS = {
@@ -1933,7 +1933,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   confirmCancelButton: {
-    height: 40,
+    height: POPUP_BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
@@ -1948,7 +1948,7 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   confirmDeleteButton: {
-    height: 40,
+    height: POPUP_BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,

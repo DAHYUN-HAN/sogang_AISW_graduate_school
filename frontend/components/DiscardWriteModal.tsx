@@ -1,6 +1,7 @@
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "./AppTypography";
 import { BUTTON_TEXT } from "../utils/buttonText";
+import { POPUP_BUTTON_HEIGHT } from "../utils/buttonHeight";
 import { DIM_BACKDROP } from "../utils/dimBackdrop";
 
 // Figma: Screen/Common/DiscardWriteModal (node 1344:45)
@@ -111,7 +112,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   keepButton: {
-    height: 40,
+    height: POPUP_BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
@@ -126,7 +127,7 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   discardButton: {
-    height: 40,
+    height: POPUP_BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,

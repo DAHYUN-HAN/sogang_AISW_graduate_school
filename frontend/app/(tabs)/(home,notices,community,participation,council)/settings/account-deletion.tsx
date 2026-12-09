@@ -16,7 +16,7 @@ import { AlertCircleIcon, FieldErrorIcon, NoticeAlertIcon } from "../../../../co
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
 import { DISABLED_BUTTON } from "../../../../utils/disabledButton";
 import { DIM_BACKDROP } from "../../../../utils/dimBackdrop";
-import { BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
+import { BUTTON_HEIGHT, POPUP_BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF",
   text: "#15171C",
@@ -327,7 +327,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: "#F4F5F7",
-    height: BUTTON_HEIGHT,
+    // 피그마 12/09: 팝업 버튼은 40 (비밀번호 입력 칸은 48 그대로)
+    height: POPUP_BUTTON_HEIGHT,
   },
   modalCancelText: { ...BUTTON_TEXT, color: COLORS.muted, fontWeight: "500" },
   modalDeleteButton: {
@@ -336,7 +337,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: COLORS.danger,
-    height: BUTTON_HEIGHT,
+    height: POPUP_BUTTON_HEIGHT,
   },
   modalDeleteText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "500" },
 });
