@@ -1919,7 +1919,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   confirmBody: {
-    color: "#4B5160",
+    color: "#6B7280", // 피그마 12/09: 팝업 본문 #4B5160→#6B7280 (버튼 글자는 #4B5160 그대로)
     fontSize: 14,
     fontWeight: "400",
     lineHeight: 22,
@@ -2332,7 +2332,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#E4E6EA", // Figma: 마감 버튼 배경
   },
   joinButtonClosedText: {
-    color: "#999EA8", // Figma: 마감 버튼 텍스트
+    color: "#A6ACB7", // Figma 12/09: 마감 버튼 텍스트
   },
   infoBox: {
     borderTopWidth: 1,

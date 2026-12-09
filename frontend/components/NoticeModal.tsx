@@ -10,7 +10,8 @@ import { DIM_BACKDROP } from "../utils/dimBackdrop";
 const COLORS = {
   surface: "#FFFFFF",
   text: "#15171C",
-  body: "#4B5160",
+  body: "#6B7280", // 피그마 12/09: 팝업 본문 #4B5160→#6B7280
+  button: "#4B5160", // 흰 버튼 글자는 그대로
   border: "#E1E4E9",
   primary: "#2761FF",
 };
@@ -97,7 +98,7 @@ const styles = StyleSheet.create({
   },
   confirmText: {
     ...BUTTON_TEXT,
-    color: COLORS.body,
+    color: COLORS.button,
     fontWeight: "500",
   },
   confirmButtonPrimary: {

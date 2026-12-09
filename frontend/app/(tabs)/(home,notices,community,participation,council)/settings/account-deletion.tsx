@@ -315,8 +315,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 20,
   },
-  modalTitle: { color: COLORS.text, fontSize: 17, fontWeight: "600", textAlign: "center" },
-  modalBody: { color: COLORS.muted, fontSize: 13, fontWeight: "400", textAlign: "center" },
+  // 피그마 12/09: 다른 확인 팝업과 같게 제목 18 Medium · 본문 14 · '탈퇴하기' Medium
+  modalTitle: { color: COLORS.text, fontSize: 18, fontWeight: "500", textAlign: "center" },
+  modalBody: { color: COLORS.muted, fontSize: 14, fontWeight: "400", textAlign: "center" },
   // Figma AccountDelete-PasswordModal-SubmitError: 두 줄로 넘어가도 아이콘은 첫 줄 옆
   modalErrorRow: { flexDirection: "row", alignItems: "flex-start", gap: 4 },
   modalActions: { flexDirection: "row", gap: 8 },
@@ -337,5 +338,5 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.danger,
     height: BUTTON_HEIGHT,
   },
-  modalDeleteText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "600" },
+  modalDeleteText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "500" },
 });

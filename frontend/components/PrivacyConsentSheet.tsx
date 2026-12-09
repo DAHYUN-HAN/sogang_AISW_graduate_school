@@ -11,7 +11,7 @@ import { BUTTON_HEIGHT } from "../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF",
   text: "#15171C",
-  body: "#4A5261",
+  body: "#6B7280", // 피그마 12/09: 약관 본문 #4A5261→#6B7280
 };
 // "제1조 (목적)"처럼 조항이면 13, 문서·장 제목이면 14로 한 단계 크게 보인다.
 const ARTICLE_TITLE = /^제\s*\d+\s*조/;
@@ -59,6 +59,6 @@ const styles = StyleSheet.create({
   body: { color: COLORS.body, fontSize: 13, lineHeight: 20, fontWeight: "400" },
   // Figma 닫기래퍼: 위 12, 버튼 48(r10). 아래 여백은 BottomSheet 공통(24).
   footer: { paddingTop: 12 },
-  closeButton: { height: BUTTON_HEIGHT, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.primary },
-  closeText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "600" },
+  closeButton: { height: BUTTON_HEIGHT, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.primary },
+  closeText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "500" },
 });

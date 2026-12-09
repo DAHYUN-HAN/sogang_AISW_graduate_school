@@ -266,8 +266,8 @@ const styles = StyleSheet.create({
   voteButtonActive: {backgroundColor: "#2761FF"},
   revoteButton: {backgroundColor: "#FFF", borderColor: "#E7E9EE"},
   voteLabel: { ...BUTTON_TEXT, fontWeight: "500", color: DISABLED_BUTTON.fg },
-  voteLabelActive: {fontWeight: "600", color: "#FFF"},
-  revoteLabel: { ...BUTTON_TEXT, fontWeight: "500", color: "#000" },
+  voteLabelActive: {color: "#FFF"}, // 피그마 12/09: 고른 뒤 '투표하기'도 Medium
+  revoteLabel: { ...BUTTON_TEXT, fontWeight: "500", color: "#15171C" }, // 피그마: 검정 글자 기준색
   footer: {flexDirection: "row", justifyContent: "space-between", alignItems: "center"},
   participants: {fontSize: 13, lineHeight: 18, color: "#6B7280"},
   peopleButton: {minHeight: 32, justifyContent: "center", paddingLeft: 12},
