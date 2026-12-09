@@ -1672,8 +1672,8 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
                     setMissingRequiredAttachment(false);
                   }}
                   onFocus={() => setEvidenceLinkFocused(true)}
-                  placeholder="청첩장, 부고장 링크(URL)를 입력해주세요"
-                  placeholderTextColor={COLORS.muted}
+                  placeholder="청첩장, 부고장 링크(URL)를 입력하세요" // 피그마 12/09(24번): 입력 전 안내는 '~하세요' · #A6ACB7
+                  placeholderTextColor={FIELD_PLACEHOLDER_COLOR}
                   style={[styles.evidenceLinkInput, { outlineStyle: "none" } as never]}
                   value={evidenceLink}
                 />

@@ -165,7 +165,7 @@ export default function PasswordResetScreen() {
       const message = isRateLimited
         ? "인증 시도 횟수를 초과했어요.\n잠시 후 다시 시도해주세요."
         // Figma Screen/Auth/FindPassword-NotFound. 색·크기는 다른 오류 문구와 같은 #D64545 12px.
-        : "가입된 이메일이 아닙니다. 다시 확인해 주세요.";
+        : "가입된 이메일이 아니에요. 다시 확인해주세요.";
       if (resend) setVerificationMessage({ type: "error", text: message });
       else {
         setErrors({ email: message });

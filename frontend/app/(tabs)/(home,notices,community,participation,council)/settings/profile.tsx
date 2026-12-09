@@ -225,7 +225,7 @@ export default function ProfileSettingsScreen() {
                 setFields((current) => ({ ...current, phone: next.replace(/\D/g, "").slice(0, 11) }));
                 setPhoneFieldError("");
               }}
-              placeholder="휴대폰 번호를 입력해주세요"
+              placeholder="휴대폰 번호를 입력하세요"
               placeholderTextColor={FIELD_PLACEHOLDER_COLOR}
               style={styles.input}
               value={fields.phone}

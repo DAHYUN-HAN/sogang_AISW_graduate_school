@@ -1622,7 +1622,7 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
                 multiline
                 value={reportDetail}
                 onChangeText={setReportDetail}
-                placeholder="구체적인 사유를 입력해주세요"
+                placeholder="구체적인 사유를 입력하세요"
                 placeholderTextColor={COLORS.subtle}
                 style={styles.reportDetailInput}
                 textAlignVertical="top"
