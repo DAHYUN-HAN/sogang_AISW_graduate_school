@@ -450,6 +450,9 @@ Definition of done:
 
 ## Work Package 6: Phase 4 Notifications and Notices
 
+- 2026-12-09 WP8: Administrator web activity-certification previews display the
+  saved account alongside activity details for authorized administrators.
+
 - 2026-12-09 WP6/WP8: Board-management post titles open the dedicated editor
   and the action menu opens the member-view preview. The web FAQ editor uses a
   single list without a category field, and report actions label the target type.

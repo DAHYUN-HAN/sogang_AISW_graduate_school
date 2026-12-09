@@ -38,9 +38,10 @@ test("the admin web post route displays the same detail inside a centered 405px 
     throw new Error(`Unexpected import ${name}`);
   });
   const screen = routeTree("web", AppWebFrame);
-  assert.ok(isValidElement<{ children: ReactElement; testID: string }>(screen));
+  assert.ok(isValidElement<{ children: ReactElement<{ showActivityBankAccount?: boolean }>; testID: string }>(screen));
   assert.equal(screen.type, AppWebFrame);
   assert.equal(screen.props.children.type, PostDetail);
+  assert.equal(screen.props.children.props.showActivityBankAccount, true);
   assert.equal(screen.props.testID, "admin-post-member-frame");
 
   const viewport = AppWebFrame(screen.props);
@@ -53,8 +54,9 @@ test("the admin web post route displays the same detail inside a centered 405px 
 
 test("the admin native route displays the existing post detail directly", () => {
   const screen = routeTree("android", () => null);
-  assert.ok(isValidElement(screen));
+  assert.ok(isValidElement<{ showActivityBankAccount?: boolean }>(screen));
   assert.equal(screen.type, PostDetail);
+  assert.equal(screen.props.showActivityBankAccount, undefined);
 });
 
 test("the admin web edit route uses the member frame for posts and keeps the dedicated notice editor", () => {

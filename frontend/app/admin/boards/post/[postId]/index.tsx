@@ -8,7 +8,7 @@ export default function AdminPostDetailRoute() {
 
   return (
     <AppWebFrame testID="admin-post-member-frame">
-      <PostDetailScreen />
+      <PostDetailScreen showActivityBankAccount />
     </AppWebFrame>
   );
 }

@@ -63,6 +63,7 @@ import {
   activityParticipantTextColor,
 } from "../../../../../utils/activityCertification";
 import { activityCertificationDetailHeading } from "../../../../../utils/activityDetailPresentation";
+import { adminActivityCertificationBankAccount } from "../../../../../utils/adminContentManagement";
 import { activityImageLayoutFromMetadata, resolveActivityImageRule } from "../../../../../utils/activityImageLayout";
 import { createPhotoSwipeConfig } from "../../../../../utils/photoCarouselSwipe";
 import { COMMENT_DELETE_COPY } from "../../../../../utils/commentPresentation";
@@ -293,7 +294,7 @@ function NoticeAttachmentImage({ media }: { media: MediaReference }) {
   );
 }
 
-export default function PostDetailScreen() {
+export default function PostDetailScreen({ showActivityBankAccount = false }: { showActivityBankAccount?: boolean } = {}) {
   const adminAlert = useAdminAlert();
   const adminPathname = usePathname();
   const Alert = adminPathname.startsWith("/admin/") ? adminAlert : NativeAlert;
@@ -622,26 +623,20 @@ export default function PostDetailScreen() {
   const currentMutualAidLabel =
     MUTUAL_AID_STATUSES.find((status) => status.value === post.mutual_aid?.status)?.label ?? "처리중";
   const detailRows: [string, unknown][] =
-    board?.board_type === "activity_certification"
+    board?.board_type === "mutual_aid"
       ? [
-          ["활동일", metadata.activity_date],
-          ["참가자", metadata.participants],
-          ...(isAdmin ? ([["계좌번호", metadata.bank_account]] as [string, unknown][]) : []),
+          ["경조사 종류", post.mutual_aid?.event_type ?? post.category],
+          [
+            "날짜",
+            formatBoardDate(
+              post.mutual_aid?.event_date ??
+                (typeof metadata.event_date === "string" ? metadata.event_date : undefined),
+            ),
+          ],
+          ["관계", post.mutual_aid?.relation ?? metadata.relation],
         ]
-      : board?.board_type === "mutual_aid"
-        ? [
-            ["경조사 종류", post.mutual_aid?.event_type ?? post.category],
-            [
-              "날짜",
-              formatBoardDate(
-                post.mutual_aid?.event_date ??
-                  (typeof metadata.event_date === "string" ? metadata.event_date : undefined),
-              ),
-            ],
-            ["관계", post.mutual_aid?.relation ?? metadata.relation],
-          ]
-        : board?.slug === "study-recruit"
-          ? [["스터디장 연락수단", metadata.contact]]
+      : board?.slug === "study-recruit"
+        ? [["스터디장 연락수단", metadata.contact]]
         : [];
   const visibleDetailRows = detailRows.filter(
     (row): row is [string, string] => typeof row[1] === "string" && row[1].trim().length > 0,
@@ -656,6 +651,11 @@ export default function PostDetailScreen() {
   const hasCouncilGallery = isCouncilActivityEntry && inlineNoticeImageIds.size === 0;
   const normalizedGalleryIndex = Math.min(galleryIndex, Math.max(imageAttachments.length - 1, 0));
   const isActivityCertification = board?.board_type === "activity_certification";
+  const activityBankAccount = adminActivityCertificationBankAccount({
+    allowDisplay: showActivityBankAccount && isAdmin,
+    boardType: board?.board_type,
+    metadata,
+  });
   const activityParticipants = isActivityCertification
     ? activityDetailParticipants(post.activity_participants, metadata)
     : [];
@@ -1176,6 +1176,14 @@ export default function PostDetailScreen() {
                     ))}
                 </View>
               </>
+            ) : null}
+            {activityBankAccount ? (
+              <View style={styles.infoBox}>
+                <View style={styles.infoRow}>
+                  <Text style={styles.infoLabel}>계좌번호</Text>
+                  <Text selectable style={styles.infoValue}>{activityBankAccount}</Text>
+                </View>
+              </View>
             ) : null}
           </>
         ) : isStudyRecruit ? (
