@@ -78,12 +78,11 @@ test("처리방침을 업로드해도 이용약관의 별도 버전은 바뀌지
 test("계정 동의 화면은 미기록, 기존 메타데이터, 게시된 본문을 구분한다", () => {
   const renderSheet = (accepted: { body: string | null } | null) => {
     const screen = renderComponent("app/(tabs)/(home,notices,community,participation,council)/settings/account.tsx", {
-      useSafeAreaInsets: () => ({ top: 0 }),
       useState: () => [true, () => undefined],
       useConsentedPrivacyPolicyQuery: () => ({ data: { data: accepted } }),
       styles: {}, COLORS: {},
       View: "View", Text: "Text", Pressable: "Pressable", ScrollView: "ScrollView", Ionicons: "Ionicons",
-      BackIcon: "BackIcon", PrivacyConsentSheet: "PrivacyConsentSheet", backToMyPage: () => undefined,
+      AppBar: "AppBar", PrivacyConsentSheet: "PrivacyConsentSheet", backToMyPage: () => undefined,
     });
     return (screen.children as Element[]).find((element) => element.type === "PrivacyConsentSheet")!.props;
   };

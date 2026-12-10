@@ -37,7 +37,7 @@ const detailParticipants = (
 ).activityDetailParticipants;
 
 test("현재 게시판 납부 효력은 검정과 회색 두 색으로만 표시한다", () => {
-  assert.equal(activityParticipantTextColor({ is_paid_for_board: true }), "#212429");
+  assert.equal(activityParticipantTextColor({ is_paid_for_board: true }), "#15171C");
   assert.equal(activityParticipantTextColor({ is_paid_for_board: false }), "#8A919C");
   // Figma Screen/Activity/Verify(110:39) 문구. 색이 뜻하는 것은 납부 여부가 아니라 지원금 지급 여부다.
   assert.match(ACTIVITY_PARTICIPANT_GUIDANCE, /검정은 지급 가능, 회색은 지급 불가/);
@@ -56,7 +56,7 @@ test("활동인증 상세는 현재 게시판 납부 상태와 이름 순서를 
   assert.deepEqual(detailParticipants(participants, { participants: "잘못된 폴백" }), participants);
   assert.equal(activityParticipantTextColor(participants[0]), "#8A919C");
   assert.equal(activityParticipantTextColor(participants[1]), "#8A919C");
-  assert.equal(activityParticipantTextColor(participants[2]), "#212429");
+  assert.equal(activityParticipantTextColor(participants[2]), "#15171C");
 });
 
 test("납부 상태를 판별할 수 없는 과거 참가자는 기존 검정색을 유지한다", () => {
@@ -69,7 +69,7 @@ test("납부 상태를 판별할 수 없는 과거 참가자는 기존 검정색
     { id: null, label: "72기 기존 참가자", is_paid_for_board: null },
     { id: null, label: "73기 과거 참가자", is_paid_for_board: null },
   ]);
-  assert.equal(activityParticipantTextColor(participants[0]), "#212429");
+  assert.equal(activityParticipantTextColor(participants[0]), "#15171C");
 });
 
 test("참가자 검색 캐시는 활동 게시판별로 분리한다", () => {

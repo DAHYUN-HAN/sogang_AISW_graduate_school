@@ -38,7 +38,6 @@ function harness(path: string, options: Record<string, unknown> = {}) {
     ...routes,
     ...state,
     params: { returnTo: "/(tabs)/home" },
-    isNoticeSearch: true,
     isTabRoot: true,
     board: undefined,
     post: undefined,
@@ -114,8 +113,6 @@ function harness(path: string, options: Record<string, unknown> = {}) {
 for (const [path, options, expected] of [
   ["faq", {}, "back"],
   ["faq", { canGoBack: false }, "navigate:/(tabs)/council"],
-  ["search", { isNoticeSearch: true }, "back"],
-  ["search", { isNoticeSearch: true, canGoBack: false }, "navigate:/(tabs)/notices"],
   ["board/post/[postId]", { params: { returnTo: "/(tabs)/community" } }, "back"],
   ["board/post/[postId]", { params: { returnTo: "/(tabs)/community" }, canGoBack: false }, "navigate:/(tabs)/community"],
   // 글 수정(글쓰기 화면의 수정 모드)은 아래 화면이 있으면 상세로 pop, 없으면 상세로 교체한다.
@@ -198,7 +195,7 @@ for (const path of ["board/post/[postId]", "board/post/create"]) {
       let backs = 0;
       const result = runInNewContext(jsx, {
         React: { createElement: (type: unknown, props: unknown, ...children: unknown[]) => ({ type, props, children }) },
-        View: "View", Text: "Text", Pressable: "Pressable", BackButton: "BackButton", LoadingState: "LoadingState", NetworkErrorFallback: "NetworkErrorFallback", BackIcon: "BackIcon", CloseIcon: "CloseIcon", PostFormAppBar: "PostFormAppBar",
+        View: "View", Text: "Text", Pressable: "Pressable", BackButton: "BackButton", LoadingState: "LoadingState", NetworkErrorFallback: "NetworkErrorFallback", BackIcon: "BackIcon", CloseIcon: "CloseIcon", PostFormAppBar: "PostFormAppBar", AppBar: "AppBar",
         styles: {}, COLORS: {}, insets: { top: 0 }, board: undefined, isStudyRecruit: false, isSuggestion: false,
         deletedBoardId: undefined, postDetailTitle: () => "게시글", EmptyCalendarIcon: "EmptyCalendarIcon",
         isLoading, isError: true, error: undefined, post: undefined, event: undefined,
@@ -213,6 +210,8 @@ for (const path of ["board/post/[postId]", "board/post/create"]) {
         if (node.type === "BackButton" || ["뒤로", "닫기"].includes(node.props?.accessibilityLabel ?? node.props?.label)) controls.push(node.props);
         // 글 수정 화면은 글쓰기와 같은 PostFormAppBar(닫기 = onClose)를 쓴다.
         if (node.type === "PostFormAppBar") controls.push({ onPress: node.props.onClose });
+        // 나머지 화면은 공통 AppBar(뒤로 = onBack)를 쓴다.
+        if (node.type === "AppBar" && node.props?.onBack) controls.push({ onPress: node.props.onBack });
         node.children?.flat(Infinity).forEach(visit);
       }
       visit(result);

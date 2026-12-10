@@ -77,6 +77,12 @@ function shortDateBase(parts: CalendarParts) {
   return `${String(parts.year).slice(2)}.${String(parts.month).padStart(2, "0")}.${String(parts.day).padStart(2, "0")}`;
 }
 
+// 화면에 보이는 시각은 '오전 6:30'·'오후 6:00'(피그마 2026-12-09: 댓글·투표 마감·알림·홈 일정 모두).
+function koreanTimeBase(parts: CalendarParts) {
+  const period = parts.hours < 12 ? "오전" : "오후";
+  return `${period} ${parts.hours % 12 || 12}:${String(parts.minutes).padStart(2, "0")}`;
+}
+
 function time24Base(parts: CalendarParts) {
   return `${String(parts.hours).padStart(2, "0")}:${String(parts.minutes).padStart(2, "0")}`;
 }
@@ -137,7 +143,7 @@ export function formatBoardDateTime(value?: string | null): string {
 export function formatMonthDayTime(value?: string | null): string {
   if (!value) return "";
   const parts = displayParts(value);
-  return parts ? `${parts.month}월 ${parts.day}일(${parts.weekday}) ${time24Base(parts)}` : "";
+  return parts ? `${parts.month}월 ${parts.day}일(${parts.weekday}) ${koreanTimeBase(parts)}` : "";
 }
 
 export function formatTime24(value?: string | null): string {
@@ -156,9 +162,7 @@ export function formatHomeScheduleDate(value?: string | null): string {
 export function formatKoreanTime(value?: string | null): string {
   if (!value) return "";
   const parts = displayParts(value);
-  if (!parts) return "";
-  const period = parts.hours < 12 ? "오전" : "오후";
-  return `${period} ${parts.hours % 12 || 12}:${String(parts.minutes).padStart(2, "0")}`;
+  return parts ? koreanTimeBase(parts) : "";
 }
 
 export function formatRelativeTime(value: string, now = Date.now()): string {
@@ -170,5 +174,5 @@ export function formatRelativeTime(value: string, now = Date.now()): string {
   if (diffSeconds < 3600) return `${Math.floor(diffSeconds / 60)}분 전`;
 
   const parts = displayParts(value);
-  return parts ? time24Base(parts) : "";
+  return parts ? koreanTimeBase(parts) : "";
 }

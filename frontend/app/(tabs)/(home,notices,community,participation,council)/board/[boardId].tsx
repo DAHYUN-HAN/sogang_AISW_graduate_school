@@ -4,14 +4,14 @@ import { StackActions, useNavigation } from "@react-navigation/native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, BackHandler, FlatList, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { AppText as Text, AppTextInput as TextInput } from "../../../../components/AppTypography";
+import { AppText as Text } from "../../../../components/AppTypography";
 import { useLoadErrorOverlay } from "../../../../components/NetworkErrorState";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import EdgeSwipeBack from "../../../../components/EdgeSwipeBack";
 import ImageViewerModal from "../../../../components/ImageViewerModal";
 import MediaImage, { MediaImageBackground } from "../../../../components/MediaImage";
-import { BackIcon, ClearSearchIcon, EmptyCalendarIcon, LedgerIcon, SearchBackIcon, SearchIcon } from "../../../../components/icons";
+import EmptyState from "../../../../components/EmptyState";
+import { LedgerIcon, SearchIcon } from "../../../../components/icons";
 import LoadingState from "../../../../components/LoadingState";
 import Toast from "../../../../components/Toast";
 import PostCard from "../../../../components/PostCard";
@@ -63,6 +63,8 @@ import { formatCohortName } from "../../../../utils/userLabel";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
 import { CLOSED_CHIP } from "../../../../utils/closedChip";
 import { BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
+import AppBar, { AppBarIconButton } from "../../../../components/AppBar";
+import SearchAppBar from "../../../../components/SearchAppBar";
 
 const COLORS = {
   primary: "#2761FF",
@@ -224,16 +226,6 @@ function sectionTabs(board: Board | undefined, boards: Board[]): SectionTab[] {
   return [];
 }
 
-// 뒤로가기는 Figma TopBar의 22x22 벡터를 그대로 옮긴 BackIcon을 쓴다. Ionicons의
-// chevron-back은 획 두께와 꺾임 위치가 달라 일정 화면과 다르게 보였다.
-function BackButton({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable accessibilityLabel="뒤로" onPress={onPress} style={styles.iconButton}>
-      <BackIcon size={24} color={COLORS.text} />
-    </Pressable>
-  );
-}
-
 function imageUrl(value?: string | null) {
   return toAbsoluteMediaUrl(value, API_ORIGIN);
 }
@@ -371,7 +363,6 @@ function CohortLeaderScreen({
   refreshing,
   onRefresh,
   onBack,
-  topInset,
 }: {
   board?: Board | null;
   posts: PostListItem[];
@@ -380,17 +371,12 @@ function CohortLeaderScreen({
   refreshing: boolean;
   onRefresh: () => void;
   onBack: () => void;
-  topInset: number;
 }) {
   const leaders = useMemo(() => cohortLeaderSummaries(posts, board?.metadata), [board?.metadata, posts]);
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(topInset, 10) }]}>
-        <BackButton onPress={onBack} />
-        <Text style={styles.appBarTitle}>기수별 기장단 소개</Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar title="기수별 기장단 소개" onBack={onBack} />
       {isLoading ? (
         <LoadingState />
       ) : (
@@ -402,9 +388,7 @@ function CohortLeaderScreen({
           contentContainerStyle={[styles.executiveContent, leaders.length === 0 ? styles.emptyContent : null]}
           ListEmptyComponent={
             isError ? null : (
-              <View style={styles.emptyBox}>
-                <Text style={styles.emptyText}>기장단 정보가 없습니다.</Text>
-              </View>
+              <EmptyState icon={null} title="기장단 정보가 없습니다." />
             )
           }
           renderItem={({ item }) => (
@@ -520,26 +504,20 @@ function CouncilIntroductionDetail({
 
 function PastCouncilScreen({
   board,
-  topInset,
   onBack,
 }: {
   board?: Board | null;
-  topInset: number;
   onBack: () => void;
 }) {
   const councils = useMemo(() => pastCouncilsFromMetadata(board?.metadata), [board?.metadata]);
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(topInset, 10) }]}>
-        <BackButton onPress={onBack} />
-        <Text style={styles.appBarTitle}>역대 원우회</Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar title="역대 원우회" onBack={onBack} />
       <FlatList
         data={councils}
         keyExtractor={(item) => item.id}
         contentContainerStyle={[styles.executiveContent, councils.length === 0 ? styles.emptyContent : null]}
-        ListEmptyComponent={<View style={styles.emptyBox}><Text style={styles.emptyText}>등록된 역대 원우회가 없습니다.</Text></View>}
+        ListEmptyComponent={<EmptyState icon={null} title="등록된 역대 원우회가 없습니다." />}
         renderItem={({ item }) => (
           <PersonListCard onPress={() => openCouncilCard(board, item.id)} badge={item.cohort} captionFirst
             {...councilListSummary(item.listSummary, item.members, "원우회 소개")} />
@@ -558,7 +536,6 @@ function openCouncilCard(board: Board | null | undefined, cardId: string) {
 // 기수별 기장단 소개·역대 원우회의 기수 상세. 목록과 같은 데이터에서 카드를 다시 찾는다.
 export function CouncilCardDetailScreen() {
   const params = useLocalSearchParams<{ boardId: string; cardId: string }>();
-  const insets = useSafeAreaInsets();
   const boardId = Number(params.boardId);
   const { data: boardsRes } = useBoardsQuery();
   const board = useMemo(() => flattenBoards(boardsRes?.data).find((item) => item.id === boardId), [boardId, boardsRes?.data]);
@@ -582,11 +559,7 @@ export function CouncilCardDetailScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        <BackButton onPress={goBack} />
-        <Text style={styles.appBarTitle}>{title}</Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar title={title} onBack={goBack} />
       {card ? (
         <CouncilIntroductionDetail
           id={card.id}
@@ -598,9 +571,7 @@ export function CouncilCardDetailScreen() {
         <LoadingState />
       ) : (
         <View style={[styles.executiveContent, styles.emptyContent]}>
-          <View style={styles.emptyBox}>
-            <Text style={styles.emptyText}>{isPastCouncil ? "등록된 역대 원우회가 없습니다." : "기장단 정보가 없습니다."}</Text>
-          </View>
+          <EmptyState icon={null} title={isPastCouncil ? "등록된 역대 원우회가 없습니다." : "기장단 정보가 없습니다."} />
         </View>
       )}
     </View>
@@ -618,16 +589,12 @@ function participationBadgeLabel(post: PostListItem, board?: Board | null) {
   return "안내";
 }
 
-function ExecutiveIntroScreen({ board, topInset, onBack }: { board?: Board | null; topInset: number; onBack: () => void }) {
+function ExecutiveIntroScreen({ board, onBack }: { board?: Board | null; onBack: () => void }) {
   const council = useMemo(() => currentCouncilFromMetadata(board?.metadata), [board?.metadata]);
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(topInset, 10) }]}>
-        <BackButton onPress={onBack} />
-        <Text style={styles.appBarTitle}>원우회 임원진 소개</Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar title="원우회 임원진 소개" onBack={onBack} />
       {council ? (
         <CouncilIntroductionDetail
           id={council.id}
@@ -636,10 +603,7 @@ function ExecutiveIntroScreen({ board, topInset, onBack }: { board?: Board | nul
           intro={council.intro}
         />
       ) : (
-        <View style={styles.executiveEmptyState}>
-          <Ionicons name="people-outline" size={32} color="#AAB2BF" />
-          <Text style={styles.executiveEmptyTitle}>등록된 원우회 소개가 없어요</Text>
-        </View>
+        <EmptyState icon={<Ionicons name="people-outline" size={32} color="#AAB2BF" />} title="등록된 원우회 소개가 없어요" />
       )}
     </View>
   );
@@ -668,7 +632,6 @@ function CouncilActivityHistoryScreen({
   onBack,
   originBoardId,
   detailReturnRoute,
-  topInset,
 }: {
   posts: PostListItem[];
   isLoading: boolean;
@@ -682,15 +645,10 @@ function CouncilActivityHistoryScreen({
   onBack: () => void;
   originBoardId: number;
   detailReturnRoute: PostDetailReturnRoute;
-  topInset: number;
 }) {
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(topInset, 10) }]}>
-        <BackButton onPress={onBack} />
-        <Text style={styles.appBarTitle}>원우회 활동내역</Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar title="원우회 활동내역" onBack={onBack} />
       {isLoading ? (
         <LoadingState />
       ) : (
@@ -717,9 +675,7 @@ function CouncilActivityHistoryScreen({
           }
           ListEmptyComponent={
             isError ? null : (
-              <View style={styles.emptyBox}>
-                <Text style={styles.emptyText}>활동내역이 없습니다.</Text>
-              </View>
+              <EmptyState icon={null} title="활동내역이 없습니다." />
             )
           }
           renderItem={({ item }) => (
@@ -738,7 +694,7 @@ function CouncilActivityHistoryScreen({
   );
 }
 
-function AccountingExternalScreen({ board, topInset, onBack }: { board?: Board | null; topInset: number; onBack: () => void }) {
+function AccountingExternalScreen({ board, onBack }: { board?: Board | null; onBack: () => void }) {
   const accountingUrl = metadataString(board?.metadata, ["notion_url", "external_url", "url", "link"]);
   const { toast, showToast, hideToast } = useToast();
   const openAccounting = () => {
@@ -755,11 +711,7 @@ function AccountingExternalScreen({ board, topInset, onBack }: { board?: Board |
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(topInset, 10) }]}>
-        <BackButton onPress={onBack} />
-        <Text style={styles.appBarTitle}>회계장부</Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar title="회계장부" onBack={onBack} />
       <View style={styles.accountingContent}>
         <LedgerIcon size={40} />
         <Text style={styles.accountingTitle}>회계장부는 외부 페이지에서 관리하고 있어요</Text>
@@ -892,7 +844,6 @@ function ActivityTile({ post, boardSlug, index, isLast, onPress }: { post: PostL
 // and switch boards via state instead of router.replace, which would leave the (tabs) group and hide the tab bar.
 export default function BoardPostsScreen({ initialBoardId, isTabRoot = initialBoardId !== undefined, onBack }: BoardPostsScreenProps = {}) {
   const params = useLocalSearchParams<{ boardId: string }>();
-  const insets = useSafeAreaInsets();
   const routeBoardId = Number(params.boardId);
   const [embeddedBoardId, setEmbeddedBoardId] = useState(initialBoardId);
   const boardId = embeddedBoardId ?? routeBoardId;
@@ -1110,11 +1061,11 @@ export default function BoardPostsScreen({ initialBoardId, isTabRoot = initialBo
   }
 
   if (board?.slug === "accounting") {
-    return <AccountingExternalScreen board={board} topInset={insets.top} onBack={exitBoardDepth} />;
+    return <AccountingExternalScreen board={board} onBack={exitBoardDepth} />;
   }
 
   if (board?.slug === "gsa-executives") {
-    return <ExecutiveIntroScreen board={board} topInset={insets.top} onBack={exitBoardDepth} />;
+    return <ExecutiveIntroScreen board={board} onBack={exitBoardDepth} />;
   }
 
   if (board?.slug === "gsa-cohort-leaders") {
@@ -1126,7 +1077,6 @@ export default function BoardPostsScreen({ initialBoardId, isTabRoot = initialBo
         isError={isError}
         refreshing={isRefreshingFirstPage}
         onRefresh={() => void feedController.refreshFirstPage()}
-        topInset={insets.top}
         onBack={exitBoardDepth}
       />
     );
@@ -1136,7 +1086,6 @@ export default function BoardPostsScreen({ initialBoardId, isTabRoot = initialBo
     return (
       <PastCouncilScreen
         board={board}
-        topInset={insets.top}
         onBack={exitBoardDepth}
       />
     );
@@ -1156,7 +1105,6 @@ export default function BoardPostsScreen({ initialBoardId, isTabRoot = initialBo
         onLoadMore={() => void feedController.loadMore()}
         originBoardId={boardId}
         detailReturnRoute={detailReturnRoute}
-        topInset={insets.top}
         onBack={exitBoardDepth}
       />
     );
@@ -1164,63 +1112,36 @@ export default function BoardPostsScreen({ initialBoardId, isTabRoot = initialBo
 
   return (
     <EdgeSwipeBack active={sortMenuOpen || showSearch} onBack={closeBoardOverlay} style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        {showSearch ? (
-          <>
-            <Pressable
-              accessibilityLabel="검색 닫기"
-              hitSlop={12}
-              onPress={closeSearch}
-              style={styles.searchBackButton}
-            >
-              <SearchBackIcon size={16} />
-            </Pressable>
-            <View style={styles.searchBar}>
-              <SearchIcon size={18} color="#8A919C" />
-              <TextInput
-                autoFocus
-                value={queryInput}
-                onChangeText={setQueryInput}
-                onSubmitEditing={() => setQuery(queryInput.trim())}
-                returnKeyType="search"
-                placeholder="검색어를 입력하세요"
-                placeholderTextColor="#8A919C"
-                style={[styles.searchBarInput, { outlineStyle: "none" } as never]}
-              />
-              {queryInput ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="검색어 지우기"
-                  hitSlop={12}
-                  onPress={() => {
-                    setQueryInput("");
-                    setQuery("");
-                  }}
-                >
-                  <ClearSearchIcon />
-                </Pressable>
-              ) : null}
-            </View>
-          </>
-        ) : (
-          <>
-            {isTabRoot && !onBack ? (
-              <View style={styles.iconButton} />
-            ) : (
-              <BackButton onPress={onBack ?? exitBoardDepth} />
-            )}
-            <Text style={styles.appBarTitle}>{display.name}</Text>
-            {/* 참여활동은 활동 인증에서만 검색을 제공한다. */}
-            {isParticipationGuideCards || isStudyRecruit ? (
-              <View style={styles.iconButton} />
-            ) : (
-              <Pressable accessibilityLabel="검색" onPress={() => setShowSearch(true)} style={styles.iconButton}>
+      {/* 검색 중에는 검색 칸이 들어간 상단 바(피그마 높이 100)로 바꾼다. */}
+      {showSearch ? (
+        <SearchAppBar
+          autoFocus
+          value={queryInput}
+          onChangeText={setQueryInput}
+          onSubmit={() => setQuery(queryInput.trim())}
+          onClear={() => {
+            setQueryInput("");
+            setQuery("");
+          }}
+          onBack={closeSearch}
+          backLabel="검색 닫기"
+          backgroundColor={COLORS.surface}
+        />
+      ) : (
+        <AppBar
+          title={display.name}
+          onBack={isTabRoot && !onBack ? undefined : onBack ?? exitBoardDepth}
+          backgroundColor={COLORS.surface}
+          right={
+            // 참여활동은 활동 인증에서만 검색을 제공한다.
+            isParticipationGuideCards || isStudyRecruit ? null : (
+              <AppBarIconButton label="검색" onPress={() => setShowSearch(true)}>
                 <SearchIcon size={20} />
-              </Pressable>
-            )}
-          </>
-        )}
-      </View>
+              </AppBarIconButton>
+            )
+          }
+        />
+      )}
 
       {!showSearch && tabs.length > 0 ? (
         <View style={styles.sectionTabs}>
@@ -1300,20 +1221,15 @@ export default function BoardPostsScreen({ initialBoardId, isTabRoot = initialBo
           onRefresh={() => void feedController.refreshFirstPage()}
           contentContainerStyle={[
             isAlbum ? styles.albumContent : isParticipationGuideCards ? styles.guideContent : isActivityCards ? styles.cardContent : styles.listContent,
-            posts.length === 0 ? styles.emptyContent : null,
+            posts.length === 0 ? styles.feedEmptyContent : null,
           ]}
           columnWrapperStyle={isAlbum ? styles.albumRow : undefined}
           ListEmptyComponent={
             isError ? null : (
-              <View style={styles.emptyBox}>
-                <EmptyCalendarIcon size={32} />
-                <Text style={styles.emptyText}>
-                  {query ? "검색 결과가 없어요" : isMutualAid ? "등록된 상조회 신청이 없어요" : isSuggestion ? "등록된 건의사항이 없어요" : board?.slug === "study-recruit" ? "모집 중인 스터디가 없어요" : isParticipationGuideCards ? (participationGroupKey(board) === "networking" ? "등록된 네트워킹이 없어요" : "등록된 동아리가 없어요") : isAlbum ? "등록된 사진이 없어요" : isActivityCards ? "등록된 활동인증이 없어요" : "아직 게시물이 없어요"}
-                </Text>
-                <Text style={styles.emptySubText}>
-                  {query ? "다른 검색어로 다시 시도해보세요" : isMutualAid ? "경조사 발생 시 신청해보세요" : isSuggestion ? "원우회에 건의하고 싶은 내용을 남겨보세요" : board?.slug === "study-recruit" ? "첫 스터디를 모집해보세요" : isParticipationGuideCards ? (participationGroupKey(board) === "networking" ? "새로운 네트워킹이 등록되면 알려드릴게요" : "새로운 동아리가 등록되면 알려드릴게요") : isAlbum ? "행사 사진이 등록되면 알려드릴게요" : isActivityCards ? "첫 활동을 인증해보세요" : "첫 게시글을 남겨보세요"}
-                </Text>
-              </View>
+              <EmptyState
+                title={query ? "검색 결과가 없어요" : isMutualAid ? "등록된 상조회 신청이 없어요" : isSuggestion ? "등록된 건의사항이 없어요" : board?.slug === "study-recruit" ? "모집 중인 스터디가 없어요" : isParticipationGuideCards ? (participationGroupKey(board) === "networking" ? "등록된 네트워킹이 없어요" : "등록된 동아리가 없어요") : isAlbum ? "등록된 사진이 없어요" : isActivityCards ? "등록된 활동인증이 없어요" : "아직 게시물이 없어요"}
+                description={query ? "다른 검색어로 다시 시도해보세요" : isMutualAid ? "경조사 발생 시 신청해보세요" : isSuggestion ? "원우회에 건의하고 싶은 내용을 남겨보세요" : board?.slug === "study-recruit" ? "첫 스터디를 모집해보세요" : isParticipationGuideCards ? (participationGroupKey(board) === "networking" ? "새로운 네트워킹이 등록되면 알려드릴게요" : "새로운 동아리가 등록되면 알려드릴게요") : isAlbum ? "행사 사진이 등록되면 알려드릴게요" : isActivityCards ? "첫 활동을 인증해보세요" : "첫 게시글을 남겨보세요"}
+              />
             )
           }
           renderItem={({ item, index }) => {
@@ -1349,51 +1265,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.page,
-  },
-  appBar: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-  },
-  iconButton: {
-    width: 42,
-    height: 42,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 21,
-  },
-  appBarTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "500",
-  },
-  // Figma Community/Search: 뒤로 화살표(10x16)가 x16에서 시작하고 검색 칸이 x36에서 시작한다.
-  searchBackButton: {
-    width: 20,
-    height: 44,
-    justifyContent: "center",
-  },
-  searchBar: {
-    flex: 1,
-    height: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: "#F7F8FA",
-    borderRadius: 999,
-    paddingHorizontal: 16,
-  },
-  searchBarInput: {
-    flex: 1,
-    minWidth: 0,
-    color: COLORS.text,
-    fontSize: 14,
-    fontWeight: "400",
-    lineHeight: 22,
   },
   sectionTabs: {
     height: 46,
@@ -1447,8 +1318,8 @@ const styles = StyleSheet.create({
     borderWidth: 0.5,
     borderColor: "#E1E4E9",
     backgroundColor: "#FFFFFF",
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    height: 30, // 피그마 12/09(22번): 목록 위 분류 칩은 높이 30 · 좌우 14 · 13 Regular
+    paddingHorizontal: 14,
   },
   filterChipActive: {
     borderColor: "#15171C",
@@ -1756,9 +1627,10 @@ const styles = StyleSheet.create({
   executiveScroller: {
     flex: 1,
   },
+  // 피그마 Council/Cohorts·PastCouncilList: 첫 카드가 헤더 바로 아래(위 여백 0)에서 시작한다.
   executiveContent: {
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: 0,
     paddingBottom: 28,
   },
   executiveText: {
@@ -1780,20 +1652,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 28,
-  },
-  executiveEmptyState: {
-    flex: 1,
-    minHeight: 320,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 24,
-  },
-  executiveEmptyTitle: {
-    color: "#2C3038",
-    fontSize: 18,
-    fontWeight: "500",
-    lineHeight: 26,
-    marginTop: 8,
   },
   councilActivityRow: {
     minHeight: 60,
@@ -1896,25 +1754,11 @@ const styles = StyleSheet.create({
   emptyContent: {
     flexGrow: 1,
   },
-  emptyBox: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-  },
-  emptyText: {
-    color: "#2C3038",
-    fontSize: 18,
-    fontWeight: "500",
-    lineHeight: 26,
-    marginTop: 8,
-  },
-  emptySubText: {
-    color: "#8A919C",
-    fontSize: 13,
-    fontWeight: "400",
-    lineHeight: 18,
-    marginTop: 8,
+  // 빈 화면은 결과 영역 정가운데에 둔다. 글 목록용 위아래 여백(FAB 자리 92 등)을 빼야 가운데가 맞는다.
+  feedEmptyContent: {
+    flexGrow: 1,
+    paddingTop: 0,
+    paddingBottom: 0,
   },
   fab: {
     // Figma: FAB 52px, + 아이콘 22px

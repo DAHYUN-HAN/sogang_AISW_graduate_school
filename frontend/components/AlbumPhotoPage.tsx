@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
   countText: {
     color: "#FFFFFF",
     fontSize: 12,
-    fontWeight: "500",
+    fontWeight: "400", // 피그마 12/09(22번): 사진 장수 표시는 12 Regular
     lineHeight: 14,
   },
 });

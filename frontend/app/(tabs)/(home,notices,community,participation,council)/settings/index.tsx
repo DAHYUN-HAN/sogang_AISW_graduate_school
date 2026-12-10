@@ -2,8 +2,8 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../../components/AppTypography";
+import AppBar from "../../../../components/AppBar";
 import { useLoadErrorOverlay } from "../../../../components/NetworkErrorState";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useMeQuery } from "../../../../hooks/useApi";
 import { useToast } from "../../../../hooks/useToast";
@@ -18,7 +18,7 @@ import { clearStoredPushToken, getStoredPushToken } from "../../../../utils/push
 import { navigateToTabRoot } from "../../../../utils/tabNavigation";
 import { takeQueuedToast } from "../../../../utils/toast";
 
-import { BackIcon, ChevronRightIcon } from "../../../../components/icons";
+import { ChevronRightIcon } from "../../../../components/icons";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
 import { BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
 const COLORS = {
@@ -31,7 +31,7 @@ const COLORS = {
   border: "#E1E4E9",
   avatar: "#EAF4FF",
   bg: "#FFFFFF",
-  danger: "#E24B4A",
+  danger: "#D64545", // 피그마 12/09: 빨강은 #D64545 하나
 };
 
 const MENU_ITEMS = [
@@ -58,7 +58,6 @@ export default function SettingsScreen() {
 
 // 마이페이지 내용. 헤더 뒤로가기는 여는 쪽이 정한 onBack을 탄다.
 export function MyPageContent({ onBack }: { onBack: () => void }) {
-  const insets = useSafeAreaInsets();
   const { data, error, isLoading, refetch } = useMeQuery();
   useLoadErrorOverlay(error, () => void refetch());
   const isAuthenticated = useUserStore((state) => state.isAuthenticated);
@@ -98,17 +97,7 @@ export function MyPageContent({ onBack }: { onBack: () => void }) {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        <Pressable
-          accessibilityLabel="뒤로"
-          onPress={onBack}
-          style={styles.iconButton}
-        >
-          <BackIcon size={22} color={COLORS.text} />
-        </Pressable>
-        <Text style={styles.appBarTitle}>마이페이지</Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar title="마이페이지" onBack={onBack} />
 
       <ScrollView style={styles.scroller} contentContainerStyle={styles.content}>
         <Pressable onPress={() => router.push("/settings/profile")} style={styles.profileRow}>
@@ -161,32 +150,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.bg,
-  },
-  // Figma TopBar: padding 18/16/14, 높이 54(18+22+14).
-  appBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: COLORS.bg,
-    paddingTop: 18,
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-  },
-  iconButton: {
-    width: 22,
-    height: 22,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  appBarSpacer: {
-    width: 20,
-    height: 20,
-  },
-  appBarTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "500",
-    lineHeight: 21, // Figma 18/21
   },
   scroller: {
     flex: 1,

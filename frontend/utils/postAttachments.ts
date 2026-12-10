@@ -9,6 +9,8 @@ export type PostAttachmentAction = {
 };
 
 export const PHOTO_ALBUM_IMAGE_SELECTION_LIMIT = 20;
+// 피그마 2026-12-09: 활동 인증은 사진 최대 20장, 글쓰기는 사진+문서 합쳐 최대 20개.
+export const POST_ATTACHMENT_LIMIT = 20;
 
 export type AttachmentUploadBatchResult<T> = {
   uploaded: T[];
@@ -62,7 +64,8 @@ export function postImageSelectionLimit(
   boardType?: string | null,
   currentAttachmentCount = 0,
 ) {
-  if (boardType !== "album") return undefined;
+  // 사진첩과 활동 인증만 사진 장수를 센다(활동 인증 20장 제한은 2026-12-09 피그마).
+  if (boardType !== "album" && boardType !== "activity_certification") return undefined;
   const normalizedCount = Number.isFinite(currentAttachmentCount)
     ? Math.max(0, Math.trunc(currentAttachmentCount))
     : 0;

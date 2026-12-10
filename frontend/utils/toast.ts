@@ -39,6 +39,8 @@ export const TOAST_ERROR_MESSAGES = {
   notificationSettings: TOAST_ERROR_FAILED,
   passwordChange: TOAST_ERROR_FAILED,
   photoUpload: TOAST_ERROR_FAILED,
+  profileSave: TOAST_ERROR_FAILED,
+  register: TOAST_ERROR_FAILED,
   pollVote: TOAST_ERROR_FAILED,
   // 회원가입·비밀번호 찾기에서 인증 메일을 보내지 못했을 때. 입력 문제가 아니라 칸을 빨갛게 하지 않는다.
   verificationEmail: TOAST_ERROR_FAILED,
@@ -60,6 +62,7 @@ export const TOAST_INFO_MESSAGES = {
   ledgerLinkMissing: "아직 회계장부 링크가 등록되지 않았어요.",
   alumniDirectoryOpenFailed: "주소록을 열 수 없어요.",
   albumPhotoLimit: "사진은 최대 20장까지 올릴 수 있어요.",
+  attachmentLimit: "첨부는 최대 20개까지 올릴 수 있어요.",
 } as const;
 
 export type ToastMessage = (typeof TOAST_MESSAGES)[keyof typeof TOAST_MESSAGES];

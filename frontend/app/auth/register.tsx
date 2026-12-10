@@ -1,16 +1,17 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { AppText as Text } from "../../components/AppTypography";
+import AppBar from "../../components/AppBar";
 import { FIELD_ERROR_COLOR, FieldInput, fieldBorder } from "../../components/FieldBorder";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import SchoolEmailInput from "../../components/SchoolEmailInput";
 import Toast from "../../components/Toast";
 import { useToast } from "../../hooks/useToast";
 import { TOAST_ERROR_MESSAGES } from "../../utils/toast";
-import { CheckboxCheckIcon, ConsentChevronIcon, SheetCheckIcon } from "../../components/icons";
+import { CheckboxCheckIcon, ConsentChevronIcon } from "../../components/icons";
+import SelectionSheet from "../../components/SelectionSheet";
 import { useRegistrationOptionsQuery } from "../../hooks/useApi";
 import { authApi } from "../../services/api";
 import { useUserStore } from "../../stores/userStore";
@@ -38,14 +39,12 @@ import {
   signupProgressDotIndex,
 } from "../../utils/signupVerificationUi";
 
-import { BackIcon } from "../../components/icons";
 import PrivacyConsentSheet from "../../components/PrivacyConsentSheet";
 import { useLoadErrorOverlay } from "../../components/NetworkErrorState";
 import { BUTTON_TEXT } from "../../utils/buttonText";
-import { STEP_DOT_COLORS } from "../../utils/stepDots";
 import { DISABLED_BUTTON } from "../../utils/disabledButton";
-import { DIM_BACKDROP } from "../../utils/dimBackdrop";
 import BusyOverlay from "../../components/BusyOverlay";
+import StepDots from "../../components/StepDots";
 import { BUTTON_HEIGHT } from "../../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF", // primary/500
@@ -65,15 +64,6 @@ type VerificationFailureState = "expired" | "attempts" | null;
 
 const DEFAULT_RESEND_COOLDOWN_SECONDS = 5 * 60;
 
-function StepDots({ step }: { step: number }) {
-  const activeStep = signupProgressDotIndex(step);
-  return (
-    <View style={styles.stepDots}>
-      {[0, 1, 2].map((item) => <View key={item} style={[styles.stepDot, activeStep === item ? styles.stepDotActive : null]} />)}
-    </View>
-  );
-}
-
 // 피그마 오류 문구: 한 줄은 12/14, 줄을 직접 나눈 두 줄 문구는 줄 높이 145%(17.4)다.
 // 아이콘은 어느 쪽이든 첫 줄 옆에 둔다(errorRow가 위쪽 정렬).
 function errorTextStyle(text: string) {
@@ -90,7 +80,6 @@ function FieldError({ message, style }: { message?: string; style?: StyleProp<Vi
 }
 
 export default function RegisterScreen() {
-  const insets = useSafeAreaInsets();
   const { toast, showToast, hideToast } = useToast();
   const setSession = useUserStore((state) => state.setSession);
   const [step, setStep] = useState(0);
@@ -317,9 +306,10 @@ export default function RegisterScreen() {
         return;
       }
       if (errorCode === "VALIDATION_ERROR") {
-        setMajor("");
+        // 2026-12-09 사용자 결정: 피그마에 없는 서버 입력 오류는 전공 칸 문구 대신 Component/Toast-Error로 알린다.
+        // 서버는 전공 외(비밀번호·이름 등)에도 같은 코드를 쓰므로 고른 전공은 지우지 않고, 전공 목록만 새로 받는다.
         await registrationOptionsQuery.refetch();
-        setErrors({ major: "현재 선택할 수 있는 전공을 다시 선택해주세요." });
+        showToast(TOAST_ERROR_MESSAGES.register);
         return;
       }
       setErrors({ form: "회원가입을 완료하지 못했어요. 입력 정보와 인증 상태를 확인해주세요." });
@@ -359,13 +349,7 @@ export default function RegisterScreen() {
   return (
     <View style={styles.screen}>
       {step !== 3 ? (
-        <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 18) }]}>
-          <Pressable accessibilityLabel="뒤로" onPress={goBack} style={styles.iconButton}>
-            <BackIcon size={22} color={COLORS.text} />
-          </Pressable>
-          <Text style={styles.appBarTitle}>회원가입</Text>
-          <View style={styles.iconButton} />
-        </View>
+        <AppBar title="회원가입" onBack={goBack} variant="auth" />
       ) : null}
 
       {step === 3 ? (
@@ -378,7 +362,7 @@ export default function RegisterScreen() {
         </View>
       ) : (
         <ScrollView style={styles.scroller} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <StepDots step={step} />
+          <StepDots activeStep={signupProgressDotIndex(step)} />
 
           {step === 0 ? (
             <>
@@ -483,12 +467,12 @@ export default function RegisterScreen() {
               <Text style={styles.heading}>기본 정보를 입력해주세요</Text>
               <View style={styles.field}>
                 <Text style={styles.label}>이름</Text>
-                <FieldInput hasError={Boolean(errors.nickname)} value={nickname} onChangeText={(value) => { setNickname(value); setErrors((current) => ({ ...current, nickname: undefined, form: undefined })); }} placeholder="이름" placeholderTextColor={COLORS.tertiary} style={styles.input} />
+                <FieldInput hasError={Boolean(errors.nickname)} value={nickname} onChangeText={(value) => { setNickname(value); setErrors((current) => ({ ...current, nickname: undefined, form: undefined })); }} placeholder="이름" placeholderTextColor={COLORS.subtle} style={styles.input} />
                 <FieldError message={errors.nickname} />
               </View>
               <View style={styles.field}>
                 <Text style={styles.label}>기수</Text>
-                <FieldInput hasError={Boolean(errors.cohort)} value={cohort} onChangeText={(value) => { setCohort(value.replace(/\D/g, "").slice(0, 3)); setErrors((current) => ({ ...current, cohort: undefined })); }} keyboardType="number-pad" placeholder="숫자만 입력 (예: 72)" placeholderTextColor={COLORS.tertiary} style={styles.input} />
+                <FieldInput hasError={Boolean(errors.cohort)} value={cohort} onChangeText={(value) => { setCohort(value.replace(/\D/g, "").slice(0, 3)); setErrors((current) => ({ ...current, cohort: undefined })); }} keyboardType="number-pad" placeholder="숫자만 입력 (예: 72)" placeholderTextColor={COLORS.subtle} style={styles.input} />
                 <FieldError message={errors.cohort} />
               </View>
               <View style={styles.field}>
@@ -501,17 +485,17 @@ export default function RegisterScreen() {
               </View>
               <View style={styles.field}>
                 <Text style={styles.label}>연락처</Text>
-                <FieldInput hasError={Boolean(errors.phone)} value={phone} onChangeText={(value) => { setPhone(value.replace(/\D/g, "").slice(0, 11)); setErrors((current) => ({ ...current, phone: undefined })); }} keyboardType="phone-pad" placeholder="숫자만 입력 (예: 01012345678)" placeholderTextColor={COLORS.tertiary} style={styles.input} />
+                <FieldInput hasError={Boolean(errors.phone)} value={phone} onChangeText={(value) => { setPhone(value.replace(/\D/g, "").slice(0, 11)); setErrors((current) => ({ ...current, phone: undefined })); }} keyboardType="phone-pad" placeholder="숫자만 입력 (예: 01012345678)" placeholderTextColor={COLORS.subtle} style={styles.input} />
                 <FieldError message={errors.phone} />
               </View>
               <View style={styles.field}>
                 <Text style={styles.label}>비밀번호</Text>
-                <FieldInput hasError={Boolean(errors.password)} value={password} onChangeText={(value) => { setPassword(value); setErrors((current) => ({ ...current, password: undefined })); }} secureTextEntry placeholder="비밀번호" placeholderTextColor={COLORS.tertiary} style={styles.input} />
+                <FieldInput hasError={Boolean(errors.password)} value={password} onChangeText={(value) => { setPassword(value); setErrors((current) => ({ ...current, password: undefined })); }} secureTextEntry placeholder="비밀번호" placeholderTextColor={COLORS.subtle} style={styles.input} />
                 {errors.password ? <FieldError message={errors.password} /> : <Text style={styles.passwordHelper}>영문, 숫자, 특수문자 포함 8자 이상</Text>}
               </View>
               <View style={styles.field}>
                 <Text style={styles.label}>비밀번호 확인</Text>
-                <FieldInput hasError={Boolean(errors.passwordConfirm)} value={passwordConfirm} onChangeText={(value) => { setPasswordConfirm(value); setErrors((current) => ({ ...current, passwordConfirm: undefined })); }} secureTextEntry placeholder="비밀번호 확인" placeholderTextColor={COLORS.tertiary} style={styles.input} />
+                <FieldInput hasError={Boolean(errors.passwordConfirm)} value={passwordConfirm} onChangeText={(value) => { setPasswordConfirm(value); setErrors((current) => ({ ...current, passwordConfirm: undefined })); }} secureTextEntry placeholder="비밀번호 확인" placeholderTextColor={COLORS.subtle} style={styles.input} />
                 <FieldError message={errors.passwordConfirm} />
               </View>
               {/* Figma SignUp-Step3-Error 약관동의블록: 동의 줄 아래 6에 오류 문구를 붙인다. */}
@@ -550,21 +534,19 @@ export default function RegisterScreen() {
         </ScrollView>
       )}
 
-      <Modal animationType="slide" transparent visible={majorModalVisible} onRequestClose={() => setMajorModalVisible(false)}>
-        <Pressable onPress={() => setMajorModalVisible(false)} style={styles.modalBackdrop}>
-          <Pressable onPress={() => undefined} style={styles.modalCard}>
-            <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>전공 선택</Text>
-            {majorOptions.map((option) => (
-              <Pressable key={option.id} onPress={() => { setMajor(option.name); setErrors((current) => ({ ...current, major: undefined })); setMajorModalVisible(false); }} style={styles.modalOption}>
-                <Text style={[styles.modalOptionText, major === option.name ? styles.modalOptionTextSelected : null]}>{option.name}</Text>
-                {major === option.name ? <SheetCheckIcon color={COLORS.primary} /> : null}
-              </Pressable>
-            ))}
-            {registrationOptionsQuery.isLoading ? <Text style={styles.modalStateText}>전공 목록을 불러오는 중이에요.</Text> : null}
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <SelectionSheet
+        visible={majorModalVisible}
+        title="전공 선택"
+        options={majorOptions.map((option) => ({ key: option.name, label: option.name }))}
+        loading={registrationOptionsQuery.isLoading}
+        selectedKey={major}
+        onClose={() => setMajorModalVisible(false)}
+        onSelect={(option) => {
+          setMajor(option.key);
+          setErrors((current) => ({ ...current, major: undefined }));
+          setMajorModalVisible(false);
+        }}
+      />
 
       {/* 계정 설정과 같은 동의 시트(Figma PrivacyConsentSheet)를 쓴다. */}
       <PrivacyConsentSheet
@@ -580,18 +562,12 @@ export default function RegisterScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.bg },
-  appBar: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: COLORS.bg, paddingHorizontal: 16, paddingBottom: 12 },
-  iconButton: { width: 22, height: 22, alignItems: "center", justifyContent: "center" },
-  appBarTitle: { color: COLORS.text, fontSize: 18, fontWeight: "500", lineHeight: 26 }, // Figma: Inter Medium 18/26
   scroller: { flex: 1 },
-  content: { gap: 20, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 24 }, // Figma body: px20, py24, gap20
-  stepDots: { flexDirection: "row", gap: 6 }, // Figma dots group: 36w = 8x3 + 6x2
-  stepDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: STEP_DOT_COLORS.off },
-  stepDotActive: { backgroundColor: STEP_DOT_COLORS.on },
+  content: { gap: 20, paddingHorizontal: 20, paddingBottom: 24 }, // Figma body: px20, gap20. 위 24는 StepDots가 둔다
   heading: { color: COLORS.text, fontSize: 20, fontWeight: "500", lineHeight: 28 }, // Figma: Inter Medium 20/28
   helper: { color: COLORS.tertiary, fontSize: 13, fontWeight: "400", lineHeight: 18 }, // Figma: Inter Regular 13/18
   field: { gap: 6 }, // Figma label→input gap
-  label: { color: COLORS.text, fontSize: 14, fontWeight: "500", lineHeight: 22 }, // Figma: Inter Medium 14/22
+  label: { color: COLORS.text, fontSize: 13, fontWeight: "500", lineHeight: 16 }, // 피그마 12/09(21번): 입력 칸 라벨은 13 Medium #15171C, 줄 높이 기본(16), 칸까지 6
   // 입력 칸 테두리는 FieldBorder 공통 원칙(평소 0.5 · 입력 중 1 #21262E · 오류 1 #D64545)을 따른다.
   input: { minHeight: 48, borderRadius: 8, backgroundColor: COLORS.bg, color: COLORS.text, fontSize: 14, fontWeight: "400", paddingHorizontal: 16 }, // Figma SignUp-Step3: 48h, px16, Regular 14
   codeInput: { height: 48, borderRadius: 8, backgroundColor: COLORS.bg, color: COLORS.text, fontSize: 14, fontWeight: "400", lineHeight: 22, paddingHorizontal: 16 }, // Figma verification code input: 48h, px16
@@ -601,11 +577,11 @@ const styles = StyleSheet.create({
   // Figma SignUp-Step1-Duplicate: 칸 아래 14에 오류 문구, 그 아래 28에 버튼 (field gap 6, 본문 gap 20 기준)
   emailErrorRow: { marginTop: 8, marginBottom: 8 },
   // Figma SignUp-Step2: 인증코드 칸 아래 6에 재전송·안내 줄을 둔다(본문 gap 20 - 14).
-  statusRow: { flexDirection: "row", alignItems: "center", width: "100%", gap: 8, marginTop: -14 },
+  statusRow: { flexDirection: "row", alignItems: "center", width: "100%", minHeight: 16, gap: 8, marginTop: -14 }, // 16 = 재전송 글자 줄. 만료·잠금처럼 재전송이 빠져도 SignUp-Step2와 같은 높이(12/09 결정)
   statusLeft: { flexShrink: 1, minWidth: 0 },
   resendControlTrailing: { marginLeft: "auto" },
   resendLink: { color: COLORS.primary, fontSize: 13, fontWeight: "400", lineHeight: 16 }, // Figma "재전송 (04:59)": Regular 13/16
-  resendLinkDisabled: { color: "#999EA8" }, // Figma SignUp-Step2-Resent: 재전송 뒤 카운트다운은 회색
+  resendLinkDisabled: { color: COLORS.subtle }, // 피그마 12/09(20번): #999EA8 → #A6ACB7. SignUp-Step2-Resent: 재전송 뒤 카운트다운은 회색
   errorText: { flexShrink: 1, color: COLORS.danger, fontSize: 12, fontWeight: "400", lineHeight: 14 }, // Figma: error/500 Regular 12/14
   errorTextMultiline: { lineHeight: 17.4 }, // Figma SignUp-Step2-Failed: 두 줄 문구 줄 높이 145%
   successText: { color: "#3B6D11", fontSize: 12, fontWeight: "400", lineHeight: 15 }, // Figma: success green Regular 12/15
@@ -613,7 +589,7 @@ const styles = StyleSheet.create({
   passwordHelper: { color: COLORS.subtle, fontSize: 12, fontWeight: "400", lineHeight: 18 }, // Figma: Regular 12
   selectField: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderRadius: 8, paddingHorizontal: 14, paddingVertical: 12 }, // Figma: px14 py12 (테두리는 FieldBorder)
   selectText: { color: COLORS.text, fontSize: 14, fontWeight: "400" },
-  selectPlaceholder: { color: COLORS.tertiary },
+  selectPlaceholder: { color: COLORS.subtle }, // 피그마 12/09(20번): 입력 전 안내는 #A6ACB7
   primaryButton: { height: BUTTON_HEIGHT, outlineStyle: "none" as never, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: COLORS.primary }, // Figma: 48h
   validationDisabledButton: { backgroundColor: DISABLED_BUTTON.bg },
   validationDisabledButtonText: { color: DISABLED_BUTTON.fg },
@@ -631,12 +607,4 @@ const styles = StyleSheet.create({
   completeContent: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24, gap: 16 }, // Figma: gap 16
   completeTitle: { color: COLORS.text, fontSize: 24, fontWeight: "500" }, // Figma: Inter Medium 24
   completeButton: { width: 280, alignSelf: "center" }, // Figma: w-280
-  modalBackdrop: { flex: 1, justifyContent: "flex-end", alignItems: "center", backgroundColor: DIM_BACKDROP },
-  modalCard: { width: "100%", maxWidth: 405, borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: COLORS.bg, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28 },
-  modalHandle: { width: 36, height: 4, alignSelf: "center", borderRadius: 2, backgroundColor: "#C7CCD4", marginBottom: 16 }, // Figma handle
-  modalTitle: { color: COLORS.text, fontSize: 18, fontWeight: "600", marginBottom: 8 }, // Figma: SemiBold 18
-  modalOption: { minHeight: 50, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: "#EAECEF" }, // Figma divider
-  modalOptionText: { color: COLORS.text, fontSize: 15, fontWeight: "400" }, // Figma: Regular 15
-  modalOptionTextSelected: { color: COLORS.primary, fontWeight: "500" }, // Figma: selected = primary Medium
-  modalStateText: { color: COLORS.muted, fontSize: 13, fontWeight: "700", paddingVertical: 14 },
 });

@@ -1,20 +1,19 @@
-import { BackIcon, EmptyCalendarIcon, SearchIcon } from "../../../components/icons";
+import { SearchIcon } from "../../../components/icons";
+import EmptyState from "../../../components/EmptyState";
+import { useIsFocused } from "@react-navigation/native";
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, BackHandler, FlatList, Platform, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../components/AppTypography";
-import { useLoadErrorOverlay } from "../../../components/NetworkErrorState";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import AppBar, { AppBarIconButton } from "../../../components/AppBar";
+import EdgeSwipeBack from "../../../components/EdgeSwipeBack";
+import SearchAppBar from "../../../components/SearchAppBar";
 
-import { useBoardsQuery } from "../../../hooks/useApi";
 import { useIsStackRoot } from "../../../hooks/useIsStackRoot";
 import LoadingState from "../../../components/LoadingState";
-import NoticeRow, { type NoticeRowModel } from "../../../components/NoticeRow";
-import { useAggregatePosts } from "../../../hooks/usePosts";
+import NoticeRow from "../../../components/NoticeRow";
+import { useNoticeFeed, useNoticeFeedErrorOverlay } from "../../../hooks/useNoticeFeed";
 import { useTabRootResetStore } from "../../../stores/tabRootResetStore";
-import type { Board } from "../../../types";
-import { formatBoardDate } from "../../../utils/dateFormat";
-import { noticeDeadlineLabel } from "../../../utils/homeNoticeDeadline";
 import { NOTICES_TAB_ROUTE } from "../../../utils/appRoutes";
 import {
   noticeRefreshControlRefreshing,
@@ -23,12 +22,7 @@ import {
 } from "../../../utils/pullToRefresh";
 import {
   canLoadNextNoticePage,
-  categoryFromNoticePost,
-  createNoticeFeedRetryActions,
-  isNoticeContentBoard,
   NOTICE_FILTERS,
-  noticeFeedFailureState,
-  noticeFeedQueryFilters,
   type NoticeFilter,
 } from "../../../utils/noticeFeed";
 
@@ -49,26 +43,8 @@ const COLORS = {
   cyan700: "#14788A",
 };
 
-// 게시판 목록은 받았지만 공지 게시판이 하나도 없을 때도 조회 실패와 같이 LoadError로 덮는다.
-const MISSING_NOTICE_BOARDS = new Error("notice boards are missing");
-
-function flattenBoards(groups?: { boards: Board[] }[]) {
-  return groups?.flatMap((group) => group.boards) ?? [];
-}
-
-
 function LoadingRows() {
   return <LoadingState compact />;
-}
-
-function EmptyState({ title, description }: { title: string; description?: string }) {
-  return (
-    <View style={styles.emptyState}>
-      <EmptyCalendarIcon size={32} />
-      <Text style={styles.emptyTitle}>{title}</Text>
-      {description ? <Text style={styles.emptyDescription}>{description}</Text> : null}
-    </View>
-  );
 }
 
 export default function NoticesScreen() {
@@ -78,76 +54,68 @@ export default function NoticesScreen() {
 }
 
 function NoticesContent() {
-  const insets = useSafeAreaInsets();
   const isStackRoot = useIsStackRoot();
   const [selectedFilter, setSelectedFilter] = useState<NoticeFilter>("all");
   // 당겨서 새로고침 표시는 사용자가 실제로 당겼을 때만 켠다.
   // 탭 진입 시 자동으로 도는 백그라운드 refetch(isRefetching)에 연동하면
   // Android 기본 새로고침 아이콘(흰 원)이 탭을 바꿀 때마다 잠깐 떠 보인다.
   const [pullRefreshing, setPullRefreshing] = useState(false);
-  const { data: boardData, isLoading: boardsLoading, isError: boardsError, error: boardsLoadError, isRefetching: boardsRefetching, refetch: refetchBoards } = useBoardsQuery();
-
-  const noticeBoards = useMemo(
-    () =>
-      flattenBoards(boardData?.data)
-        .filter(isNoticeContentBoard)
-        .sort((left, right) => left.sort_order - right.sort_order),
-    [boardData?.data]
-  );
-  const boardById = useMemo(() => new Map(noticeBoards.map((board) => [board.id, board])), [noticeBoards]);
-  const noticeFilters = useMemo(() => noticeFeedQueryFilters(selectedFilter), [selectedFilter]);
-  const postsQuery = useAggregatePosts("notices", noticeFilters);
-  const feedFailures = noticeFeedFailureState({
-    hasData: postsQuery.data !== undefined,
-    isError: postsQuery.isError,
-    isFetchNextPageError: postsQuery.isFetchNextPageError,
-    refreshFirstPageError: postsQuery.refreshFirstPageError,
-  });
-  const retryActions = createNoticeFeedRetryActions(postsQuery);
-
-  const realRows = useMemo<NoticeRowModel[]>(() => {
-    return postsQuery.items.map((post) => ({
-      key: `post-${post.id}`,
-      postId: post.id,
-      title: post.title,
-      category: categoryFromNoticePost(post, boardById.get(post.board_id)),
-      date: [formatBoardDate(post.created_at), noticeDeadlineLabel(post.deadline_at)].filter(Boolean).join(" · "),
-      isPinned: post.is_pinned,
-    }));
-  }, [boardById, postsQuery.items]);
-
-  const missingNoticeBoards = !boardsLoading && !boardsError && noticeBoards.length === 0;
-  // 첫 쪽·다음 쪽·당겨서 새로고침 중 무엇이 실패해도 앱 전체 LoadError로 덮고, 다시 시도는 실패한 조회만 다시 받는다.
-  const noticeLoadError = boardsLoadError
-    ?? (feedFailures.initial || feedFailures.nextPage ? postsQuery.error : null)
-    ?? postsQuery.refreshFirstPageError
-    ?? (missingNoticeBoards ? MISSING_NOTICE_BOARDS : null);
-  useLoadErrorOverlay(noticeLoadError, () => {
-    if (boardsError || missingNoticeBoards) void refetchBoards();
-    if (feedFailures.initial) void retryActions.retryInitial();
-    if (feedFailures.nextPage) void retryActions.retryNextPage();
-    if (feedFailures.refresh) void retryActions.retryRefresh();
-  });
-  const isLoading = boardsLoading || postsQuery.isLoading;
-  const visibleRows = realRows;
+  // 검색은 커뮤니티 게시판처럼 이 화면 안에서 연다. 상단 바만 검색 바로 바뀌고 칩·목록은 그대로이며,
+  // 검색하면 같은 목록에 검색어를 붙여 다시 받는다. 뒤로(<·안드로이드 뒤로·밀어서 뒤로)는 검색부터 닫는다.
+  const [showSearch, setShowSearch] = useState(false);
+  const [queryInput, setQueryInput] = useState("");
+  const [query, setQuery] = useState("");
+  const closeSearch = useCallback(() => {
+    setShowSearch(false);
+    setQuery("");
+    setQueryInput("");
+  }, []);
+  // 이 화면이 맨 앞에 있을 때만 안드로이드 뒤로로 검색을 닫는다(위에 글 상세가 열려 있으면 상세가 받는다).
+  // 탭 첫 화면은 focus 이벤트로 상태를 건드리지 않는다(tests/tabRootReset). 그래서 화면이 앞에 있는지만 본다.
+  const isFocused = useIsFocused();
+  useEffect(() => {
+    if (Platform.OS !== "android" || !showSearch || !isFocused) return undefined;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      closeSearch();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [closeSearch, isFocused, showSearch]);
+  const feed = useNoticeFeed(selectedFilter, query);
+  const { postsQuery, retryActions, boardsLoading, boardsRefetching, refetchBoards, isLoading } = feed;
+  const noticeLoadError = feed.loadError;
+  useNoticeFeedErrorOverlay(feed);
+  const visibleRows = feed.rows;
 
   return (
-    <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        {/* 하단 탭으로 열면 뒤로가기 없이 자리만 맞추고, 홈 "더보기"로 열면 홈으로 돌아간다. */}
-        {isStackRoot ? (
-          <View style={styles.iconButton} />
-        ) : (
-          <Pressable accessibilityLabel="뒤로" onPress={() => router.back()} style={styles.iconButton}>
-            <BackIcon size={24} color={COLORS.text} />
-          </Pressable>
-        )}
-        <Text style={styles.appBarTitle}>공지사항</Text>
-        {/* 돋보기는 다른 게시판과 같은 피그마 아이콘(20px 상자, 모양 15px)을 쓴다. */}
-        <Pressable accessibilityLabel="검색" onPress={() => router.push("/search?scope=notices" as never)} style={styles.iconButton}>
-          <SearchIcon size={20} color={COLORS.text} />
-        </Pressable>
-      </View>
+    <EdgeSwipeBack active={showSearch} onBack={closeSearch} style={styles.screen}>
+      {showSearch ? (
+        <SearchAppBar
+          autoFocus
+          value={queryInput}
+          onChangeText={setQueryInput}
+          onSubmit={() => setQuery(queryInput.trim())}
+          onClear={() => {
+            setQueryInput("");
+            setQuery("");
+          }}
+          onBack={closeSearch}
+          backLabel="검색 닫기"
+          backgroundColor={COLORS.surface}
+        />
+      ) : (
+        // 하단 탭으로 열면 뒤로가기 없이, 홈 "더보기"로 열면 홈으로 돌아간다.
+        <AppBar
+          title="공지사항"
+          onBack={isStackRoot ? undefined : () => router.back()}
+          backgroundColor={COLORS.surface}
+          right={
+            <AppBarIconButton label="검색" onPress={() => setShowSearch(true)}>
+              <SearchIcon size={20} color={COLORS.text} />
+            </AppBarIconButton>
+          }
+        />
+      )}
 
       <View style={styles.filterWrap}>
         {NOTICE_FILTERS.map((item) => {
@@ -211,11 +179,15 @@ function NoticesContent() {
           isLoading ? (
             <LoadingRows />
           ) : noticeLoadError ? null : (
-            <EmptyState title="등록된 공지사항이 없어요" description="새로운 공지가 등록되면 알려드릴게요" />
+            query ? (
+              <EmptyState title="검색 결과가 없어요" description="다른 검색어로 다시 시도해보세요" />
+            ) : (
+              <EmptyState title="등록된 공지사항이 없어요" description="새로운 공지가 등록되면 알려드릴게요" />
+            )
           )
         }
       />
-    </View>
+    </EdgeSwipeBack>
   );
 }
 
@@ -223,27 +195,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.page,
-  },
-  appBar: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-  },
-  iconButton: {
-    width: 42,
-    height: 42,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 21,
-  },
-  appBarTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "500",
   },
   filterWrap: {
     flexDirection: "row",
@@ -260,8 +211,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderWidth: 0.5,
     borderColor: "#E1E4E9",
+    height: 30, // 피그마 12/09(22번): 목록 위 분류 칩은 높이 30 · 좌우 14 · 13 Regular
     paddingHorizontal: 14,
-    paddingVertical: 8,
   },
   filterChipActive: {
     backgroundColor: "#15171C",
@@ -271,6 +222,7 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     fontSize: 13,
     fontWeight: "400",
+    lineHeight: 16,
   },
   filterTextActive: {
     color: "#FFFFFF",
@@ -290,6 +242,7 @@ const styles = StyleSheet.create({
   },
   listContentEmpty: {
     flexGrow: 1,
+    paddingBottom: 0,
   },
   loadingWrap: {
     minHeight: 160,
@@ -301,25 +254,5 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     fontSize: 13,
     fontWeight: "800",
-  },
-  emptyState: {
-    flex: 1,
-    minHeight: 300,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    padding: 24,
-  },
-  emptyTitle: {
-    color: "#2C3038",
-    fontSize: 18,
-    fontWeight: "500",
-    lineHeight: 26,
-  },
-  emptyDescription: {
-    color: "#8A919C",
-    fontSize: 13,
-    fontWeight: "400",
-    lineHeight: 18,
   },
 });

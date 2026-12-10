@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     ...BUTTON_TEXT,
     color: "#FFFFFF",
-    fontWeight: "600",
+    fontWeight: "500", // 피그마 12/09: '회원가입 하러 가기' Medium
   },
   hideForever: {
     color: "rgba(255, 255, 255, 0.85)",

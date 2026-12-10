@@ -3,11 +3,11 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../components/AppTypography";
+import AppBar from "../../components/AppBar";
 import { FIELD_ERROR_COLOR, FieldInput } from "../../components/FieldBorder";
 import Toast from "../../components/Toast";
 import { useToast } from "../../hooks/useToast";
 import { TOAST_ERROR_MESSAGES } from "../../utils/toast";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import SchoolEmailInput from "../../components/SchoolEmailInput";
 import { authApi } from "../../services/api";
@@ -25,12 +25,11 @@ import {
 } from "../../utils/authVerificationUi";
 import { passwordResetProgressDotIndex, passwordResetResendControl } from "../../utils/passwordResetUi";
 
-import { BackIcon } from "../../components/icons";
 import { resendCountdownLabel } from "../../utils/signupVerificationUi";
 import { BUTTON_TEXT } from "../../utils/buttonText";
-import { STEP_DOT_COLORS } from "../../utils/stepDots";
 import { DISABLED_BUTTON } from "../../utils/disabledButton";
 import BusyOverlay from "../../components/BusyOverlay";
+import StepDots from "../../components/StepDots";
 import { BUTTON_HEIGHT } from "../../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF", // primary/500
@@ -50,18 +49,6 @@ type Errors = Partial<Record<"email" | "code" | "password" | "passwordConfirm" |
 type VerificationMessage = { type: "success" | "error"; text: string } | null;
 type VerificationFailureState = "expired" | "attempts" | null;
 
-// Figma Body 상단 진행 점: 8px 원 3개, gap 6, 현재 단계만 켜짐 색.
-function StepDots({ mode }: { mode: Mode }) {
-  const activeStep = passwordResetProgressDotIndex(mode);
-  return (
-    <View style={styles.stepDots}>
-      {[0, 1, 2].map((item) => (
-        <View key={item} style={[styles.stepDot, activeStep === item ? styles.stepDotActive : null]} />
-      ))}
-    </View>
-  );
-}
-
 // 피그마 오류 문구: 한 줄은 12/14, 줄을 직접 나눈 두 줄 문구는 줄 높이 145%(17.4)다.
 // 아이콘은 어느 쪽이든 첫 줄 옆에 둔다(messageRow가 위쪽 정렬).
 function errorTextStyle(text: string) {
@@ -78,7 +65,6 @@ function FieldError({ message }: { message?: string }) {
 }
 
 export default function PasswordResetScreen() {
-  const insets = useSafeAreaInsets();
   const { toast, showToast, hideToast } = useToast();
   const [mode, setMode] = useState<Mode>("request");
   const [emailId, setEmailId] = useState("");
@@ -179,7 +165,7 @@ export default function PasswordResetScreen() {
       const message = isRateLimited
         ? "인증 시도 횟수를 초과했어요.\n잠시 후 다시 시도해주세요."
         // Figma Screen/Auth/FindPassword-NotFound. 색·크기는 다른 오류 문구와 같은 #D64545 12px.
-        : "가입된 이메일이 아닙니다. 다시 확인해 주세요.";
+        : "가입된 이메일이 아니에요. 다시 확인해주세요.";
       if (resend) setVerificationMessage({ type: "error", text: message });
       else {
         setErrors({ email: message });
@@ -283,13 +269,7 @@ export default function PasswordResetScreen() {
   return (
     <View style={styles.screen}>
       {mode !== "complete" ? (
-        <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 18) }]}>
-          <Pressable accessibilityLabel="뒤로" onPress={goBack} style={styles.iconButton}>
-            <BackIcon size={22} color={COLORS.text} />
-          </Pressable>
-          <Text style={styles.appBarTitle}>{title}</Text>
-          <View style={styles.iconButton} />
-        </View>
+        <AppBar title={title} onBack={goBack} variant="auth" />
       ) : null}
 
       {mode === "complete" ? (
@@ -301,8 +281,8 @@ export default function PasswordResetScreen() {
           </Pressable>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={[styles.content, mode === "code" ? styles.contentCode : null]} keyboardShouldPersistTaps="handled">
-          <StepDots mode={mode} />
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <StepDots activeStep={passwordResetProgressDotIndex(mode)} />
           {mode === "request" ? (
             <>
               <Text style={styles.heading}>가입한 학교 이메일을 입력해주세요</Text>
@@ -479,24 +459,13 @@ export default function PasswordResetScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.bg },
-  appBar: {
-    minHeight: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-  },
-  iconButton: { width: 22, height: 22, alignItems: "center", justifyContent: "center" },
-  appBarTitle: { color: COLORS.text, fontSize: 18, fontWeight: "500", lineHeight: 26 }, // Figma: Inter Medium 18/26
-  content: { gap: 20, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 40 }, // Figma body
-  contentCode: { paddingTop: 28 }, // Figma 인증코드 본문: padding 28/20/24
+  content: { gap: 20, paddingHorizontal: 20, paddingBottom: 40 }, // Figma body: px20, gap20. 위 24는 StepDots가 둔다(모든 단계 같음)
   heading: { color: COLORS.text, fontSize: 20, fontWeight: "500", lineHeight: 28 }, // Figma: Inter Medium 20/28
   headingCode: { lineHeight: 24 }, // Figma 인증코드 제목: 20/24
   helper: { color: COLORS.tertiary, fontSize: 13, fontWeight: "400", lineHeight: 18 }, // Figma: Regular 13, gray/500
   helperCode: { lineHeight: 16 }, // Figma 인증코드 안내: 13/16
   field: { gap: 6 }, // Figma label→input gap
-  label: { color: COLORS.text, fontSize: 14, fontWeight: "500", lineHeight: 22 }, // Figma: Inter Medium 14/22
+  label: { color: COLORS.text, fontSize: 13, fontWeight: "500", lineHeight: 16 }, // 피그마 12/09(21번): 입력 칸 라벨은 13 Medium #15171C, 줄 높이 기본(16), 칸까지 6
   input: {
     minHeight: 48,
     // 테두리는 FieldBorder 공통 원칙을 따른다.
@@ -519,7 +488,7 @@ const styles = StyleSheet.create({
   statusLeft: { flexShrink: 1, minWidth: 0 },
   resendControlTrailing: { marginLeft: "auto" },
   resendLink: { color: COLORS.primary, fontSize: 13, fontWeight: "400", lineHeight: 16 }, // Figma 타이머행: Regular 13/16
-  resendLinkDisabled: { color: "#999EA8" }, // Figma FindPassword-Resent: 재전송 뒤 카운트다운은 회색 (처음 발송은 파랑, FindPassword-Sent)
+  resendLinkDisabled: { color: COLORS.subtle }, // 피그마 12/09(20번): #999EA8 → #A6ACB7. FindPassword-Resent: 재전송 뒤 카운트다운은 회색 (처음 발송은 파랑, FindPassword-Sent)
   passwordHelper: { color: COLORS.subtle, fontSize: 12, fontWeight: "400", lineHeight: 18 }, // Figma: Regular 12
   primaryButton: {
     height: BUTTON_HEIGHT,
@@ -533,9 +502,6 @@ const styles = StyleSheet.create({
   validationDisabledButton: { backgroundColor: DISABLED_BUTTON.bg },
   disabledButtonText: { color: DISABLED_BUTTON.fg },
   primaryButtonText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "500" }, // Figma: Medium 16 (줄 높이는 버튼 공통 19)
-  stepDots: { flexDirection: "row", gap: 6 }, // Figma: 36w = 8x3 + 6x2
-  stepDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: STEP_DOT_COLORS.off },
-  stepDotActive: { backgroundColor: STEP_DOT_COLORS.on },
   completeContent: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24, gap: 16 }, // Figma: gap 16
   completeTitle: { color: COLORS.text, fontSize: 24, fontWeight: "500" }, // Figma: Inter Medium 24
   completeButton: { width: 280, alignSelf: "center" }, // Figma: w-280

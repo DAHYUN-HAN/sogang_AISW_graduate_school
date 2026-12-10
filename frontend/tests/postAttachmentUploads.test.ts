@@ -95,7 +95,8 @@ test("사진 여러 장 중 한 장이 실패해도 성공한 사진은 선택 �
   assert.equal(result.skippedCount, 0);
 });
 
-test("게시글당 20장 제한은 사진첩의 남은 첨부 슬롯에만 적용한다", () => {
+// 2026-12-09 피그마: 활동 인증도 사진 최대 20장이라 사진첩과 같은 남은 장수를 쓴다.
+test("게시글당 20장 제한은 사진첩·활동 인증의 남은 사진 슬롯에만 적용한다", () => {
   assert.equal(typeof postImageSelectionLimit, "function");
   if (!postImageSelectionLimit) return;
 
@@ -103,7 +104,8 @@ test("게시글당 20장 제한은 사진첩의 남은 첨부 슬롯에만 적�
   assert.equal(postImageSelectionLimit("album", 19), 1);
   assert.equal(postImageSelectionLimit("album", 20), 0);
   assert.equal(postImageSelectionLimit("album", 21), 0);
-  assert.equal(postImageSelectionLimit("activity_certification", 19), undefined);
+  assert.equal(postImageSelectionLimit("activity_certification", 19), 1);
+  assert.equal(postImageSelectionLimit("activity_certification", 20), 0);
   assert.equal(postImageSelectionLimit("post", 19), undefined);
 });
 

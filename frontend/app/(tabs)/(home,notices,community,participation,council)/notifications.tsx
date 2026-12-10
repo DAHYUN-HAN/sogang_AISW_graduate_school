@@ -3,12 +3,11 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../components/AppTypography";
+import AppBar from "../../../components/AppBar";
+import EmptyState from "../../../components/EmptyState";
 import { NetworkErrorFallback } from "../../../components/NetworkErrorState";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
-  BackIcon,
-  EmptyCalendarIcon,
   NotificationCommentIcon,
   NotificationNoticeIcon,
   NotificationCouncilIcon,
@@ -20,7 +19,7 @@ import {
 import LoadingState from "../../../components/LoadingState";
 import { notificationApi } from "../../../services/api";
 import type { NotificationItem } from "../../../types";
-import { formatKoreanTime, formatShortDate } from "../../../utils/dateFormat";
+import { formatBoardDate, formatKoreanTime, formatShortDate } from "../../../utils/dateFormat";
 import { notificationContentRoute } from "../../../utils/appRoutes";
 import { navigateToTabRoot } from "../../../utils/tabNavigation";
 
@@ -31,9 +30,6 @@ const COLORS = {
   subtle: "#A6ACB7",
   border: "#E1E4E9",
   bg: "#FFFFFF",
-  emptyIcon: "#A6ACB7",
-  emptyTitle: "#2C3038",
-  emptySub: "#8A919C",
 };
 
 // 디자인 원본 SVG가 있는 타입은 전용 아이콘(배경 원 포함)을 쓴다.
@@ -73,12 +69,14 @@ function sectionLabel(value: string) {
   if (elapsedDays === null) return "";
   if (elapsedDays === 0) return "오늘";
   if (elapsedDays > 0 && elapsedDays <= 7) return "지난 7일";
-  return formatShortDate(value);
+  // 알림 옆 날짜와 같이 요일까지 쓴다(26.06.23(화)).
+  return formatBoardDate(value);
 }
 
+// 피그마 Notification/Center(2026-12-09): 오늘 알림은 '오전 9:32', 지난 알림은 '26.06.23(화)'.
 function timeLabel(value: string) {
   if (daysAgo(value) === 0) return formatKoreanTime(value);
-  return formatShortDate(value);
+  return formatBoardDate(value);
 }
 
 function decorateItems(items: NotificationItem[]) {
@@ -92,7 +90,6 @@ function decorateItems(items: NotificationItem[]) {
 }
 
 export default function NotificationsScreen() {
-  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, error, isRefetching, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: ["notifications"],
@@ -133,20 +130,13 @@ export default function NotificationsScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        <Pressable
-          accessibilityLabel="뒤로"
-          onPress={() => {
-            if (router.canGoBack()) router.back();
-            else navigateToTabRoot("home");
-          }}
-          style={styles.iconButton}
-        >
-          <BackIcon size={24} color={COLORS.text} />
-        </Pressable>
-        <Text style={styles.appBarTitle}>알림</Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar
+        title="알림"
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else navigateToTabRoot("home");
+        }}
+      />
 
       {isLoading ? (
         <LoadingState />
@@ -161,18 +151,14 @@ export default function NotificationsScreen() {
           contentContainerStyle={[styles.listContent, rows.length === 0 ? styles.emptyContent : null]}
           ListEmptyComponent={
             <NetworkErrorFallback error={isError ? error : null} onRetry={() => void refetch()}>
-              <View style={styles.emptyBox}>
-                {isError ? (
+              {isError ? (
+                <View style={styles.emptyBox}>
                   <Text style={styles.emptyText}>알림을 불러오지 못했습니다. 당겨서 다시 시도해주세요.</Text>
-                ) : (
-                  <>
-                    {/* Figma Notification/Center-Empty: 다른 빈 화면과 같은 빈 달력 */}
-                    <EmptyCalendarIcon size={32} color={COLORS.emptyIcon} />
-                    <Text style={styles.emptyTitle}>아직 알림이 없어요</Text>
-                    <Text style={styles.emptySub}>새로운 소식이 있으면 알려드릴게요</Text>
-                  </>
-                )}
-              </View>
+                </View>
+              ) : (
+                // Figma Notification/Center-Empty
+                <EmptyState title="아직 알림이 없어요" description="새로운 소식이 있으면 알려드릴게요" />
+              )}
             </NetworkErrorFallback>
           }
           ListFooterComponent={isFetchingNextPage ? <ActivityIndicator color={COLORS.primary} style={{ marginVertical: 18 }} /> : null}
@@ -216,26 +202,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.bg,
   },
-  appBar: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: COLORS.bg,
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-  },
-  iconButton: {
-    width: 42,
-    height: 42,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  appBarTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "500",
-  },
   center: {
     flex: 1,
     alignItems: "center",
@@ -246,6 +212,7 @@ const styles = StyleSheet.create({
   },
   emptyContent: {
     flexGrow: 1,
+    paddingBottom: 0,
   },
   emptyBox: {
     flex: 1,
@@ -258,19 +225,6 @@ const styles = StyleSheet.create({
     color: COLORS.subtle,
     fontSize: 14,
     fontWeight: "400",
-  },
-  emptyTitle: {
-    color: COLORS.emptyTitle,
-    fontSize: 18,
-    fontWeight: "500",
-    lineHeight: 26,
-    marginTop: 2,
-  },
-  emptySub: {
-    color: COLORS.emptySub,
-    fontSize: 13,
-    fontWeight: "400",
-    lineHeight: 18,
   },
   sectionLabel: {
     color: COLORS.muted,

@@ -29,7 +29,7 @@ test("#16 전공 커뮤니티 상세는 목록으로 복귀하고 전체 보드 
   assert.match(boardDetailSource, /postDetailRoute\(postId, boardId, detailReturnRoute\)/);
   // 돌아갈 목록이 탭 첫 화면이면 그 탭 스택으로 옮기는 공통 이동기를 쓴다.
   assert.match(postDetailSource, /navigate: navigateToRoute/);
-  assert.match(postDetailSource, /onPress=\{handlePostBack\}/);
+  assert.match(postDetailSource, /onBack=\{handlePostBack\}/);
   assert.match(postDetailSource, /BackHandler\.addEventListener\("hardwareBackPress"/);
   assert.match(boardDetailSource, /BackHandler\.addEventListener\("hardwareBackPress"/);
 });

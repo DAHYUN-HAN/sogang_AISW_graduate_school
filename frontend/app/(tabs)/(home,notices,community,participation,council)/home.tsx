@@ -7,6 +7,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Linking, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, PanResponder, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { AppText as Text } from "../../../components/AppTypography";
+import EmptyState from "../../../components/EmptyState";
 import MyPageDrawer from "../../../components/MyPageDrawer";
 import NetworkErrorState, { useLoadErrorOverlay } from "../../../components/NetworkErrorState";
 import { isNetworkError } from "../../../utils/networkError";
@@ -274,13 +275,7 @@ function HomeEmptyState({ type }: { type: "notices" | "album" }) {
     },
   }[type];
 
-  return (
-    <View style={styles.emptyState}>
-      {content.icon}
-      <Text style={styles.emptyStateTitle}>{content.title}</Text>
-      <Text style={styles.emptyStateDescription}>{content.description}</Text>
-    </View>
-  );
+  return <EmptyState icon={content.icon} title={content.title} description={content.description} style={styles.emptyState} />;
 }
 
 // 한 칸만 실패해도(4xx 포함) 홈 전체를 앱 전체 LoadError로 덮는다. 칸 자리에는 아무것도 그리지 않는다.
@@ -333,7 +328,7 @@ function HomeBanner({
     >
       <View pointerEvents="none" style={styles.bannerPagerPosition}>
         <View style={styles.bannerPager}>
-          <Text style={styles.bannerPagerText}>{pageIndex}/{pageTotal}</Text>
+          <Text style={styles.bannerPagerText}>{pageIndex} / {pageTotal}</Text>
         </View>
       </View>
     </MediaImageBackground>
@@ -630,7 +625,7 @@ function CalendarCard({
 
       <View style={cal.scheduleHeader}>
         <Text style={cal.scheduleTitle} maxFontSizeMultiplier={CALENDAR_LABEL_MAX_FONT_SIZE_MULTIPLIER}>
-          {`${month.getMonth() + 1}월 ${selectedDay}일 (${WEEKDAYS[selectedDate.getDay()]})`}
+          {`${month.getMonth() + 1}월 ${selectedDay}일(${WEEKDAYS[selectedDate.getDay()]})`}
         </Text>
         {selectedEvents.length > 0 ? (
           <Text style={cal.scheduleCount} maxFontSizeMultiplier={CALENDAR_LABEL_MAX_FONT_SIZE_MULTIPLIER}>
@@ -1049,7 +1044,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(255,255,255,0.18)",
-    paddingHorizontal: 12,
+    paddingHorizontal: 10, // 피그마 12/09(22번): 사진 장수 표시는 '1 / 3' · 좌우 10 · 12 Regular
     paddingVertical: 4,
   },
   bannerPagerText: {
@@ -1099,26 +1094,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
   },
+  // 홈 칸 안의 빈 화면은 결과 영역을 채우지 않고 내용 높이만큼의 회색 상자로 둔다(Home-Empty).
   emptyState: {
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
+    flex: 0,
     borderRadius: 12,
     backgroundColor: COLORS.surface,
-  },
-  emptyStateTitle: {
-    color: "#2C3038",
-    fontSize: 18,
-    fontWeight: "500",
-    lineHeight: 26,
-    marginTop: 8,
-  },
-  emptyStateDescription: {
-    color: "#8A919C",
-    fontSize: 13,
-    fontWeight: "400",
-    lineHeight: 18,
-    marginTop: 8,
   },
   noticeList: {
     borderRadius: 0,
@@ -1133,7 +1113,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 0,
     paddingVertical: 12,
-    borderBottomWidth: 0.5,
+    borderBottomWidth: 1, // 피그마 12/09: 구분선은 앱 전체 1px #E1E4E9
     borderBottomColor: "#E1E4E9",
   },
   noticeRowLast: {
@@ -1220,7 +1200,7 @@ const styles = StyleSheet.create({
   alumniDirectoryRow: {
     minHeight: 50,
     marginTop: 24,
-    borderTopWidth: 0.5,
+    borderTopWidth: 1, // 피그마 12/09 Home-NoticeToast 구분선/동문회주소록항목 320x1
     borderTopColor: COLORS.border,
     flexDirection: "row",
     alignItems: "center",

@@ -1,6 +1,7 @@
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "./AppTypography";
 import { BUTTON_TEXT } from "../utils/buttonText";
+import { POPUP_BUTTON_HEIGHT } from "../utils/buttonHeight";
 import { DIM_BACKDROP } from "../utils/dimBackdrop";
 
 // Figma: Screen/Common/UploadFailModal (1136:57), Screen/Common/RateLimitModal (1142:45)
@@ -10,7 +11,8 @@ import { DIM_BACKDROP } from "../utils/dimBackdrop";
 const COLORS = {
   surface: "#FFFFFF",
   text: "#15171C",
-  body: "#4B5160",
+  body: "#6B7280", // 피그마 12/09: 팝업 본문 #4B5160→#6B7280
+  button: "#4B5160", // 흰 버튼 글자는 그대로
   border: "#E1E4E9",
   primary: "#2761FF",
 };
@@ -86,7 +88,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   confirmButton: {
-    height: 40,
+    height: POPUP_BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
@@ -97,7 +99,7 @@ const styles = StyleSheet.create({
   },
   confirmText: {
     ...BUTTON_TEXT,
-    color: COLORS.body,
+    color: COLORS.button,
     fontWeight: "500",
   },
   confirmButtonPrimary: {

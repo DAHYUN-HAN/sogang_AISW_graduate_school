@@ -69,8 +69,9 @@ export function NoticeTabIcon({ size = 22, color = TAB_INACTIVE }: IconProps) {
   );
 }
 
-// 참여활동 상세 대표 이미지 플레이스홀더 — 디자인 icon/image 36px, stroke 1.7 #999999.
-export function ImagePlaceholderIcon({ size = 36, color = "#999999" }: IconProps) {
+// 빈 사진 자리 아이콘 — 디자인 icon/image, stroke 1.7. 사진이 덮어 실제로는 거의 보이지 않아,
+// 피그마의 #999999·#999EA8 대신 회색 단계 안의 #A6ACB7 하나로 둔다(12/09 결정).
+export function ImagePlaceholderIcon({ size = 36, color = "#A6ACB7" }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 36 36" fill="none">
       <Rect x={4.5} y={6} width={27} height={24} rx={3} stroke={color} strokeWidth={1.7} />
@@ -595,15 +596,6 @@ export function SearchIcon({ size = 20, color = "#15171C" }: IconProps) {
   );
 }
 
-// 게시판 검색 모드 뒤로가기 — 디자인 원본 10x16, stroke 1.6.
-export function SearchBackIcon({ size = 16, color = "#15171C" }: IconProps) {
-  return (
-    <Svg width={(size * 10) / 16} height={size} viewBox="0 0 10 16" fill="none">
-      <Path d="M8.33317 1.6001L1.6665 8.0001L8.33317 14.4001" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
-    </Svg>
-  );
-}
-
 // 일정 세부사항 날짜행 달력 아이콘 — 디자인 원본 15x15, stroke 1.21875.
 export function EventCalendarIcon({ size = 15, color = "#6B7280" }: IconProps) {
   return (
@@ -670,6 +662,15 @@ export function SheetCheckIcon({ size = 16, color = "#2761FF" }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 16 16" fill="none">
       <Path d="M3 8.5L6.2 11.7L13 4.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+// FAQ 질문 오른쪽 펼침 화살표 — 피그마 FAQ-v2 '펼침' 16x16, 선 1.6 #A6ACB7, 끝 둥글게.
+export function ChevronDownIcon({ size = 16, color = "#A6ACB7" }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+      <Path d="M4 6L8 10L12 6" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }

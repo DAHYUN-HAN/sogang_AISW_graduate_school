@@ -196,7 +196,7 @@ def test_media_upload_rate_limit_applies_to_members_but_not_admins(
     ) -> None:
         assert action == "media.upload"
         assert subject == "1"
-        assert limit == 20
+        assert limit == 30
         assert ip_limit == 60
         assert window_seconds == 3600
         raise AppException(

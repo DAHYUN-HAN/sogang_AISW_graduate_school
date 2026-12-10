@@ -18,7 +18,6 @@ const boardSource = source("app/(tabs)/(home,notices,community,participation,cou
 const postDetailSource = source("app/(tabs)/(home,notices,community,participation,council)/board/post/[postId].tsx");
 const postCreateSource = source("app/(tabs)/(home,notices,community,participation,council)/board/post/create.tsx");
 const postCompleteSource = source("app/(tabs)/(home,notices,community,participation,council)/board/post/complete.tsx");
-const searchSource = source("app/(tabs)/(home,notices,community,participation,council)/search.tsx");
 const loginSource = source("app/auth/login.tsx");
 const councilSource = source("app/(tabs)/(home,notices,community,participation,council)/council.tsx");
 const schoolEmailSource = source("components/SchoolEmailInput.tsx");
@@ -49,8 +48,10 @@ test("#66·67 홈 달력과 하단 탭은 디자인 기준 아이콘과 정렬�
 });
 
 test("#5·6·7·11·18 공지와 스터디의 태그 문구 및 상태를 실제 메타데이터에서 만든다", () => {
-  assert.match(searchSource, /label: "행사공지"/);
-  assert.match(searchSource, /label: "기타공지"/);
+  // 공지 분류 칩(검색 중에도 같은 칩)은 utils/noticeFeed의 NOTICE_FILTERS를 쓴다.
+  assert.match(noticeListSource, /NOTICE_FILTERS\.map/);
+  assert.match(source("utils/noticeFeed.ts"), /label: "행사공지"/);
+  assert.match(source("utils/noticeFeed.ts"), /label: "기타공지"/);
   assert.match(postCardSource, /resourceCategoryLabel/);
   assert.match(postDetailSource, /label\.includes\("기타"\).*COLORS\.purple50.*COLORS\.purple700/);
   assert.match(postDetailSource, /purple50: "#F0EEF9",\s+purple700: "#6543A2",/);
@@ -106,7 +107,7 @@ test("#62·63 공지 목록은 공통 로딩과 중앙 빈 상태 레이아웃�
   assert.match(noticeListSource, /<LoadingState compact \/>/);
   assert.match(councilSource, /return <LoadingState \/>/);
   assert.match(noticeListSource, /listContentEmpty:[\s\S]*flexGrow: 1/);
-  assert.match(noticeListSource, /emptyState:[\s\S]*justifyContent: "center"/);
+  assert.match(noticeListSource, /<EmptyState title="등록된 공지사항이 없어요"/);
 });
 
 test("활동 인증 목록 이미지는 Figma 인증피드카드의 328x219 비율을 쓴다", () => {
@@ -126,7 +127,7 @@ test("활동 인증 상세 이미지는 게시판별 관리자 규칙을 사용�
 test("#64·65 상세 더보기와 북마크는 디자인 아이콘과 하단 시트를 사용한다", () => {
   assert.match(postDetailSource, /<BookmarkIcon filled=\{isBookmarked\}/);
   assert.match(postDetailSource, /<MoreIcon color=\{COLORS\.text\} \/>/);
-  assert.match(postDetailSource, /style=\{styles\.menuSheet\}/);
+  assert.match(postDetailSource, /<BottomSheet\s+visible=\{showPostMenu \|\| Boolean\(reportTarget\)\}/);
   assert.match(postDetailSource, /<FlagIcon size=\{20\}/);
   // 작성자 차단 항목은 디자인(Report/MoreMenu)에 없어 제거됐다
   assert.doesNotMatch(postDetailSource, /작성자 차단/);

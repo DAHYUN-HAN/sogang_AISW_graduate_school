@@ -8,8 +8,9 @@ import type { MediaAsset } from "../types";
 import { openMediaUrl } from "../utils/mediaOpener";
 import { pickAndUploadDocuments } from "../utils/mediaPicker";
 import ImageViewerModal from "./ImageViewerModal";
-import { AttachFileIcon, AttachmentDocumentIcon, AttachmentRemoveIcon, CloseIcon } from "./icons";
+import { AttachFileIcon, AttachmentDocumentIcon, AttachmentRemoveIcon } from "./icons";
 import MediaImage from "./MediaImage";
+import { PHOTO_REMOVE_INSET, PhotoAddTile, PhotoRemoveBadge, usePhotoGridTile } from "./PhotoTiles";
 
 type Props = {
   attachments: MediaAsset[];
@@ -27,10 +28,17 @@ type Props = {
   /** 첨부 영역과 첨부 버튼 행의 위치. 키보드 위로 버튼을 드러내려는 화면이 쓴다. */
   onLayout?: ViewProps["onLayout"];
   onActionsLayout?: ViewProps["onLayout"];
+  /** 사진+문서 합친 최대 개수(피그마 12/09 글쓰기 20개). 있으면 사진 줄 끝에 추가 칸과 '개수/최대'를 보인다. */
+  limit?: number;
+  /** 이미 최대일 때 추가를 누르면 부른다. 안내는 화면이 띄운다. */
+  onLimitReached?: () => void;
+  /** 한 번에 남은 개수보다 많이 고르면 넘친 개수로 부른다. */
+  onLimitSkipped?: (skippedCount: number) => void;
 };
 
-export default function PostAttachmentEditor({ attachments, onChange, onUploadingChange, isPrivate = false, disabled = false, title = "첨부파일", onError, onLayout, onActionsLayout }: Props) {
+export default function PostAttachmentEditor({ attachments, onChange, onUploadingChange, isPrivate = false, disabled = false, title = "첨부파일", onError, onLayout, onActionsLayout, limit, onLimitReached, onLimitSkipped }: Props) {
   const [uploading, setUploading] = useState(false);
+  const grid = usePhotoGridTile(74);
   const [preview, setPreview] = useState<MediaAsset | null>(null);
   const busy = useRef(false);
   const unavailable = disabled || uploading;
@@ -39,17 +47,29 @@ export default function PostAttachmentEditor({ attachments, onChange, onUploadin
 
   const upload = async (previous?: MediaAsset) => {
     if (disabled || busy.current) return;
+    if (!previous && limit !== undefined && attachments.length >= limit) {
+      onLimitReached?.();
+      return;
+    }
     Keyboard.dismiss();
     busy.current = true;
     setUploading(true);
     onUploadingChange(true);
     try {
-      const selected = await pickAndUploadDocuments(undefined, isPrivate, { multiple: !previous });
+      // 넘친 개수는 고를 때 세어 두고, 남은 파일이 다 올라간 뒤에 알린다(활동 인증과 같은 순서, 2026-12-09).
+      // 올리다 실패하면 실패 안내만 보인다.
+      let skippedCount = 0;
+      const selected = await pickAndUploadDocuments(undefined, isPrivate, {
+        multiple: !previous,
+        maxSelection: !previous && limit !== undefined ? limit - attachments.length : undefined,
+        onSkipped: (count) => { skippedCount = count; },
+      });
       if (selected.length) {
         onChange((current) => previous
           ? current.map((item) => item.id === previous.id ? selected[0] : item)
           : [...current, ...selected]);
       }
+      if (skippedCount > 0) onLimitSkipped?.(skippedCount);
     } catch (uploadError) {
       onError?.(uploadError);
     } finally {
@@ -129,22 +149,25 @@ export default function PostAttachmentEditor({ attachments, onChange, onUploadin
           </View>
         </Pressable>
       </View>
-      <Text style={styles.extensionHint}>※ JPG, PNG, PDF, DOCX 첨부 가능</Text>
+      <Text style={styles.extensionHint}>{limit !== undefined ? `※ JPG, PNG, PDF, DOCX 첨부 가능 (최대 ${limit}개)` : "※ JPG, PNG, PDF, DOCX 첨부 가능"}</Text>
 
       {imageAttachments.length > 0 ? (
-        <View style={styles.imageGrid}>
+        <View style={styles.imageGrid} onLayout={grid.onLayout}>
           {imageAttachments.map((item) => (
-            <View key={item.id} style={styles.imageItem}>
+            <View key={item.id} style={[styles.imageItem, { width: grid.size, height: grid.size }]}>
               <Pressable accessibilityRole="button" accessibilityLabel={`${item.original_filename} 열기`} onPress={() => open(item)}>
-                <MediaImage media={item} style={styles.imageThumb} resizeMode="cover" />
+                <MediaImage media={item} style={[styles.imageThumb, { width: grid.size, height: grid.size }]} resizeMode="cover" />
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={`${item.original_filename} 삭제`} disabled={unavailable} onPress={() => onChange((current) => current.filter((value) => value.id !== item.id))} style={[styles.imageRemove, unavailable && styles.disabled]}>
-                <View style={styles.imageRemoveVisual}>
-                  <CloseIcon size={12} color="#FFFFFF" />
-                </View>
+                <PhotoRemoveBadge />
               </Pressable>
             </View>
           ))}
+          {limit !== undefined && attachments.length < limit ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="첨부 추가" disabled={unavailable} onPress={() => upload()} style={unavailable && styles.disabled}>
+              <PhotoAddTile size={grid.size} count={attachments.length} limit={limit} />
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
 
@@ -190,11 +213,12 @@ const styles = StyleSheet.create({
   privateRemove: { fontSize: 13, fontWeight: "600", color: "#B42318" },
   privateAdd: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, borderWidth: 1, borderColor: "#D0D5DD", borderRadius: 10, backgroundColor: "#FFFFFF", paddingHorizontal: 16 },
   privateAddText: { fontSize: 13, fontWeight: "600", color: "#46556C" },
-  imageGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  imageItem: { width: 72, height: 72, borderRadius: 8, overflow: "hidden", backgroundColor: "#E1E4E9" },
-  imageThumb: { width: 72, height: 72, borderRadius: 8, backgroundColor: "#E1E4E9" },
-  imageRemove: { position: "absolute", top: 0, right: 0, width: 44, height: 44, alignItems: "flex-end", paddingTop: 4, paddingRight: 4 },
-  imageRemoveVisual: { width: 22, height: 22, alignItems: "center", justifyContent: "center", borderRadius: 11, backgroundColor: "rgba(17,24,39,0.68)" },
+  // 피그마 12/09: 한 줄 4칸 균등 + 간격 8(360 폭에서 74). 칸 크기는 usePhotoGridTile이 줄 폭으로 정한다.
+  imageGrid: { width: "100%", flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  imageItem: { borderRadius: 8, overflow: "hidden", backgroundColor: "#E1E4E9" },
+  imageThumb: { borderRadius: 8, backgroundColor: "#E1E4E9" },
+  // ⓧ는 지름 16으로 사진 안쪽 위·오른쪽 4에 보이고, 누르는 범위만 44로 넓힌다.
+  imageRemove: { position: "absolute", top: 0, right: 0, width: 44, height: 44, alignItems: "flex-end", paddingTop: PHOTO_REMOVE_INSET, paddingRight: PHOTO_REMOVE_INSET },
   fileList: { width: "100%", gap: 8 },
   // 피그마 '첨부파일미리보기': 320x42, 테두리 0.5 #E1E4E9, 둥글기 8, 여백 위아래 12·좌우 14, 바탕 없음.
   // 아이콘·파일 이름·X 사이는 실제 배치 기준 5px. 피그마 테두리는 안쪽에 그려져 크기에 안 들어가므로

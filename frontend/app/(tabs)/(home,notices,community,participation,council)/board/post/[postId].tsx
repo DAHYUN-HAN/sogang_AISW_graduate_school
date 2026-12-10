@@ -5,6 +5,7 @@ import { router as expoRouter, usePathname, useFocusEffect, useLocalSearchParams
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert as NativeAlert, BackHandler, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, type TextInputKeyPressEvent, type TextStyle, useWindowDimensions, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../../../../../components/AppTypography";
+import EmptyState from "../../../../../components/EmptyState";
 import { FieldInput } from "../../../../../components/FieldBorder";
 import { NetworkErrorFallback } from "../../../../../components/NetworkErrorState";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,7 +25,7 @@ import { APP_WEB_FRAME_WIDTH } from "../../../../../components/AppWebFrame";
 import { albumPhotoAreaHeight } from "../../../../../utils/albumPhotoLayout";
 import AlbumThumbStrip from "../../../../../components/AlbumThumbStrip";
 import NaturalAspectMediaImage from "../../../../../components/NaturalAspectMediaImage";
-import { AttachDocIcon, AttachLinkIcon, BackIcon, BookmarkIcon, CalendarSmallIcon, DownloadIcon, EmptyCalendarIcon, ExternalLinkIcon, FlagIcon, ImagePlaceholderIcon, MoreIcon, PencilIcon, SendIcon, SliderNextIcon, SliderPrevIcon, TrashIcon } from "../../../../../components/icons";
+import { AttachDocIcon, AttachLinkIcon, BookmarkIcon, CalendarSmallIcon, DownloadIcon, ExternalLinkIcon, FlagIcon, ImagePlaceholderIcon, MoreIcon, PencilIcon, SendIcon, SliderNextIcon, SliderPrevIcon, TrashIcon } from "../../../../../components/icons";
 import { useBoardsQuery } from "../../../../../hooks/useApi";
 import { useBoardTabHighlight } from "../../../../../hooks/useBoardTabHighlight";
 import { useToast } from "../../../../../hooks/useToast";
@@ -88,10 +89,13 @@ import { adminPostRouter } from "../../../../../utils/adminPostRouter";
 import { useAdminAlert } from "../../../../../utils/adminAlert";
 import { BUTTON_TEXT } from "../../../../../utils/buttonText";
 import { RADIO_BORDER } from "../../../../../utils/radioBorder";
+import BottomSheet from "../../../../../components/BottomSheet";
+import SheetRow from "../../../../../components/SheetRow";
 import { DIM_BACKDROP } from "../../../../../utils/dimBackdrop";
 import { CLOSED_CHIP } from "../../../../../utils/closedChip";
 import BusyOverlay from "../../../../../components/BusyOverlay";
-import { BUTTON_HEIGHT } from "../../../../../utils/buttonHeight";
+import { BUTTON_HEIGHT, POPUP_BUTTON_HEIGHT } from "../../../../../utils/buttonHeight";
+import AppBar, { AppBarIconButton } from "../../../../../components/AppBar";
 
 const COLORS = {
   primary: "#2761FF",
@@ -213,16 +217,6 @@ function postDetailTitle(
 
 function firstUrlFromText(value: string) {
   return value.match(/https?:\/\/[^\s)]+/)?.[0];
-}
-
-// 뒤로가기는 Figma TopBar의 22x22 벡터를 그대로 옮긴 BackIcon을 쓴다. Ionicons의
-// chevron-back은 획 두께와 꺾임 위치가 달라 일정 화면과 다르게 보였다.
-function BackButton({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable accessibilityLabel="뒤로" onPress={onPress} style={styles.iconButton}>
-      <BackIcon size={24} color={COLORS.text} />
-    </Pressable>
-  );
 }
 
 // Figma Detail-Image(Horizontal|Vertical)-Reordered: 참여활동 대표 이미지는
@@ -502,13 +496,11 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
   );
 
   const navigationHeader = (
-    <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-      <View style={styles.appBarRow}>
-        <BackButton onPress={handlePostBack} />
-        <Text numberOfLines={1} style={styles.appBarTitle}>{deletedBoardId === undefined ? board?.name ?? "게시글" : postDetailTitle(deletedBoard)}</Text>
-        <View style={styles.iconButton} />
-      </View>
-    </View>
+    <AppBar
+      title={deletedBoardId === undefined ? board?.name ?? "게시글" : postDetailTitle(deletedBoard)}
+      onBack={handlePostBack}
+      backgroundColor={COLORS.surface}
+    />
   );
 
   if (isLoading) {
@@ -519,10 +511,7 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
     return (
       <View style={styles.screen}>
         {navigationHeader}
-        <View style={styles.deletedState}>
-          <EmptyCalendarIcon size={32} />
-          <Text style={styles.deletedTitle}>삭제된 게시물이에요</Text>
-        </View>
+        <EmptyState title="삭제된 게시물이에요" style={styles.deletedState} />
       </View>
     );
   }
@@ -720,6 +709,12 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
   const showNextImage = () => {
     if (imageAttachments.length < 2) return;
     setGalleryIndex((current) => (current + 1) % imageAttachments.length);
+  };
+
+  // ⋮ 메뉴·신고 바닥 시트를 닫는다(바깥 누르기·안드로이드 뒤로).
+  const closePostSheet = () => {
+    setReportTarget(null);
+    setShowPostMenu(false);
   };
 
   const startReport = (target: ReportTarget) => {
@@ -1050,32 +1045,26 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
       {viewerIndex !== null && viewerImages.length > 0 ? (
         <ImageViewerModal key={postId} images={viewerImages} initialIndex={viewerIndex} onClose={() => setViewerIndex(null)} />
       ) : null}
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        <View style={styles.appBarRow}>
-          <BackButton onPress={handlePostBack} />
-          {/* 제목은 오른쪽 버튼 수와 무관하게 화면 정중앙에 와야 해서 좌우를 고정한 절대
-              배치를 쓴다. 다만 세로는 계산하지 않고 이 행을 꽉 채워, 뒤로 버튼과 같은
-              중심을 공유하게 한다. safe-area 값을 더해 세로 위치를 잡으면 노치가 있는
-              기기에서만 어긋난다. */}
-          <View pointerEvents="none" style={styles.appBarTitleWrap}>
-            <Text numberOfLines={1} style={styles.appBarTitle}>
-              {appBarTitle}
-            </Text>
-          </View>
+      <AppBar
+        title={appBarTitle}
+        onBack={handlePostBack}
+        backgroundColor={COLORS.surface}
+        right={
+          // 피그마 Notice/Detail: 북마크(20)와 더보기(4×18) 사이 14.
           <View style={styles.appBarActions}>
             {!isPhotoAlbum && !isAdminParticipationGuide && !isActivityCertification && !isStudyRecruit && !isCouncilActivity && !isMutualAidRequest ? (
-              <Pressable accessibilityLabel="북마크" onPress={handleBookmark} style={[styles.iconButton, styles.appBarActionButton]}>
+              <AppBarIconButton label="북마크" onPress={handleBookmark}>
                 <BookmarkIcon filled={isBookmarked} color={isBookmarked ? COLORS.primary : COLORS.text} size={20} />
-              </Pressable>
+              </AppBarIconButton>
             ) : null}
             {hasPostMenu ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="더보기" onPress={() => setShowPostMenu(true)} style={[styles.iconButton, styles.appBarActionButton]}>
+              <AppBarIconButton label="더보기" onPress={() => setShowPostMenu(true)}>
                 <MoreIcon color={COLORS.text} />
-              </Pressable>
+              </AppBarIconButton>
             ) : null}
           </View>
-        </View>
-      </View>
+        }
+      />
 
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -1101,7 +1090,7 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
             )}
 
             {!isActivityCertification ? (
-              <Text style={[styles.title, board?.board_type === "notice" ? styles.titleNotice : isMutualAidRequest ? styles.titleMutualAid : (isAdminParticipationGuide || isStudyRecruit || isCouncilActivity) ? styles.titleGuide : null]}>{post.title}</Text>
+              <Text style={styles.title}>{post.title}</Text>
             ) : null}
             {isAdminParticipationGuide ? participationImagesSection : null}
             {!isAdminParticipationGuide && !isActivityCertification && !isCouncilActivity && !isCouncilActivityEntry ? (
@@ -1239,7 +1228,7 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
         {hasMutualAidEvidenceFiles ? (
           <View style={[styles.infoRow, styles.mutualAidInfoRow, styles.mutualAidInfoRowLast]}>
             <Text style={[styles.infoLabel, styles.mutualAidInfoLabel]}>증빙서류</Text>
-            {/* Figma 증빙이미지: 96×96, #EDF0F5, 테두리 1 #E1E4E9, r8, 이미지 아이콘 24 #999EA8. 원본은 표시하지 않는다. */}
+            {/* Figma 증빙이미지: 96×96, #EDF0F5, 테두리 1 #E1E4E9, r8, 이미지 아이콘 24(색은 ImagePlaceholderIcon 기본값). 원본은 표시하지 않는다. */}
             <View style={styles.mutualAidEvidenceTiles}>
               {visibleAttachments.map((attachment) => (
                 <Pressable
@@ -1266,7 +1255,7 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
                   }}
                   style={styles.mutualAidEvidenceTile}
                 >
-                  <ImagePlaceholderIcon size={24} color="#999EA8" />
+                  <ImagePlaceholderIcon size={24} />
                   {attachment.content_type.startsWith("image/") ? (
                     <MediaImageBackground media={attachment} imageStyle={styles.mutualAidEvidenceTileImage} style={styles.mutualAidEvidenceTileFill} />
                   ) : null}
@@ -1597,12 +1586,64 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
         </View>
       ) : null}
 
-      {showPostMenu ? (
-        <Pressable accessibilityLabel="더보기 메뉴 닫기" onPress={() => setShowPostMenu(false)} style={styles.modalBackdrop}>
-          <Pressable onPress={(event) => event.stopPropagation()} style={styles.menuSheet}>
-            <View style={styles.sheetHandle} />
+      {/* ⋮ 메뉴와 신고하기는 같은 바닥 시트 하나다. 메뉴에서 신고를 누르면 시트는 그대로 두고 안의 내용만
+          신고로 바뀐다(다시 밀려 올라오지 않음, 2026-12-09 사용자 결정). 댓글 신고는 바로 신고 시트로 올라온다. */}
+      <BottomSheet
+        visible={showPostMenu || Boolean(reportTarget)}
+        onClose={closePostSheet}
+        closeLabel={reportTarget ? "신고하기 닫기" : "더보기 메뉴 닫기"}
+        title={reportTarget ? "신고하기" : undefined}
+        titleGap={4}
+      >
+        {reportTarget ? (
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.reportScroller} showsVerticalScrollIndicator={false}>
+            <Text style={styles.reportSheetSubtitle}>신고 사유를 선택해주세요</Text>
+            <View style={styles.reportReasonList}>
+              {REPORT_REASONS.map((reason, index) => {
+                const selected = reportReason === reason.value;
+                return (
+                  <SheetRow
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    key={reason.value}
+                    label={reason.label}
+                    last={index === REPORT_REASONS.length - 1}
+                    left={<View style={[styles.radioOuter, selected ? styles.radioOuterSelected : null]} />}
+                    labelStyle={selected ? styles.reportReasonTextSelected : null}
+                    onPress={() => setReportReason(reason.value)}
+                    style={[styles.reportReasonItem, { outlineStyle: "none" } as never]}
+                  />
+                );
+              })}
+            </View>
+            {reportReason === "other" ? (
+              <FieldInput
+                maxLength={1000}
+                multiline
+                value={reportDetail}
+                onChangeText={setReportDetail}
+                placeholder="구체적인 사유를 입력하세요"
+                placeholderTextColor={COLORS.subtle}
+                style={styles.reportDetailInput}
+                textAlignVertical="top"
+              />
+            ) : null}
+            <Pressable
+              disabled={isReporting || !canSubmitReport}
+              onPress={submitReport}
+              style={[styles.reportPrimaryButton, !canSubmitReport ? styles.buttonDisabled : null]}
+            >
+              <Text style={styles.reportPrimaryButtonText}>제출</Text>
+            </Pressable>
+          </ScrollView>
+        ) : (
+          <View>
             {canEditOwn ? (
-              <Pressable
+              <SheetRow
+                label="수정"
+                last={lastMenuItem === "edit"}
+                left={<PencilIcon size={20} color={COLORS.text} />}
+                labelStyle={styles.sheetMenuText}
                 onPress={() => {
                   setShowPostMenu(false);
                   router.push(
@@ -1615,99 +1656,46 @@ export default function PostDetailScreen({ showActivityBankAccount = false }: { 
                     ) as never,
                   );
                 }}
-                style={[styles.sheetMenuItem, lastMenuItem === "edit" ? styles.sheetMenuItemLast : null]}
-              >
-                <PencilIcon size={20} color={COLORS.text} />
-                <Text style={styles.sheetMenuText}>수정</Text>
-              </Pressable>
+              />
             ) : null}
             {canDeleteOwn ? (
-              <Pressable
+              <SheetRow
+                label="삭제"
+                last={lastMenuItem === "delete"}
+                left={<TrashIcon size={20} color="#D64545" />}
+                labelStyle={[styles.sheetMenuText, styles.sheetMenuDangerText]}
                 onPress={() => {
                   setShowPostMenu(false);
                   handleDeletePost();
                 }}
-                style={[styles.sheetMenuItem, lastMenuItem === "delete" ? styles.sheetMenuItemLast : null]}
-              >
-                <TrashIcon size={20} color="#D64545" />
-                <Text style={[styles.sheetMenuText, styles.sheetMenuDangerText]}>삭제</Text>
-              </Pressable>
+              />
             ) : null}
             {showReportItem ? (
-              <Pressable
+              <SheetRow
                 disabled={postReportEntry.action === "none"}
+                label={postReportEntry.label}
+                last={lastMenuItem === "report"}
+                left={<FlagIcon size={20} color={COLORS.text} />}
+                labelStyle={styles.sheetMenuText}
                 onPress={() => {
                   setShowPostMenu(false);
                   startReport({ type: "post", id: post.id, label: "게시글" });
                 }}
-                style={[styles.sheetMenuItem, lastMenuItem === "report" ? styles.sheetMenuItemLast : null]}
-              >
-                <FlagIcon size={20} color={COLORS.text} />
-                <Text style={styles.sheetMenuText}>{postReportEntry.label}</Text>
-              </Pressable>
+              />
             ) : null}
             {postLink ? (
-              <Pressable
+              <SheetRow
                 accessibilityRole="button"
+                label="링크 복사"
+                last
+                left={<AttachLinkIcon size={20} color={COLORS.text} />}
+                labelStyle={styles.sheetMenuText}
                 onPress={() => void handleCopyPostLink(postLink)}
-                style={[styles.sheetMenuItem, styles.sheetMenuItemLast]}
-              >
-                <AttachLinkIcon size={20} color={COLORS.text} />
-                <Text style={styles.sheetMenuText}>링크 복사</Text>
-              </Pressable>
+              />
             ) : null}
-          </Pressable>
-        </Pressable>
-      ) : null}
-
-      {reportTarget ? (
-        <Pressable accessibilityLabel="신고하기 닫기" onPress={() => setReportTarget(null)} style={styles.modalBackdrop}>
-          <Pressable onPress={(event) => event.stopPropagation()} style={styles.reportSheet}>
-            <ScrollView keyboardShouldPersistTaps="handled" style={styles.reportScroller} contentContainerStyle={styles.reportContent}>
-              <View style={styles.sheetHandle} />
-              <Text style={styles.reportSheetTitle}>신고하기</Text>
-              <Text style={styles.reportSheetSubtitle}>신고 사유를 선택해주세요</Text>
-              <View style={styles.reportReasonList}>
-                {REPORT_REASONS.map((reason, index) => {
-                  const selected = reportReason === reason.value;
-                  const isLast = index === REPORT_REASONS.length - 1;
-                  return (
-                    <Pressable
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: selected }}
-                      key={reason.value}
-                      onPress={() => setReportReason(reason.value)}
-                      style={[styles.reportReasonItem, isLast ? styles.reportReasonItemLast : null, { outlineStyle: "none" } as never]}
-                    >
-                      <View style={[styles.radioOuter, selected ? styles.radioOuterSelected : null]} />
-                      <Text style={[styles.reportReasonText, selected ? styles.reportReasonTextSelected : null]}>{reason.label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              {reportReason === "other" ? (
-                <FieldInput
-                  maxLength={1000}
-                  multiline
-                  value={reportDetail}
-                  onChangeText={setReportDetail}
-                  placeholder="구체적인 사유를 입력해주세요"
-                  placeholderTextColor={COLORS.subtle}
-                  style={styles.reportDetailInput}
-                  textAlignVertical="top"
-                />
-              ) : null}
-              <Pressable
-                disabled={isReporting || !canSubmitReport}
-                onPress={submitReport}
-                style={[styles.reportPrimaryButton, !canSubmitReport ? styles.buttonDisabled : null]}
-              >
-                <Text style={styles.reportPrimaryButtonText}>제출</Text>
-              </Pressable>
-            </ScrollView>
-          </Pressable>
-        </Pressable>
-      ) : null}
+          </View>
+        )}
+      </BottomSheet>
 
       {showDeleteConfirm ? (
         <Pressable
@@ -1777,18 +1765,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.page,
   },
   deletedState: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    padding: 24,
     backgroundColor: COLORS.page,
-  },
-  deletedTitle: {
-    color: "#2C3038",
-    fontSize: 18,
-    fontWeight: "500",
-    lineHeight: 26,
   },
   loadErrorText: {
     color: COLORS.muted,
@@ -1807,54 +1784,10 @@ const styles = StyleSheet.create({
     ...BUTTON_TEXT,
     fontWeight: "700",
   },
-  appBar: {
-    minHeight: 62,
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-  },
-  // 제목의 절대 배치 기준이 되는 행. 여백이 없어야 left/right/top/bottom이
-  // 플랫폼과 무관하게 같은 뜻을 갖는다.
-  appBarRow: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  iconButton: {
-    width: 42,
-    height: 42,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 21,
-  },
-  appBarTitleWrap: {
-    position: "absolute",
-    left: 72, // appBar paddingHorizontal 16을 더해 화면 기준 88
-    right: 72,
-    top: 0,
-    bottom: 0,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  appBarTitle: {
-    textAlign: "center",
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "500",
-  },
   appBarActions: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  appBarActionButton: {
-    width: 32,
-  },
-  modalBackdrop: {
-    ...StyleSheet.absoluteFillObject,
-    justifyContent: "flex-end",
-    backgroundColor: DIM_BACKDROP,
-    zIndex: 50,
+    gap: 14,
   },
   menuOverlay: {
     ...StyleSheet.absoluteFillObject,
@@ -1890,89 +1823,28 @@ const styles = StyleSheet.create({
   menuItemDanger: {
     color: "#D64545",
   },
-  menuDivider: {
-    height: 1,
-    backgroundColor: "#EAECEF",
-  },
-  menuSheet: {
-    width: "100%",
-    maxWidth: 480,
-    alignSelf: "center",
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 20,
-  },
-  sheetHandle: {
-    width: 36,
-    height: 4,
-    alignSelf: "center",
-    borderRadius: 2,
-    backgroundColor: "#C7CCD4",
-    marginBottom: 16,
-  },
-  sheetMenuItem: {
-    minHeight: 50,
-    paddingVertical: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#EAECEF",
-  },
+  // Figma Report/MoreMenu: 메뉴 글자는 늘 15 Medium.
   sheetMenuText: {
-    color: COLORS.text,
-    fontSize: 15,
     fontWeight: "500",
-    lineHeight: 18,
   },
   sheetMenuDangerText: {
     color: "#D64545",
   },
-  reportSheet: {
-    width: "100%",
-    maxWidth: 480,
-    maxHeight: "100%",
-    alignSelf: "center",
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    backgroundColor: COLORS.surface,
-    overflow: "hidden",
-  },
   reportScroller: { flexGrow: 0 },
-  reportContent: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 20,
-  },
-  reportSheetTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "600",
-    marginTop: 6,
-  },
+  // Figma ReasonSheet: 제목 아래 4에 안내(13, 높이 16), 그 아래 20에 첫 사유(y99).
   reportSheetSubtitle: {
-    color: "#6B727D",
+    color: "#6B7280", // 피그마 12/09(20번): #6B727D 없앰
     fontSize: 13,
     fontWeight: "400",
-    marginTop: 4,
-    marginBottom: 12,
+    lineHeight: 16,
+    marginBottom: 16,
   },
   reportReasonList: {
     marginTop: 4,
   },
+  // Figma ReasonSheet: 라디오 18 + 10 + 글자(x48).
   reportReasonItem: {
-    minHeight: 50,
-    flexDirection: "row",
-    alignItems: "center",
     gap: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "#EAECEF",
-  },
-  reportReasonItemLast: {
-    borderBottomWidth: 0,
   },
   radioOuter: {
     width: 18,
@@ -1985,12 +1857,6 @@ const styles = StyleSheet.create({
     borderWidth: 5,
     borderColor: COLORS.primary,
   },
-  reportReasonText: {
-    flex: 1,
-    color: COLORS.text,
-    fontSize: 14,
-    fontWeight: "400",
-  },
   reportReasonTextSelected: {
     fontWeight: "500",
   },
@@ -2001,7 +1867,8 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontSize: 13,
     padding: 12,
-    marginTop: 12,
+    // Figma ReasonSheet-OtherInput: 마지막 사유 아래 4.
+    marginTop: 4,
   },
   reportPrimaryButton: {
     height: BUTTON_HEIGHT,
@@ -2009,7 +1876,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: COLORS.primary,
-    marginTop: 16,
+    // Figma ReasonSheet: 목록(또는 입력 칸) 아래 24에 제출 버튼.
+    marginTop: 24,
   },
   reportPrimaryButtonText: {
     ...BUTTON_TEXT,
@@ -2047,15 +1915,12 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   confirmBody: {
-    color: "#4B5160",
+    color: "#6B7280", // 피그마 12/09: 팝업 본문 #4B5160→#6B7280 (버튼 글자는 #4B5160 그대로)
     fontSize: 14,
     fontWeight: "400",
     lineHeight: 22,
     textAlign: "center",
     marginTop: 16,
-  },
-  sheetMenuItemLast: {
-    borderBottomWidth: 0,
   },
   confirmActions: {
     flexDirection: "row",
@@ -2064,7 +1929,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   confirmCancelButton: {
-    height: 40,
+    height: POPUP_BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
@@ -2079,7 +1944,7 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   confirmDeleteButton: {
-    height: 40,
+    height: POPUP_BUTTON_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
@@ -2252,27 +2117,16 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 12,
     fontWeight: "400",
-    lineHeight: 15,
+    lineHeight: 14, // 피그마 12/09(22번): 장수 표시 상자 높이 22(4 + 14 + 4)
   },
+  // 피그마 12/09: 상세 화면 글 제목은 게시판과 상관없이 모두 19 Medium · 줄 높이 140%.
+  // 앱 바 제목(18 Medium)보다 한 단계 크다.
   title: {
     color: COLORS.text,
     fontSize: 19,
-    fontWeight: "400",
-    lineHeight: 27,
+    fontWeight: "500",
+    lineHeight: 19 * 1.4,
     marginTop: 12,
-  },
-  titleNotice: {
-    fontSize: 20,
-    fontWeight: "400",
-    lineHeight: 28,
-  },
-  titleMutualAid: {
-    fontSize: 19, // Figma: Medium 19/23
-    fontWeight: "500",
-    lineHeight: 23,
-  },
-  titleGuide: {
-    fontWeight: "500",
   },
   meta: {
     color: "#A6ACB7",
@@ -2430,12 +2284,14 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
   },
+  // 피그마 12/09(22번): 상세 화면 참가자 칩도 쓰기 화면과 같은 높이 28 · 좌우 10
   certParticipantChip: {
+    height: 28,
+    justifyContent: "center",
     borderWidth: 0.5,
     borderColor: "#E1E4E9",
     borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 10,
   },
   certParticipantChipText: {
     color: COLORS.text,
@@ -2463,7 +2319,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#E4E6EA", // Figma: 마감 버튼 배경
   },
   joinButtonClosedText: {
-    color: "#999EA8", // Figma: 마감 버튼 텍스트
+    color: "#A6ACB7", // Figma 12/09: 마감 버튼 텍스트
   },
   infoBox: {
     borderTopWidth: 1,

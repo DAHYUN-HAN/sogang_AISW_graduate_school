@@ -53,7 +53,7 @@ export default function SchoolEmailInput({ value, onChangeText, placeholder = "�
 
 const styles = StyleSheet.create({
   container: {
-    minHeight: 44, // Figma: h-44
+    minHeight: 48, // 피그마 12/09: 인증 화면 입력 칸은 모두 48(로그인·회원가입·비밀번호 찾기 이메일 칸)
     flexDirection: "row",
     alignItems: "stretch",
     overflow: "hidden",

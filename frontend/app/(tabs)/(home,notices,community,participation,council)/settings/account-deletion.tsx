@@ -3,8 +3,8 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../../components/AppTypography";
+import AppBar from "../../../../components/AppBar";
 import { FieldInput } from "../../../../components/FieldBorder";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardViewport from "../../../../components/KeyboardViewport";
 
 import { userApi } from "../../../../services/api";
@@ -12,11 +12,11 @@ import { useUserStore } from "../../../../stores/userStore";
 import { apiErrorCode, apiErrorStatus } from "../../../../utils/authValidation";
 import { clearStoredPushToken } from "../../../../utils/pushTokenStorage";
 
-import { AlertCircleIcon, BackIcon, FieldErrorIcon, NoticeAlertIcon } from "../../../../components/icons";
+import { AlertCircleIcon, FieldErrorIcon, NoticeAlertIcon } from "../../../../components/icons";
 import { BUTTON_TEXT } from "../../../../utils/buttonText";
 import { DISABLED_BUTTON } from "../../../../utils/disabledButton";
 import { DIM_BACKDROP } from "../../../../utils/dimBackdrop";
-import { BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
+import { BUTTON_HEIGHT, POPUP_BUTTON_HEIGHT } from "../../../../utils/buttonHeight";
 const COLORS = {
   primary: "#2761FF",
   text: "#15171C",
@@ -32,7 +32,6 @@ const COLORS = {
 const ACCOUNT_DELETION_SUBMIT_ERROR = "계정을 삭제하지 못했어요. 잠시 후 다시 시도해주세요.";
 
 export default function AccountDeletionScreen() {
-  const insets = useSafeAreaInsets();
   const clearSession = useUserStore((state) => state.clearSession);
   const [currentPassword, setCurrentPassword] = useState("");
   const [acknowledged, setAcknowledged] = useState(false);
@@ -86,23 +85,13 @@ export default function AccountDeletionScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        <Pressable
-          accessibilityLabel="뒤로"
-          accessibilityRole="button"
-          onPress={() => {
-            if (router.canGoBack()) router.back();
-            else router.replace("/settings/account");
-          }}
-          style={styles.iconButton}
-        >
-          <BackIcon size={24} color={COLORS.text} />
-        </Pressable>
-        <Text accessibilityRole="header" style={styles.appBarTitle}>
-          회원 탈퇴
-        </Text>
-        <View style={styles.iconButton} />
-      </View>
+      <AppBar
+        title="회원 탈퇴"
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.replace("/settings/account");
+        }}
+      />
 
       <ScrollView
         contentContainerStyle={styles.content}
@@ -237,17 +226,6 @@ export default function AccountDeletionScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.bg },
-  appBar: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: COLORS.bg,
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-  },
-  iconButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
-  appBarTitle: { color: COLORS.text, fontSize: 18, fontWeight: "500", lineHeight: 22 }, // Figma: 18/22 Medium
   scroller: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 40, paddingBottom: 24, gap: 20 }, // Figma: 본문 40/20/24, gap 20
   header: {
@@ -337,8 +315,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 20,
   },
-  modalTitle: { color: COLORS.text, fontSize: 17, fontWeight: "600", textAlign: "center" },
-  modalBody: { color: COLORS.muted, fontSize: 13, fontWeight: "400", textAlign: "center" },
+  // 피그마 12/09: 다른 확인 팝업과 같게 제목 18 Medium · 본문 14 · '탈퇴하기' Medium
+  modalTitle: { color: COLORS.text, fontSize: 18, fontWeight: "500", textAlign: "center" },
+  modalBody: { color: COLORS.muted, fontSize: 14, fontWeight: "400", textAlign: "center" },
   // Figma AccountDelete-PasswordModal-SubmitError: 두 줄로 넘어가도 아이콘은 첫 줄 옆
   modalErrorRow: { flexDirection: "row", alignItems: "flex-start", gap: 4 },
   modalActions: { flexDirection: "row", gap: 8 },
@@ -348,7 +327,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: "#F4F5F7",
-    height: BUTTON_HEIGHT,
+    // 피그마 12/09: 팝업 버튼은 40 (비밀번호 입력 칸은 48 그대로)
+    height: POPUP_BUTTON_HEIGHT,
   },
   modalCancelText: { ...BUTTON_TEXT, color: COLORS.muted, fontWeight: "500" },
   modalDeleteButton: {
@@ -357,7 +337,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: COLORS.danger,
-    height: BUTTON_HEIGHT,
+    height: POPUP_BUTTON_HEIGHT,
   },
-  modalDeleteText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "600" },
+  modalDeleteText: { ...BUTTON_TEXT, color: "#FFFFFF", fontWeight: "500" },
 });

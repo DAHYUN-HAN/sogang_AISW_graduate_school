@@ -3,8 +3,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useContext, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../components/AppTypography";
+import AppBar from "../../components/AppBar";
 import { FIELD_ERROR_COLOR, FieldInput } from "../../components/FieldBorder";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { authApi } from "../../services/api";
 import { useUserStore } from "../../stores/userStore";
@@ -33,7 +33,6 @@ type LoginErrors = {
 };
 
 export default function LoginScreen() {
-  const insets = useSafeAreaInsets();
   const [emailId, setEmailId] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<LoginErrors>({});
@@ -83,12 +82,8 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.appBar, { paddingTop: Math.max(insets.top, 18) }]}>
-        {/* Figma TopBar: 좌우 모두 아이콘 없는 22x22 자리다. 제목만 가운데 남는다. */}
-        <View style={styles.iconButton} />
-        <Text style={styles.appBarTitle}>로그인</Text>
-        <View style={styles.iconButton} />
-      </View>
+      {/* Figma TopBar: 좌우 아이콘 없이 제목만 가운데 있다. */}
+      <AppBar title="로그인" variant="auth" />
 
       <ScrollView style={styles.scroller} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.field}>
@@ -170,27 +165,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.bg,
   },
-  appBar: {
-    minHeight: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: COLORS.bg,
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-  },
-  iconButton: {
-    width: 22,
-    height: 22,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  appBarTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    lineHeight: 26,
-    fontWeight: "500", // Figma: Inter Medium
-  },
   scroller: { flex: 1 },
   content: {
     gap: 20, // Figma body gap
@@ -203,9 +177,9 @@ const styles = StyleSheet.create({
   },
   label: {
     color: COLORS.text,
-    fontSize: 14,
-    lineHeight: 22, // Figma Login: 라벨 22h
-    fontWeight: "500", // Figma: Inter Medium
+    fontSize: 13, // 피그마 12/09(21번): 입력 칸 라벨은 13 Medium #15171C, 줄 높이 기본(16), 칸까지 6
+    lineHeight: 16,
+    fontWeight: "500",
   },
   input: {
     height: 48,

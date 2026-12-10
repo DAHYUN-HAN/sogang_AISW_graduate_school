@@ -60,9 +60,12 @@ test("resource edit exposes existing mixed attachments and writes the user's rem
     attachSectionTop: { current: 0 }, attachActionsBottom: { current: 0 },
     setAttachments: (next: typeof attachments) => { attachments = next; }, setIsUploading: () => {},
     showUploadFailure: () => {},
+    POST_ATTACHMENT_LIMIT: 20, showToast: () => {}, setNotice: () => {}, TOAST_INFO_MESSAGES: {},
     element: (type: string, props: Record<string, unknown>) => ({ type, props }),
   });
   assert.ok(rendered, "Resource edits must render an attachment editor");
+  // 피그마 12/09: 글쓰기 첨부는 사진+문서 합쳐 최대 20개.
+  assert.equal(rendered.props.limit, 20);
   assert.equal(typeof rendered.props.onError, "function", "Upload and open failures reach the screen's toast/modal");
   assert.equal(rendered.type, "AttachmentEditor");
   assert.deepEqual(rendered.props.attachments.map((item: { id: number }) => item.id), [12, 34]);
