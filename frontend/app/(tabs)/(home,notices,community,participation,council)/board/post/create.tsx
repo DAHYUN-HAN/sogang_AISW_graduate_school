@@ -1081,7 +1081,7 @@ function PostCreateForm({ params }: { params: PostCreateRouteParams }) {
 
   return (
     <EdgeSwipeBack active={swipeHandledInScreen} onBack={handleCreateBack} style={styles.screen}>
-      <PostFormAppBar title={labels.screenTitle} onClose={handleCreateBack} variant={isMutualAid ? "mutualAid" : isActivity ? "activity" : "default"} />
+      <PostFormAppBar title={labels.screenTitle} onClose={handleCreateBack} />
 
       <ScrollView
         ref={formScrollRef}

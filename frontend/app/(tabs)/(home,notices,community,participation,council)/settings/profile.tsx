@@ -164,7 +164,7 @@ export default function ProfileSettingsScreen() {
 
   return (
     <View style={styles.screen}>
-      <AppBar title="프로필 수정" onBack={backToMyPage} />
+      <AppBar title="프로필 수정" onBack={backToMyPage} leftIcon="close" />
 
       {profileQuery.isLoading ? (
         <LoadingState />

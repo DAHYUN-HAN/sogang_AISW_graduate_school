@@ -108,6 +108,7 @@ export default function PasswordChangeScreen() {
           if (router.canGoBack()) router.back();
           else router.replace("/settings/account");
         }}
+        leftIcon="close"
       />
 
       <ScrollView style={styles.scroller} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">

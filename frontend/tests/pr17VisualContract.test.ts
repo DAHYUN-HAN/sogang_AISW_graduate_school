@@ -32,7 +32,10 @@ test("참여활동 카드는 PR 원본처럼 마지막 구분선을 숨긴다", 
 test("활동 인증 폼은 PR 원본 문구를 표시한다", () => {
   // 상단 바는 글쓰기·글 수정 공용 PostFormAppBar가 그린다.
   const appBar = readFileSync("components/PostFormAppBar.tsx", "utf8");
-  assert.match(create, /variant=\{isMutualAid \? "mutualAid" : isActivity \? "activity" : "default"\}/);
+  // 2026-12-10 피그마: 활동 인증 글쓰기·수정도 왼쪽 위가 ✕라 게시판별 구분이 없다.
+  assert.match(create, /<PostFormAppBar title=\{labels\.screenTitle\} onClose=\{handleCreateBack\} \/>/);
+  assert.doesNotMatch(create, /<PostFormAppBar[^>]*variant=/);
+  assert.match(appBar, /leftIcon="close"/);
   // 2026-10-15 피그마: 글쓰기·글 수정 상단 바는 모양과 관계없이 제목 아래 구분선이 없다.
   assert.doesNotMatch(appBar, /borderBottomWidth/);
   // 2026-12-08 헤더 통일: 제목 글자·닫기 위치는 공통 AppBar가 정한다.
